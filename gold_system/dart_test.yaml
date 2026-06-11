@@ -1,0 +1,6 @@
+# Test tags. The `live` tag marks integration tests that require a running
+# backend on localhost:3000. They skip gracefully if it's unreachable, but in
+# CI you can exclude them explicitly:  flutter test --exclude-tags live
+tags:
+  live:
+    description: Requires a running local backend (localhost:3000).

@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <!-- ==================== PRIMARY META ==================== -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>
+      Assan Jewel — Premium Jewellery POS &amp; Inventory Management Software for
+      Gold Shops
+    </title>
+    <meta
+      name="description"
+      content="Run your gold shop, jewellery store, or family atelier from one calm dashboard. Assan Jewel pairs offline-first desktop POS with an online mobile app — sales, inventory, gold rates, old-gold buy-back, exchanges, repairs, custom orders, and receipts with your own logo. Built for Pakistani jewellery businesses."
+    />
+    <meta
+      name="keywords"
+      content="jewellery POS, gold shop software, jewellery inventory, gold rates app, old gold purchase, gold exchange POS, jewellery billing software, karigar management, jewellery shop management Pakistan, gold weight calculator, sona POS, jewellery accounting software, gold shop billing app"
+    />
+    <meta name="author" content="Assan Jewel" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://assan-jewel.com/" />
+
+    <!-- ==================== OPEN GRAPH ==================== -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Assan Jewel" />
+    <meta property="og:url" content="https://assan-jewel.com/" />
+    <meta
+      property="og:title"
+      content="Assan Jewel — Premium Jewellery POS for Gold Shops"
+    />
+    <meta
+      property="og:description"
+      content="Modern jewellery POS for gold shops. Sales, inventory, gold rates, old-gold, exchanges, repairs, custom orders, and branded receipts — desktop + mobile."
+    />
+    <meta
+      property="og:image"
+      content="https://assan-jewel.com/og-image.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_PK" />
+
+    <!-- ==================== TWITTER ==================== -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Assan Jewel — Premium Jewellery POS" />
+    <meta
+      name="twitter:description"
+      content="Modern POS for gold &amp; jewellery shops. Offline desktop + online mobile, with branded receipts and full inventory control."
+    />
+    <meta
+      name="twitter:image"
+      content="https://assan-jewel.com/og-image.png"
+    />
+
+    <!-- ==================== FAVICON ==================== -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111111'/%3E%3Ctext x='16' y='22' font-family='Playfair Display, serif' font-size='18' font-weight='700' fill='%23C6A769' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- ==================== JSON-LD: SoftwareApplication ==================== -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Assan Jewel",
+        "applicationCategory": "BusinessApplication",
+        "applicationSubCategory": "Point of Sale",
+        "operatingSystem": "Windows, Android, iOS",
+        "description": "Premium jewellery POS and inventory management software for gold shops. Offline-first desktop + online mobile companion. Sales, inventory, gold rates, old-gold buy-back, exchanges, repairs, custom orders, branded receipts.",
+        "offers": {
+          "@type": "AggregateOffer",
+          "priceCurrency": "PKR",
+          "lowPrice": "499",
+          "highPrice": "9999",
+          "offerCount": "3",
+          "url": "https://assan-jewel.com/#pricing"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Assan Jewel",
+          "url": "https://assan-jewel.com/"
+        }
+      }
+    </script>
+    <!-- ==================== JSON-LD: FAQPage ==================== -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does Assan Jewel work without internet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The desktop app is offline-first — all sales, inventory and customer data work without internet. When you connect, the data syncs to the cloud and your mobile app sees the same numbers."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I print receipts with my shop logo?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Upload your logo in Settings → Receipt and every printed, saved-as-PDF, and WhatsApp-shared receipt will use it — automatically on both desktop and mobile."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it handle gold rates per purity?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The app tracks 24K, 22K, 21K and silver rates independently, and the New Sale screen auto-picks the right rate based on item purity."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does old-gold buy-back work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Enter gross / stone / net weight and a deduction percentage. The app computes final weight, multiplies by the current rate, and produces a printable receipt for the customer."
+            }
+          }
+        ]
+      }
+    </script>
+
+    <!-- ==================== STYLES ==================== -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink900: "#0F0F0F",
+              ink800: "#1A1A1A",
+              ink700: "#262626",
+              gold300: "#E4D4A8",
+              gold400: "#D6BF85",
+              gold500: "#C6A769",
+              gold600: "#A88C4A",
+              gold700: "#876F3A",
+              surface0: "#FFFFFF",
+              surface1: "#F8F7F4",
+              border: "#E5E2DA",
+              textPrimary: "#1A1A1A",
+              textSecondary: "#6B6B6B",
+            },
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+              serif: ["Playfair Display", "Georgia", "serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap");
+
+      :root { color-scheme: light; }
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        background-color: #f8f7f4;
+        color: #1a1a1a;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, .serif { font-family: "Playfair Display", Georgia, serif; }
+
+      .glass-nav {
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: saturate(160%) blur(14px);
+        border-bottom: 1px solid rgba(229, 226, 218, 0.7);
+      }
+      .gold-gradient { background: linear-gradient(135deg, #c6a769 0%, #876f3a 100%); }
+      .gold-gradient-text {
+        background: linear-gradient(135deg, #d6bf85 0%, #876f3a 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .lift { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+      .lift:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -16px rgba(15,15,15,.18); }
+      /* Dark cards (on ink900 backgrounds) get a subtle outline highlight on hover instead of a soft glow. */
+      #download .lift:hover { box-shadow: none; border-color: rgba(214,191,133,.5); }
+      .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+      .reveal.active { opacity: 1; transform: translateY(0); }
+      .hero-pattern {
+        background-image:
+          radial-gradient(circle at 25% 25%, rgba(198,167,105,.08) 0px, transparent 60%),
+          radial-gradient(circle at 75% 75%, rgba(135,111,58,.06) 0px, transparent 60%);
+      }
+      .brand-mark { background: linear-gradient(135deg, #e4d4a8 0%, #876f3a 100%); }
+
+      ::-webkit-scrollbar { width: 10px; }
+      ::-webkit-scrollbar-track { background: #f8f7f4; }
+      ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #c6a769 0%, #876f3a 100%); border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- NAVIGATION -->
+    <nav class="glass-nav fixed top-0 inset-x-0 z-50">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-16">
+        <a href="/" class="flex items-center gap-3 group" aria-label="Assan Jewel home">
+          <span class="brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-ink900 font-serif text-2xl font-bold shadow-md group-hover:scale-105 transition">A</span>
+          <span class="flex flex-col leading-tight">
+            <span class="font-serif text-lg text-ink900">Assan Jewel</span>
+            <span class="text-[10px] tracking-[0.3em] text-textSecondary uppercase">Atelier&nbsp;POS</span>
+          </span>
+        </a>
+        <div class="hidden md:flex items-center gap-8">
+          <a href="#features" class="text-sm text-textPrimary hover:text-gold700 transition">Features</a>
+          <a href="#modules" class="text-sm text-textPrimary hover:text-gold700 transition">Modules</a>
+          <a href="#pricing" class="text-sm text-textPrimary hover:text-gold700 transition">Pricing</a>
+          <a href="/blogs" class="text-sm text-textPrimary hover:text-gold700 transition">Blog</a>
+          <a href="#faq" class="text-sm text-textPrimary hover:text-gold700 transition">FAQ</a>
+          <a href="#contact" class="text-sm text-textPrimary hover:text-gold700 transition">Contact</a>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="#contact" class="hidden sm:inline-flex text-sm font-medium text-ink900 hover:text-gold700 px-3 py-2 transition">Contact</a>
+          <a href="#download" class="inline-flex items-center gap-2 text-sm font-semibold gold-gradient text-ink900 px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition">
+            <i class="fas fa-download text-xs"></i> Get the app
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="hero-pattern pt-32 pb-24 lg:pt-40 lg:pb-32">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="grid lg:grid-cols-12 gap-12 items-center">
+          <div class="lg:col-span-7 reveal">
+            <span class="inline-flex items-center gap-2 px-3 py-1 bg-white border border-border rounded-full text-xs tracking-[0.18em] uppercase text-gold700">
+              <span class="w-1.5 h-1.5 rounded-full bg-gold500"></span>
+              Now available · Desktop &amp; Mobile
+            </span>
+            <h1 class="font-serif text-5xl lg:text-6xl xl:text-7xl leading-tight mt-6">
+              The calm POS for
+              <span class="gold-gradient-text">gold &amp; jewellery</span> shops.
+            </h1>
+            <p class="text-lg text-textSecondary mt-6 max-w-xl">
+              Sales, inventory, gold rates, old-gold buy-back, exchanges, repairs, custom orders, and branded receipts — all in one offline-first desktop app with an online mobile companion. Built for Pakistani jewellery businesses.
+            </p>
+            <div class="mt-9 flex flex-wrap gap-3">
+              <a href="#download" data-download-desktop class="inline-flex items-center gap-2 gold-gradient text-ink900 font-semibold px-6 py-3.5 rounded-xl shadow-lg hover:shadow-xl transition">
+                <i class="fas fa-desktop"></i> <span>Download desktop</span>
+              </a>
+              <a href="#download" class="inline-flex items-center gap-2 bg-ink900 text-white font-semibold px-6 py-3.5 rounded-xl hover:bg-ink800 transition">
+                <i class="fas fa-mobile-screen-button"></i> Get mobile app
+              </a>
+              <a href="#pricing" class="inline-flex items-center gap-2 border border-border bg-white text-ink900 font-semibold px-6 py-3.5 rounded-xl hover:border-gold500 transition">
+                See pricing
+              </a>
+            </div>
+            <div class="mt-10 grid grid-cols-3 gap-6 max-w-md">
+              <div>
+                <div class="text-2xl font-bold text-ink900">100%</div>
+                <div class="text-xs text-textSecondary uppercase tracking-wider mt-1">Offline-first</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-ink900">5</div>
+                <div class="text-xs text-textSecondary uppercase tracking-wider mt-1">Platforms</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-ink900">10</div>
+                <div class="text-xs text-textSecondary uppercase tracking-wider mt-1">Built-in reports</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 reveal" aria-hidden="true">
+            <div class="relative">
+              <div class="absolute inset-0 gold-gradient rounded-3xl blur-2xl opacity-30 -z-10"></div>
+              <div class="bg-ink900 rounded-3xl p-6 shadow-2xl">
+                <div class="flex items-center gap-2 pb-4 border-b border-ink700">
+                  <span class="w-2 h-2 rounded-full bg-gold700"></span>
+                  <span class="w-2 h-2 rounded-full bg-gold500"></span>
+                  <span class="w-2 h-2 rounded-full bg-gold300"></span>
+                  <span class="ml-auto text-[10px] text-gold400 uppercase tracking-widest">Assan Jewel · Dashboard</span>
+                </div>
+                <div class="mt-5 grid grid-cols-2 gap-3">
+                  <div class="bg-ink800 rounded-xl p-4 border border-ink700">
+                    <div class="text-[10px] text-gold400 uppercase tracking-wider">Today's sales</div>
+                    <div class="text-2xl font-bold text-white mt-1">Rs 142,500</div>
+                  </div>
+                  <div class="bg-ink800 rounded-xl p-4 border border-ink700">
+                    <div class="text-[10px] text-gold400 uppercase tracking-wider">Items sold</div>
+                    <div class="text-2xl font-bold text-white mt-1">23</div>
+                  </div>
+                  <div class="bg-ink800 rounded-xl p-4 border border-ink700">
+                    <div class="text-[10px] text-gold400 uppercase tracking-wider">24K rate</div>
+                    <div class="text-xl font-bold text-white mt-1">Rs 275,000</div>
+                  </div>
+                  <div class="bg-ink800 rounded-xl p-4 border border-ink700">
+                    <div class="text-[10px] text-gold400 uppercase tracking-wider">22K rate</div>
+                    <div class="text-xl font-bold text-white mt-1">Rs 252,000</div>
+                  </div>
+                </div>
+                <div class="mt-3 bg-ink800 rounded-xl p-4 border border-ink700">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] text-gold400 uppercase tracking-wider">Latest sale</span>
+                    <span class="text-[10px] text-white/60">2 min ago</span>
+                  </div>
+                  <div class="mt-2 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-lg brand-mark flex items-center justify-center text-ink900 font-serif font-bold">N</span>
+                    <div class="flex-1">
+                      <div class="text-white text-sm font-medium">22K Necklace · 18.4g</div>
+                      <div class="text-white/60 text-xs">Customer: Naveed Ahmad</div>
+                    </div>
+                    <div class="text-white font-semibold text-sm">Rs 48,900</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- FEATURES -->
+    <section id="features" class="py-20 lg:py-28 bg-surface0 border-t border-border">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="text-center mb-16 reveal">
+          <span class="text-xs tracking-[0.3em] uppercase text-gold700">Why Assan Jewel</span>
+          <h2 class="font-serif text-4xl lg:text-5xl mt-4 text-ink900">Everything a jewellery shop needs.</h2>
+          <p class="text-textSecondary mt-4 max-w-2xl mx-auto">Designed alongside working jewellers in Karachi. Every screen earns its place; nothing is bolted on.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+          <article class="lift bg-surface1 rounded-2xl p-7 border border-border">
+            <div class="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center text-ink900 mb-5"><i class="fas fa-cloud-arrow-down"></i></div>
+            <h3 class="text-xl font-semibold text-ink900">Offline-first desktop</h3>
+            <p class="text-textSecondary mt-3 leading-relaxed">The till keeps working when the internet doesn't. Local SQLite stores every sale, and the cloud sync catches up the moment you reconnect.</p>
+          </article>
+          <article class="lift bg-surface1 rounded-2xl p-7 border border-border">
+            <div class="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center text-ink900 mb-5"><i class="fas fa-mobile-screen"></i></div>
+            <h3 class="text-xl font-semibold text-ink900">Online mobile companion</h3>
+            <p class="text-textSecondary mt-3 leading-relaxed">Step off the floor and into the office — your phone shows the same dashboard, sales history, inventory, reports, and subscription usage.</p>
+          </article>
+          <article class="lift bg-surface1 rounded-2xl p-7 border border-border">
+            <div class="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center text-ink900 mb-5"><i class="fas fa-coins"></i></div>
+            <h3 class="text-xl font-semibold text-ink900">Gold rates per purity</h3>
+            <p class="text-textSecondary mt-3 leading-relaxed">24K, 22K, 21K, and silver tracked independently. New Sale auto-picks the right rate based on the selected purity — no manual lookup.</p>
+          </article>
+          <article class="lift bg-surface1 rounded-2xl p-7 border border-border">
+            <div class="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center text-ink900 mb-5"><i class="fas fa-receipt"></i></div>
+            <h3 class="text-xl font-semibold text-ink900">Receipts with your logo</h3>
+            <p class="text-textSecondary mt-3 leading-relaxed">Upload once, every printed / saved / WhatsApp-shared receipt carries your brand — including header, footer, tax line, and terms.</p>
+          </article>
+          <article class="lift bg-surface1 rounded-2xl p-7 border border-border">
+            <div class="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center text-ink900 mb-5"><i class="fas fa-shield-halved"></i></div>
+            <h3 class="text-xl font-semibold text-ink900">Role-based permissions</h3>
+            <p class="text-textSecondary mt-3 leading-relaxed">Owner / staff / accountant — set Read / Create / Update / Delete per module. Subscription expiry switches the shop to safe read-only mode.</p>
+          </article>
+          <article class="lift bg-surface1 rounded-2xl p-7 border border-border">
+            <div class="w-12 h-12 rounded-xl gold-gradient flex items-center justify-center text-ink900 mb-5"><i class="fas fa-chart-line"></i></div>
+            <h3 class="text-xl font-semibold text-ink900">10 built-in reports</h3>
+            <p class="text-textSecondary mt-3 leading-relaxed">Sales summary, sales items, payments, old gold, exchanges, inventory stock, inventory movement, expenses, customer purchases, customer balances. All exportable as CSV / PDF.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULES -->
+    <section id="modules" class="py-20 lg:py-28">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="text-center mb-16 reveal">
+          <span class="text-xs tracking-[0.3em] uppercase text-gold700">Modules</span>
+          <h2 class="font-serif text-4xl lg:text-5xl mt-4 text-ink900">Built around the way you actually work.</h2>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-cart-shopping text-gold700"></i><h3 class="font-semibold mt-3">Sales &amp; Billing</h3><p class="text-sm text-textSecondary mt-1">Barcode scan, weight pop-ups, split payments.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-boxes-stacked text-gold700"></i><h3 class="font-semibold mt-3">Inventory</h3><p class="text-sm text-textSecondary mt-1">Gross / stone / net weight + making charge engine.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-qrcode text-gold700"></i><h3 class="font-semibold mt-3">Tags &amp; Barcodes</h3><p class="text-sm text-textSecondary mt-1">Print SKU labels for every piece, mobile or desktop.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-people-group text-gold700"></i><h3 class="font-semibold mt-3">Customers</h3><p class="text-sm text-textSecondary mt-1">Credit balance, history, WhatsApp receipt share.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-arrows-rotate text-gold700"></i><h3 class="font-semibold mt-3">Exchange</h3><p class="text-sm text-textSecondary mt-1">Old gold weight × purity → balance against new piece.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-handshake text-gold700"></i><h3 class="font-semibold mt-3">Old gold buy-back</h3><p class="text-sm text-textSecondary mt-1">Deduction %, final weight, rate × paid amount.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-screwdriver-wrench text-gold700"></i><h3 class="font-semibold mt-3">Repairs</h3><p class="text-sm text-textSecondary mt-1">Track item, weight, problem, status, delivery date.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-gem text-gold700"></i><h3 class="font-semibold mt-3">Custom orders</h3><p class="text-sm text-textSecondary mt-1">Design details, est / actual weight, karigar assignment.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-hammer text-gold700"></i><h3 class="font-semibold mt-3">Karigars</h3><p class="text-sm text-textSecondary mt-1">Gold issued, returned, loss, making charges per worker.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-receipt text-gold700"></i><h3 class="font-semibold mt-3">Payments</h3><p class="text-sm text-textSecondary mt-1">Cash / card / bank / JazzCash / EasyPaisa, partial OK.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-money-bill-trend-up text-gold700"></i><h3 class="font-semibold mt-3">Expenses</h3><p class="text-sm text-textSecondary mt-1">Categorised business expenses, reports.</p></div>
+          <div class="bg-surface0 border border-border rounded-xl p-5 lift"><i class="fas fa-chart-pie text-gold700"></i><h3 class="font-semibold mt-3">Reports</h3><p class="text-sm text-textSecondary mt-1">10 report types with CSV + PDF export.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLATFORMS -->
+    <section id="download" class="py-20 lg:py-28 bg-ink900 text-white">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="text-center mb-14 reveal">
+          <span class="text-xs tracking-[0.3em] uppercase text-gold400">Available on</span>
+          <h2 class="font-serif text-4xl lg:text-5xl mt-4">Pick your platform.</h2>
+          <p class="text-white/70 mt-4 max-w-xl mx-auto">Desktop is the till. Mobile is the office on the go. Both stay in sync — automatically.</p>
+        </div>
+        <div class="grid md:grid-cols-2 gap-6 items-stretch">
+          <!-- ── Desktop ── -->
+          <div class="bg-ink800 border border-ink700 rounded-2xl p-8 lift flex flex-col">
+            <div class="flex items-center gap-3 mb-5">
+              <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-ink700">
+                <i class="fab fa-windows text-gold400 text-lg"></i>
+                <span class="text-xs uppercase tracking-[0.18em] text-gold400">Windows</span>
+              </span>
+            </div>
+            <h3 class="text-2xl font-semibold">Desktop app</h3>
+            <p class="text-white/70 mt-3 flex-1">The full till for your shop. Offline-first SQLite store, branded receipts, gold-rate engine, repairs, exchanges, and reports — everything the counter needs, working with or without internet.</p>
+            <ul class="mt-5 space-y-2 text-sm text-white/75">
+              <li class="flex items-center gap-2"><i class="fas fa-check text-gold400 text-xs"></i> Windows 10 &amp; 11 (64-bit)</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-gold400 text-xs"></i> Auto-update when new versions ship</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-gold400 text-xs"></i> Free 30-day trial — no card needed</li>
+            </ul>
+            <div class="mt-6 flex gap-3 flex-wrap">
+              <a href="#" data-download-desktop class="gold-gradient text-ink900 px-5 py-3 rounded-lg font-semibold inline-flex items-center gap-2">
+                <i class="fas fa-download"></i> <span>Download for Windows</span>
+              </a>
+              <a href="#contact" class="border border-ink700 px-5 py-3 rounded-lg font-medium hover:border-gold400 transition">Need help? Contact us</a>
+            </div>
+            <p id="downloadDesktopMeta" class="mt-3 text-xs text-white/50" style="display:none;"></p>
+          </div>
+
+          <!-- ── Mobile ── -->
+          <div class="bg-ink800 border border-ink700 rounded-2xl p-8 lift flex flex-col">
+            <div class="flex items-center gap-3 mb-5">
+              <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-ink700">
+                <i class="fab fa-android text-gold400 text-lg"></i>
+                <span class="text-xs uppercase tracking-[0.18em] text-gold400">Android</span>
+              </span>
+              <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-ink700">
+                <i class="fab fa-apple text-gold400 text-lg"></i>
+                <span class="text-xs uppercase tracking-[0.18em] text-gold400">iOS</span>
+              </span>
+            </div>
+            <h3 class="text-2xl font-semibold">Mobile app</h3>
+            <p class="text-white/70 mt-3 flex-1">The office in your pocket. View live sales, customers, inventory, reports, and subscription usage in real time — wherever you are.</p>
+            <ul class="mt-5 space-y-2 text-sm text-white/75">
+              <li class="flex items-center gap-2"><i class="fas fa-check text-gold400 text-xs"></i> Android 8.0+ and iOS 13+</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-gold400 text-xs"></i> Online-only — no setup, always current</li>
+              <li class="flex items-center gap-2"><i class="fas fa-check text-gold400 text-xs"></i> Same login as your desktop till</li>
+            </ul>
+            <div class="mt-6 flex gap-3 flex-wrap">
+              <a href="#" class="gold-gradient text-ink900 px-5 py-3 rounded-lg font-semibold inline-flex items-center gap-2"><i class="fas fa-download"></i> Download for Android</a>
+              <a href="#" class="border border-ink700 px-5 py-3 rounded-lg font-medium hover:border-gold400 transition">Download for iOS</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="py-20 lg:py-28">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="text-center mb-14 reveal">
+          <span class="text-xs tracking-[0.3em] uppercase text-gold700">Pricing</span>
+          <h2 class="font-serif text-4xl lg:text-5xl mt-4 text-ink900">Honest plans. No surprises.</h2>
+          <p class="text-textSecondary mt-4 max-w-xl mx-auto">Start free for 30 days. Upgrade when your shop grows. Cancel any time.</p>
+        </div>
+        <div id="pricingGrid" class="grid md:grid-cols-3 gap-6">
+          <!-- Skeleton — replaced at runtime by JS that fetches /api/v1/public/plans -->
+          <article class="bg-surface0 border border-border rounded-2xl p-8" aria-hidden="true">
+            <div class="h-3 w-20 bg-surface1 rounded"></div>
+            <div class="mt-4 h-12 w-40 bg-surface1 rounded"></div>
+            <div class="mt-3 h-3 w-48 bg-surface1 rounded"></div>
+            <div class="mt-6 space-y-3">
+              <div class="h-3 w-full bg-surface1 rounded"></div>
+              <div class="h-3 w-5/6 bg-surface1 rounded"></div>
+              <div class="h-3 w-2/3 bg-surface1 rounded"></div>
+            </div>
+            <div class="mt-8 h-11 w-full bg-surface1 rounded-lg"></div>
+          </article>
+          <article class="bg-ink900 rounded-2xl p-8 ring-2 ring-gold500" aria-hidden="true">
+            <div class="h-3 w-20 bg-ink800 rounded"></div>
+            <div class="mt-4 h-12 w-40 bg-ink800 rounded"></div>
+            <div class="mt-3 h-3 w-48 bg-ink800 rounded"></div>
+            <div class="mt-6 space-y-3">
+              <div class="h-3 w-full bg-ink800 rounded"></div>
+              <div class="h-3 w-5/6 bg-ink800 rounded"></div>
+              <div class="h-3 w-2/3 bg-ink800 rounded"></div>
+            </div>
+            <div class="mt-8 h-11 w-full bg-ink800 rounded-lg"></div>
+          </article>
+          <article class="bg-surface0 border border-border rounded-2xl p-8" aria-hidden="true">
+            <div class="h-3 w-20 bg-surface1 rounded"></div>
+            <div class="mt-4 h-12 w-40 bg-surface1 rounded"></div>
+            <div class="mt-3 h-3 w-48 bg-surface1 rounded"></div>
+            <div class="mt-6 space-y-3">
+              <div class="h-3 w-full bg-surface1 rounded"></div>
+              <div class="h-3 w-5/6 bg-surface1 rounded"></div>
+              <div class="h-3 w-2/3 bg-surface1 rounded"></div>
+            </div>
+            <div class="mt-8 h-11 w-full bg-surface1 rounded-lg"></div>
+          </article>
+        </div>
+        <p id="pricingNote" class="text-center text-xs text-textSecondary mt-6">
+          All prices in Pakistani Rupees. Start with a 30-day free trial — no card needed.
+        </p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-20 lg:py-28 bg-surface0 border-t border-border">
+      <div class="max-w-4xl mx-auto px-6 lg:px-10">
+        <div class="text-center mb-14 reveal">
+          <span class="text-xs tracking-[0.3em] uppercase text-gold700">FAQ</span>
+          <h2 class="font-serif text-4xl lg:text-5xl mt-4 text-ink900">Common questions.</h2>
+        </div>
+        <div class="space-y-3">
+          <details class="bg-surface1 border border-border rounded-xl p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-ink900">Does Assan Jewel work without internet?<i class="fas fa-chevron-down text-gold700 group-open:rotate-180 transition"></i></summary>
+            <p class="text-textSecondary mt-3 leading-relaxed">Yes. The desktop app is offline-first — every sale, inventory change, and customer record works without internet. When you connect, data syncs to the cloud and your mobile app sees the same numbers.</p>
+          </details>
+          <details class="bg-surface1 border border-border rounded-xl p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-ink900">Can I print receipts with my shop logo?<i class="fas fa-chevron-down text-gold700 group-open:rotate-180 transition"></i></summary>
+            <p class="text-textSecondary mt-3 leading-relaxed">Yes. Upload your logo once in Settings → Receipt and every printed, saved-as-PDF, and WhatsApp-shared receipt uses it — both desktop and mobile.</p>
+          </details>
+          <details class="bg-surface1 border border-border rounded-xl p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-ink900">Does it handle gold rates per purity?<i class="fas fa-chevron-down text-gold700 group-open:rotate-180 transition"></i></summary>
+            <p class="text-textSecondary mt-3 leading-relaxed">Yes. 24K, 22K, 21K, and silver are tracked independently. New Sale auto-picks the right rate based on item purity.</p>
+          </details>
+          <details class="bg-surface1 border border-border rounded-xl p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-ink900">How does old-gold buy-back work?<i class="fas fa-chevron-down text-gold700 group-open:rotate-180 transition"></i></summary>
+            <p class="text-textSecondary mt-3 leading-relaxed">Enter gross / stone / net weight and a deduction percentage. The app computes final weight, multiplies by the current rate, and produces a printable receipt for the customer.</p>
+          </details>
+          <details class="bg-surface1 border border-border rounded-xl p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-ink900">Is my data safe?<i class="fas fa-chevron-down text-gold700 group-open:rotate-180 transition"></i></summary>
+            <p class="text-textSecondary mt-3 leading-relaxed">Your desktop SQLite stays on your machine. The cloud backup (Basic / Pro plans) uses TLS and is hosted on managed infrastructure. You can export everything to CSV or PDF whenever you like.</p>
+          </details>
+          <details class="bg-surface1 border border-border rounded-xl p-5 group">
+            <summary class="flex items-center justify-between cursor-pointer font-semibold text-ink900">Can I add multiple staff with different permissions?<i class="fas fa-chevron-down text-gold700 group-open:rotate-180 transition"></i></summary>
+            <p class="text-textSecondary mt-3 leading-relaxed">Yes. The owner controls Read / Create / Update / Delete permissions per module (Sales, Inventory, Customers, Work, Finance, Settings) for every staff account.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section id="contact" class="py-20 lg:py-28">
+      <div class="max-w-5xl mx-auto px-6 lg:px-10 reveal">
+        <div class="bg-ink900 rounded-3xl px-8 py-14 lg:px-14 text-center text-white relative overflow-hidden">
+          <div class="absolute inset-0 opacity-30" style="background: radial-gradient(circle at 30% 50%, rgba(198,167,105,0.22), transparent 50%);"></div>
+          <div class="relative">
+            <h2 class="font-serif text-3xl lg:text-5xl">Ready to retire your ledger?</h2>
+            <p class="text-white/70 mt-4 max-w-xl mx-auto">Try Assan Jewel free for 30 days. No card needed. Set up takes 10 minutes.</p>
+            <div class="mt-8 flex flex-wrap gap-3 justify-center">
+              <a href="#download" class="gold-gradient text-ink900 px-6 py-3.5 rounded-xl font-semibold inline-flex items-center gap-2"><i class="fas fa-rocket"></i> Start free</a>
+              <a href="mailto:info@goftechsolutions.com" class="border border-white/20 px-6 py-3.5 rounded-xl font-medium hover:border-gold400 transition inline-flex items-center gap-2"><i class="far fa-envelope"></i> info@goftechsolutions.com</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POWERED BY GOFTECH -->
+    <section id="goftech" class="py-16 lg:py-20 bg-surface0 border-t border-border">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="grid lg:grid-cols-2 gap-10 items-stretch reveal">
+          <div class="flex flex-col">
+            <span class="text-xs tracking-[0.3em] uppercase text-gold700">A product by</span>
+            <h2 class="font-serif text-4xl lg:text-5xl mt-3 text-ink900 leading-tight">
+              GOFTECH<span class="text-gold500">.</span>
+            </h2>
+            <p class="text-textSecondary mt-4 max-w-lg leading-relaxed">
+              GOFTECH builds tailor-made software for South Asian businesses — from jewellery shops to logistics operators. Assan Jewel is one of our flagship products.
+            </p>
+            <p class="text-textSecondary mt-3 max-w-lg leading-relaxed">
+              Need help integrating, customising, or training your team? Reach us any time using the channels on the right.
+            </p>
+
+            <!-- Stat / hours strip — balances the contact card on the right -->
+            <div class="mt-8 grid grid-cols-2 gap-3 max-w-lg">
+              <div class="border border-border bg-surface1 rounded-2xl p-4">
+                <div class="text-xs uppercase tracking-wider text-textSecondary">Office hours</div>
+                <div class="text-base font-semibold text-ink900 mt-1">Mon&nbsp;–&nbsp;Sat</div>
+                <div class="text-xs text-textSecondary">10:00 – 19:00&nbsp;PKT</div>
+              </div>
+              <div class="border border-border bg-surface1 rounded-2xl p-4">
+                <div class="text-xs uppercase tracking-wider text-textSecondary">Avg. response</div>
+                <div class="text-base font-semibold text-ink900 mt-1">&lt; 1 hour</div>
+                <div class="text-xs text-textSecondary">WhatsApp &amp; email</div>
+              </div>
+              <div class="border border-border bg-surface1 rounded-2xl p-4">
+                <div class="text-xs uppercase tracking-wider text-textSecondary">Languages</div>
+                <div class="text-base font-semibold text-ink900 mt-1">English · اردو</div>
+                <div class="text-xs text-textSecondary">Support both ways</div>
+              </div>
+              <div class="border border-border bg-surface1 rounded-2xl p-4">
+                <div class="text-xs uppercase tracking-wider text-textSecondary">Onboarding</div>
+                <div class="text-base font-semibold text-ink900 mt-1">Free</div>
+                <div class="text-xs text-textSecondary">Setup &amp; training</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="bg-ink900 rounded-3xl p-7 lg:p-9 text-white relative overflow-hidden">
+              <div class="absolute inset-0 opacity-30" style="background: radial-gradient(circle at 80% 20%, rgba(198,167,105,0.20), transparent 50%);"></div>
+              <div class="relative grid gap-5">
+                <!-- Phone 1 -->
+                <div class="contact-row">
+                  <span class="contact-icon"><i class="fas fa-phone"></i></span>
+                  <div class="contact-meta">
+                    <span class="contact-label">Primary number</span>
+                    <a href="tel:+923355265622" class="contact-value">+92 335 5265622</a>
+                  </div>
+                  <div class="contact-actions">
+                    <a href="https://wa.me/923355265622" target="_blank" rel="noopener" class="contact-action wa" aria-label="WhatsApp +92 335 5265622" title="WhatsApp">
+                      <svg class="wa-svg" viewBox="0 0 448 512" aria-hidden="true"><use href="#wa-icon"/></svg>
+                    </a>
+                    <a href="tel:+923355265622" class="contact-action" aria-label="Call +92 335 5265622" title="Call">
+                      <i class="fas fa-phone"></i>
+                    </a>
+                  </div>
+                </div>
+                <!-- Phone 2 -->
+                <div class="contact-row">
+                  <span class="contact-icon"><i class="fas fa-phone-volume"></i></span>
+                  <div class="contact-meta">
+                    <span class="contact-label">Secondary number</span>
+                    <a href="tel:+923394683250" class="contact-value">+92 339 4683250</a>
+                  </div>
+                  <div class="contact-actions">
+                    <a href="https://wa.me/923394683250" target="_blank" rel="noopener" class="contact-action wa" aria-label="WhatsApp +92 339 4683250" title="WhatsApp">
+                      <svg class="wa-svg" viewBox="0 0 448 512" aria-hidden="true"><use href="#wa-icon"/></svg>
+                    </a>
+                    <a href="tel:+923394683250" class="contact-action" aria-label="Call +92 339 4683250" title="Call">
+                      <i class="fas fa-phone"></i>
+                    </a>
+                  </div>
+                </div>
+                <!-- Email -->
+                <div class="contact-row">
+                  <span class="contact-icon"><i class="fas fa-envelope"></i></span>
+                  <div class="contact-meta">
+                    <span class="contact-label">Email</span>
+                    <a href="mailto:info@goftechsolutions.com" class="contact-value contact-value-sm">info@goftechsolutions.com</a>
+                  </div>
+                </div>
+                <!-- Address -->
+                <div class="contact-row">
+                  <span class="contact-icon"><i class="fas fa-location-dot"></i></span>
+                  <div class="contact-meta">
+                    <span class="contact-label">Office</span>
+                    <span class="contact-value contact-value-sm">Islamabad, Pakistan</span>
+                    <span class="contact-sub">F-2, Second Floor, Near Mini Minor, Housing Society, Sector C, PWD</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FROM THE JOURNAL -->
+    <section id="journal" class="bg-surface1 border-t border-border py-20">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="flex items-end justify-between gap-6 flex-wrap mb-10">
+          <div>
+            <span class="inline-flex items-center gap-2 px-3 py-1 bg-white border border-border rounded-full text-xs tracking-[0.18em] uppercase text-gold700">
+              <span class="w-1.5 h-1.5 rounded-full bg-gold500"></span>
+              Journal
+            </span>
+            <h2 class="font-serif text-3xl md:text-4xl mt-4">From the <span class="gold-gradient-text">Assan Jewel</span> journal</h2>
+            <p class="text-textSecondary mt-3 max-w-xl">Long-form guides on jewellery POS, gold-shop management and digital transformation for Pakistani jewellers.</p>
+          </div>
+          <a href="/blogs" class="hidden md:inline-flex items-center gap-2 text-sm font-semibold text-gold700 hover:text-gold600 transition">
+            See all posts <i class="fas fa-arrow-right text-xs"></i>
+          </a>
+        </div>
+        <div id="journalGrid" class="grid md:grid-cols-3 gap-7">
+          <!-- Latest 3 posts injected via fetch below -->
+          <div class="bg-white border border-border rounded-2xl overflow-hidden">
+            <div style="aspect-ratio: 16/9; background:#0F0F0F;"></div>
+            <div class="p-5">
+              <div class="h-4 w-3/4 bg-surface1 rounded mb-3"></div>
+              <div class="h-3 w-full bg-surface1 rounded mb-1.5"></div>
+              <div class="h-3 w-5/6 bg-surface1 rounded"></div>
+            </div>
+          </div>
+          <div class="bg-white border border-border rounded-2xl overflow-hidden">
+            <div style="aspect-ratio: 16/9; background:#0F0F0F;"></div>
+            <div class="p-5">
+              <div class="h-4 w-3/4 bg-surface1 rounded mb-3"></div>
+              <div class="h-3 w-full bg-surface1 rounded mb-1.5"></div>
+              <div class="h-3 w-5/6 bg-surface1 rounded"></div>
+            </div>
+          </div>
+          <div class="bg-white border border-border rounded-2xl overflow-hidden">
+            <div style="aspect-ratio: 16/9; background:#0F0F0F;"></div>
+            <div class="p-5">
+              <div class="h-4 w-3/4 bg-surface1 rounded mb-3"></div>
+              <div class="h-3 w-full bg-surface1 rounded mb-1.5"></div>
+              <div class="h-3 w-5/6 bg-surface1 rounded"></div>
+            </div>
+          </div>
+        </div>
+        <div class="text-center mt-10 md:hidden">
+          <a href="/blogs" class="inline-flex items-center gap-2 text-sm font-semibold text-gold700">
+            See all posts <i class="fas fa-arrow-right text-xs"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-surface0 border-t border-border py-12">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="grid md:grid-cols-4 gap-8">
+          <div class="md:col-span-2">
+            <div class="flex items-center gap-3">
+              <span class="brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-ink900 font-serif text-2xl font-bold">A</span>
+              <span class="font-serif text-lg text-ink900">Assan Jewel</span>
+            </div>
+            <p class="text-textSecondary text-sm mt-4 max-w-md">Premium jewellery POS &amp; inventory management software for gold shops in Pakistan and beyond. A product by <a href="#goftech" class="text-gold700 font-semibold hover:underline">GOFTECH</a>.</p>
+          </div>
+          <div>
+            <div class="text-xs uppercase tracking-widest text-textSecondary font-semibold">Product</div>
+            <ul class="mt-4 space-y-2 text-sm">
+              <li><a class="hover:text-gold700 transition" href="#features">Features</a></li>
+              <li><a class="hover:text-gold700 transition" href="#modules">Modules</a></li>
+              <li><a class="hover:text-gold700 transition" href="#pricing">Pricing</a></li>
+              <li><a class="hover:text-gold700 transition" href="#download">Download</a></li>
+            </ul>
+          </div>
+          <div>
+            <div class="text-xs uppercase tracking-widest text-textSecondary font-semibold">Company</div>
+            <ul class="mt-4 space-y-2 text-sm">
+              <li><a class="hover:text-gold700 transition" href="/blogs">Blog</a></li>
+              <li><a class="hover:text-gold700 transition" href="/privacy.html">Privacy</a></li>
+              <li><a class="hover:text-gold700 transition" href="/terms.html">Terms</a></li>
+              <li><a class="hover:text-gold700 transition" href="/account-deletion.html">Account deletion</a></li>
+              <li><a class="hover:text-gold700 transition" href="mailto:info@goftechsolutions.com">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="border-t border-border mt-10 pt-6 flex flex-col gap-2">
+          <p class="text-xs text-textSecondary">
+            <span class="font-semibold text-ink900">Goftech Solutions</span> ·
+            <a href="mailto:info@goftechsolutions.com" class="hover:text-gold700">info@goftechsolutions.com</a> ·
+            <a href="tel:+923355265622" class="hover:text-gold700">+92&nbsp;335&nbsp;5265622</a> ·
+            <a href="tel:+923394683250" class="hover:text-gold700">+92&nbsp;339&nbsp;4683250</a>
+          </p>
+          <p class="text-xs text-textSecondary">F-2, Second Floor, Near Mini Minor, Housing Society, Sector C, PWD, Islamabad, Pakistan</p>
+          <div class="flex flex-col md:flex-row items-center justify-between gap-2 pt-3 mt-1 border-t border-border">
+            <p class="text-xs text-textSecondary">© 2026 Goftech Solutions. All rights reserved.</p>
+            <p class="text-xs text-textSecondary">Assan Jewel — a Goftech Solutions product.</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ╔══════════════════════════════════════════════════════════╗
+         ║ FLOATING WHATSAPP                                        ║
+         ╚══════════════════════════════════════════════════════════╝ -->
+    <!-- Inline SVG template — referenced by every WhatsApp icon below
+         so we don't depend on the FontAwesome brand font loading. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="wa-icon" viewBox="0 0 448 512">
+        <path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/>
+      </symbol>
+    </svg>
+
+    <div class="fab-root">
+      <button id="fabToggle" class="fab" aria-haspopup="true" aria-expanded="false" aria-label="Contact us">
+        <svg class="wa-svg" viewBox="0 0 448 512" aria-hidden="true"><use href="#wa-icon"/></svg>
+      </button>
+      <div id="fabMenu" class="fab-menu" role="menu" aria-hidden="true">
+        <div class="fab-menu-head">
+          <div>
+            <div class="fab-menu-title">Chat or call</div>
+            <div class="fab-menu-subtitle">We usually reply within an hour</div>
+          </div>
+          <button class="fab-menu-close" id="fabClose" aria-label="Close">
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>
+        <a href="https://wa.me/923355265622?text=Hi%20GOFTECH%2C%20I%27d%20like%20to%20know%20more%20about%20Assan%20Jewel." target="_blank" rel="noopener" class="fab-item">
+          <span class="fab-icon wa"><svg class="wa-svg" viewBox="0 0 448 512" aria-hidden="true"><use href="#wa-icon"/></svg></span>
+          <div>
+            <div class="fab-item-title">WhatsApp · Primary</div>
+            <div class="fab-item-sub">+92 335 5265622</div>
+          </div>
+          <i class="fas fa-arrow-up-right-from-square fab-item-arrow"></i>
+        </a>
+        <a href="https://wa.me/923394683250?text=Hi%20GOFTECH%2C%20I%27d%20like%20to%20know%20more%20about%20Assan%20Jewel." target="_blank" rel="noopener" class="fab-item">
+          <span class="fab-icon wa"><svg class="wa-svg" viewBox="0 0 448 512" aria-hidden="true"><use href="#wa-icon"/></svg></span>
+          <div>
+            <div class="fab-item-title">WhatsApp · Secondary</div>
+            <div class="fab-item-sub">+92 339 4683250</div>
+          </div>
+          <i class="fas fa-arrow-up-right-from-square fab-item-arrow"></i>
+        </a>
+        <div class="fab-divider"></div>
+        <a href="tel:+923355265622" class="fab-item">
+          <span class="fab-icon"><i class="fas fa-phone"></i></span>
+          <div>
+            <div class="fab-item-title">Call · Primary</div>
+            <div class="fab-item-sub">+92 335 5265622</div>
+          </div>
+          <i class="fas fa-arrow-up-right-from-square fab-item-arrow"></i>
+        </a>
+        <a href="tel:+923394683250" class="fab-item">
+          <span class="fab-icon"><i class="fas fa-phone"></i></span>
+          <div>
+            <div class="fab-item-title">Call · Secondary</div>
+            <div class="fab-item-sub">+92 339 4683250</div>
+          </div>
+          <i class="fas fa-arrow-up-right-from-square fab-item-arrow"></i>
+        </a>
+        <a href="mailto:info@goftechsolutions.com" class="fab-item">
+          <span class="fab-icon"><i class="fas fa-envelope"></i></span>
+          <div>
+            <div class="fab-item-title">Email</div>
+            <div class="fab-item-sub">info@goftechsolutions.com</div>
+          </div>
+          <i class="fas fa-arrow-up-right-from-square fab-item-arrow"></i>
+        </a>
+      </div>
+    </div>
+
+    <style>
+      .fab-root {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 60;
+        font-family: "Inter", system-ui, sans-serif;
+      }
+      .fab {
+        width: 60px;
+        height: 60px;
+        aspect-ratio: 1 / 1;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #c6a769 0%, #876f3a 100%);
+        color: #0f0f0f;
+        border: none;
+        font-size: 26px;
+        line-height: 1;
+        padding: 0;
+        cursor: pointer;
+        box-shadow: 0 12px 28px rgba(15, 15, 15, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      .fab:hover {
+        transform: translateY(-2px) scale(1.04);
+        box-shadow: 0 16px 36px rgba(15, 15, 15, 0.34);
+      }
+      .fab-menu {
+        position: absolute;
+        right: 0;
+        bottom: 78px;
+        width: 320px;
+        max-width: calc(100vw - 44px);
+        background: #fff;
+        border-radius: 18px;
+        border: 1px solid #e5e2da;
+        box-shadow: 0 24px 50px rgba(15, 15, 15, 0.18);
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+        overflow: hidden;
+      }
+      .fab-menu.open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+      }
+      .fab-menu-head {
+        background: #0f0f0f;
+        color: #fff;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .fab-menu-title {
+        font-family: "Playfair Display", serif;
+        font-size: 16px;
+      }
+      .fab-menu-subtitle {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.65);
+        margin-top: 2px;
+      }
+      .fab-menu-close {
+        background: rgba(255, 255, 255, 0.08);
+        border: none;
+        color: #fff;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .fab-menu-close:hover { background: rgba(255, 255, 255, 0.15); }
+      .fab-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        text-decoration: none;
+        color: #1a1a1a;
+        font-size: 13px;
+        border-bottom: 1px solid #f1efe9;
+        transition: background 0.12s ease;
+      }
+      .fab-item:hover { background: #f8f7f4; }
+      .fab-item:last-of-type { border-bottom: none; }
+      .fab-item .fab-icon {
+        width: 32px;
+        height: 32px;
+        aspect-ratio: 1 / 1;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 14px;
+        line-height: 1;
+        background: rgba(198, 167, 105, 0.16);
+        color: #876f3a;
+      }
+      /* WhatsApp rows use the same gold treatment as call/email — no green. */
+      .fab-item .fab-icon.wa { background: rgba(198, 167, 105, 0.16); color: #876f3a; }
+      /* Inline-SVG WhatsApp glyph — sized smaller than its container so
+         it never pushes the box out of square. */
+      .wa-svg {
+        width: 1em;
+        height: 1em;
+        display: block;
+        fill: currentColor;
+      }
+      .fab-icon .wa-svg { width: 16px; height: 16px; }
+      .fab .wa-svg { width: 28px; height: 28px; }
+      .contact-action .wa-svg { width: 16px; height: 16px; }
+      .fab-item-title { font-weight: 600; }
+      .fab-item-sub { font-size: 12px; color: #6b6b6b; margin-top: 1px; }
+      .fab-item-arrow {
+        margin-left: auto;
+        font-size: 10px;
+        color: #c6a769;
+      }
+      .fab-divider {
+        height: 1px;
+        background: #f1efe9;
+        margin: 0;
+      }
+
+      /* ── Contact card (GOFTECH section) ───────────────────── */
+      .contact-row {
+        display: grid;
+        grid-template-columns: 44px 1fr auto;
+        gap: 14px;
+        align-items: center;
+      }
+      .contact-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #c6a769, #876f3a);
+        color: #0f0f0f;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        line-height: 1;
+      }
+      .contact-meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .contact-label {
+        font-size: 10px;
+        letter-spacing: 2.4px;
+        text-transform: uppercase;
+        color: #d6bf85;
+      }
+      .contact-value {
+        margin-top: 4px;
+        font-size: 17px;
+        font-weight: 600;
+        color: #fff;
+        text-decoration: none;
+        line-height: 1.25;
+        word-break: break-word;
+      }
+      .contact-value:hover { color: #d6bf85; }
+      .contact-value-sm { font-size: 15px; }
+      .contact-sub {
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 12.5px;
+        margin-top: 2px;
+      }
+      .contact-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .contact-action {
+        width: 38px;
+        height: 38px;
+        aspect-ratio: 1 / 1;
+        flex-shrink: 0;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        font-size: 14px;
+        line-height: 1;
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: background 0.15s ease, transform 0.15s ease;
+      }
+      .contact-action:hover {
+        background: rgba(255, 255, 255, 0.16);
+        transform: translateY(-1px);
+      }
+      /* WhatsApp action button uses the brand gold tint, not green. */
+      .contact-action.wa {
+        background: rgba(198, 167, 105, 0.18);
+        color: #e4d4a8;
+        border-color: rgba(198, 167, 105, 0.4);
+      }
+      .contact-action.wa:hover {
+        background: rgba(198, 167, 105, 0.32);
+        color: #ffffff;
+      }
+      @media (max-width: 520px) {
+        .contact-row {
+          grid-template-columns: 36px 1fr;
+        }
+        .contact-actions {
+          grid-column: 2;
+          margin-top: 6px;
+        }
+      }
+    </style>
+
+    <script>
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("active"); io.unobserve(e.target); } });
+      }, { threshold: 0.12 });
+      document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+      // Pricing — fetch active plans from /api/v1/public/plans and render
+      // the cards from real DB data. Highlights the plan flagged isDefault.
+      (function () {
+        const grid = document.getElementById("pricingGrid");
+        if (!grid) return;
+        const esc = (s) => String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        const fmtPrice = (n) => {
+          if (n == null || isNaN(n)) return "";
+          // Round to whole rupees for display; keep decimals only if non-zero.
+          const num = Number(n);
+          const rounded = Math.round(num);
+          return Math.abs(num - rounded) < 0.01
+            ? rounded.toLocaleString("en-PK")
+            : num.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+        const cycleLabel = (type, durationDays) => {
+          const t = String(type || "").toLowerCase();
+          if (t === "monthly") return "/ month";
+          if (t === "yearly" || t === "annual") return "/ year";
+          if (durationDays === 30) return "/ month";
+          if (durationDays === 365) return "/ year";
+          return durationDays ? `/ ${durationDays} days` : "";
+        };
+        const tagline = (p) => {
+          // A short positioning line derived from the plan shape; the DB
+          // schema doesn't carry a free-text description column, so we
+          // pick a sensible one based on price tier + backup capability.
+          if (p.type === "yearly" || p.durationDays >= 365)
+            return "Best value — annual plan for established shops.";
+          if (p.hasOnlineBackup && p.isDefault)
+            return "Single-shop owners ready to scale.";
+          if (p.hasOnlineBackup)
+            return "Mobile app + cloud sync for growing shops.";
+          return "Desktop-only POS to get started — upgrade anytime.";
+        };
+        const featureBullets = (p, isDark) => {
+          const checkColor = isDark ? "text-gold400" : "text-gold700";
+          const mutedColor = isDark ? "text-white/50" : "text-textSecondary";
+          const items = [
+            `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> Offline-first desktop POS</li>`,
+            p.hasMobileApp
+              ? `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> Online mobile app</li>`
+              : `<li class="flex gap-2 ${mutedColor}"><i class="fas fa-xmark"></i> Online mobile app (desktop only)</li>`,
+            `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> Branded PDF + WhatsApp receipts</li>`,
+            p.hasOnlineBackup
+              ? `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> Daily online cloud backup &amp; sync</li>`
+              : `<li class="flex gap-2 ${mutedColor}"><i class="fas fa-xmark"></i> Cloud backup &amp; sync</li>`,
+            `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> ${p.durationDays}-day billing cycle</li>`,
+          ];
+          return items.join("");
+        };
+        const renderCard = (p, count) => {
+          const isFeatured = !!p.isDefault;
+          const articleCls = isFeatured
+            ? "bg-ink900 text-white rounded-2xl p-8 lift relative ring-2 ring-gold500"
+            : "bg-surface0 border border-border rounded-2xl p-8 lift";
+          const labelCls = isFeatured
+            ? "text-xs tracking-[0.3em] uppercase text-gold400"
+            : "text-xs tracking-[0.3em] uppercase text-textSecondary";
+          const priceCls = isFeatured
+            ? "font-serif text-5xl"
+            : "font-serif text-5xl text-ink900";
+          const cycleCls = isFeatured ? "text-sm text-white/60" : "text-sm text-textSecondary";
+          const taglineCls = isFeatured ? "text-white/70 text-sm mt-3" : "text-textSecondary text-sm mt-3";
+          const ctaCls = isFeatured
+            ? "mt-8 inline-flex w-full justify-center items-center gap-2 gold-gradient text-ink900 px-5 py-3 rounded-lg font-semibold"
+            : "mt-8 inline-flex w-full justify-center items-center gap-2 border border-ink900 text-ink900 px-5 py-3 rounded-lg font-semibold hover:bg-ink900 hover:text-white transition";
+          const badge = isFeatured
+            ? `<span class="absolute -top-3 right-6 gold-gradient text-ink900 text-[10px] font-bold tracking-widest px-3 py-1 rounded-full uppercase">Most popular</span>`
+            : "";
+          // Strip trailing "Plan" so "Basic Plan" → "Basic" if the admin named it that way.
+          const niceName = String(p.name || "").replace(/\s+plan$/i, "");
+          const cta = isFeatured ? `Choose ${niceName}` : `Choose ${niceName}`;
+          return `
+            <article class="${articleCls}">
+              ${badge}
+              <div class="${labelCls}">${esc(niceName)}</div>
+              <div class="mt-4 flex items-baseline gap-1">
+                <span class="${priceCls}">Rs&nbsp;${fmtPrice(p.price)}</span>
+                <span class="${cycleCls}">${esc(cycleLabel(p.type, p.durationDays))}</span>
+              </div>
+              <p class="${taglineCls}">${esc(tagline(p))}</p>
+              <ul class="mt-6 space-y-3 text-sm">${featureBullets(p, isFeatured)}</ul>
+              <a href="#download" class="${ctaCls}">${esc(cta)}</a>
+            </article>`;
+        };
+
+        fetch("/api/v1/public/plans", { headers: { Accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data || !data.success || !Array.isArray(data.data) || data.data.length === 0) {
+              grid.innerHTML = `
+                <div class="md:col-span-3 text-center bg-surface0 border border-dashed border-border rounded-2xl p-10">
+                  <i class="fas fa-tag text-gold700 text-2xl"></i>
+                  <p class="text-textSecondary text-sm mt-3">Plans coming soon — please <a href="#contact" class="text-gold700 font-semibold">contact us</a> for current pricing.</p>
+                </div>`;
+              return;
+            }
+            // If exactly one plan is flagged isDefault, that's the featured
+            // center card. Otherwise, feature the middle one as a sensible
+            // fallback so the design still has a "hero" tier.
+            const plans = data.data.slice();
+            const hasDefault = plans.some((p) => p.isDefault);
+            if (!hasDefault && plans.length >= 2) {
+              plans[Math.floor(plans.length / 2)].isDefault = true;
+            }
+            // Reorder so the featured plan is in the middle column whenever there are 3+ plans.
+            if (plans.length >= 3) {
+              const idx = plans.findIndex((p) => p.isDefault);
+              if (idx !== -1 && idx !== 1) {
+                const featured = plans.splice(idx, 1)[0];
+                plans.splice(1, 0, featured);
+              }
+            }
+            grid.className = plans.length === 1
+              ? "grid md:grid-cols-1 gap-6 max-w-md mx-auto"
+              : plans.length === 2
+                ? "grid md:grid-cols-2 gap-6"
+                : "grid md:grid-cols-3 gap-6";
+            grid.innerHTML = plans.map((p) => renderCard(p, plans.length)).join("");
+          })
+          .catch(() => {
+            grid.innerHTML = `
+              <div class="md:col-span-3 text-center bg-surface0 border border-dashed border-border rounded-2xl p-10">
+                <i class="fas fa-triangle-exclamation text-gold700 text-2xl"></i>
+                <p class="text-textSecondary text-sm mt-3">Could not load pricing. Please <a href="#contact" class="text-gold700 font-semibold">contact us</a>.</p>
+              </div>`;
+          });
+      })();
+
+      // "Download desktop" / "Download for Windows" — fetch the latest
+      // published Windows release from the admin-managed releases API
+      // and trigger a download. Falls back to scrolling to #download if
+      // no release exists yet.
+      (function () {
+        const buttons = document.querySelectorAll("[data-download-desktop]");
+        if (!buttons.length) return;
+        const metaEl = document.getElementById("downloadDesktopMeta");
+        let latest = null;
+        let fetched = false;
+        let inFlight = null;
+
+        const fmtBytes = (n) => {
+          n = Number(n || 0);
+          if (n < 1024) return `${n} B`;
+          if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
+          if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+          return `${(n / 1024 ** 3).toFixed(2)} GB`;
+        };
+
+        function loadLatest() {
+          if (fetched) return Promise.resolve(latest);
+          if (inFlight) return inFlight;
+          inFlight = fetch("/api/v1/releases/latest?platform=windows", {
+            headers: { Accept: "application/json" },
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              fetched = true;
+              latest = data && data.success ? data.latest : null;
+              if (latest && metaEl) {
+                const ver = latest.version || "";
+                const size = latest.fileSize ? ` · ${fmtBytes(latest.fileSize)}` : "";
+                metaEl.textContent = `Latest: v${ver}${size}`;
+                metaEl.style.display = "block";
+              }
+              return latest;
+            })
+            .catch(() => {
+              fetched = true;
+              return null;
+            });
+          return inFlight;
+        }
+
+        function setLoading(btn, on) {
+          const label = btn.querySelector("span");
+          if (!label) return;
+          if (on) {
+            btn.dataset._origLabel = label.textContent;
+            label.textContent = "Preparing download…";
+            btn.style.pointerEvents = "none";
+            btn.style.opacity = ".75";
+          } else {
+            if (btn.dataset._origLabel) label.textContent = btn.dataset._origLabel;
+            btn.style.pointerEvents = "";
+            btn.style.opacity = "";
+          }
+        }
+
+        function triggerDownload(rel) {
+          // Use a hidden anchor with the `download` attribute so the
+          // browser saves rather than navigates.
+          const a = document.createElement("a");
+          a.href = rel.downloadUrl;
+          a.download = rel.fileName || "AssanJewelSetup.exe";
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+
+        buttons.forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            setLoading(btn, true);
+            loadLatest().then((rel) => {
+              setLoading(btn, false);
+              if (rel && rel.downloadUrl) {
+                triggerDownload(rel);
+              } else {
+                // No release uploaded yet — gently scroll to the platform
+                // section and surface a tiny note instead of failing silently.
+                const target = document.getElementById("download");
+                if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+                if (metaEl) {
+                  metaEl.textContent =
+                    "Desktop installer is not published yet — please contact us at info@goftechsolutions.com.";
+                  metaEl.style.display = "block";
+                }
+              }
+            });
+          });
+        });
+
+        // Prefetch on first hover / first scroll-in-view so the click feels instant.
+        const prefetch = () => loadLatest();
+        buttons.forEach((b) => {
+          b.addEventListener("mouseenter", prefetch, { once: true });
+          b.addEventListener("focus", prefetch, { once: true });
+        });
+        // And once on idle so the meta line populates without user action.
+        if ("requestIdleCallback" in window) {
+          requestIdleCallback(prefetch, { timeout: 2000 });
+        } else {
+          setTimeout(prefetch, 1500);
+        }
+      })();
+
+      // Fetch latest 3 blog posts for the "From the journal" strip.
+      (function () {
+        const grid = document.getElementById("journalGrid");
+        if (!grid) return;
+        fetch("/api/v1/public/blogs/latest", { headers: { Accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data || !data.success || !Array.isArray(data.data) || data.data.length === 0) {
+              grid.parentElement.parentElement.style.display = "none";
+              return;
+            }
+            const esc = (s) => String(s == null ? "" : s)
+              .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+            const fmtDate = (d) => {
+              if (!d) return "";
+              try {
+                return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+              } catch (_) { return ""; }
+            };
+            grid.innerHTML = data.data.map((b) => `
+              <a href="/blogs/${esc(b.slug)}" class="lift bg-white border border-border rounded-2xl overflow-hidden block">
+                <div style="aspect-ratio:16/9; background:#0F0F0F; overflow:hidden;">
+                  <img src="${esc(b.coverImage)}" alt="${esc(b.coverImageAlt || b.title)}" loading="lazy"
+                       style="width:100%; height:100%; object-fit:cover;"/>
+                </div>
+                <div class="p-5">
+                  <h3 class="font-serif text-lg leading-snug text-ink900">${esc(b.title)}</h3>
+                  <p class="text-sm text-textSecondary mt-2" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${esc(b.excerpt || "")}</p>
+                  <div class="text-xs text-textSecondary mt-3 flex items-center gap-2">
+                    <span>${esc(fmtDate(b.publishedAt))}</span>
+                    <span style="color:#C6A769">·</span>
+                    <span>${b.readingMinutes || 1} min read</span>
+                  </div>
+                </div>
+              </a>`).join("");
+          })
+          .catch(() => {
+            grid.parentElement.parentElement.style.display = "none";
+          });
+      })();
+
+      // Floating WhatsApp menu wiring.
+      (function () {
+        const toggle = document.getElementById("fabToggle");
+        const menu = document.getElementById("fabMenu");
+        const close = document.getElementById("fabClose");
+        if (!toggle || !menu) return;
+        const setOpen = (open) => {
+          menu.classList.toggle("open", open);
+          menu.setAttribute("aria-hidden", String(!open));
+          toggle.setAttribute("aria-expanded", String(open));
+        };
+        toggle.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setOpen(!menu.classList.contains("open"));
+        });
+        close && close.addEventListener("click", (e) => { e.stopPropagation(); setOpen(false); });
+        document.addEventListener("click", (e) => {
+          if (!menu.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") setOpen(false);
+        });
+      })();
+    </script>
+  </body>
+</html>

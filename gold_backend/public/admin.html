@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Panel · Assan Jewel</title>
+
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111111'/%3E%3Ctext x='16' y='22' font-family='Playfair Display, serif' font-size='18' font-weight='700' fill='%23C6A769' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="css/admin.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="admin-shell">
+      <!-- ── SIDEBAR ───────────────────────────────────── -->
+      <aside class="sidebar" id="sidebar-container"></aside>
+
+      <!-- ── CONTENT ───────────────────────────────────── -->
+      <div class="admin-content">
+        <header class="admin-header" id="header-container"></header>
+        <main class="admin-main" id="main-content">
+          <!-- Pages get injected here -->
+        </main>
+      </div>
+    </div>
+
+    <!-- ── Toast container ────────────────────────────── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scripts (order matters) -->
+    <script src="js/api/apiClient.js"></script>
+    <script src="js/utils/toast.js"></script>
+    <script src="js/utils/navigation.js"></script>
+    <script src="js/components/sidebar.js"></script>
+    <script src="js/components/header.js"></script>
+    <script src="js/Pages/dashboard.js"></script>
+    <script src="js/Pages/users.js"></script>
+    <script src="js/Pages/subscriptions.js"></script>
+    <script src="js/Pages/plans.js"></script>
+    <script src="js/Pages/releases.js"></script>
+    <script src="js/Pages/blogs.js"></script>
+    <script src="js/Pages/settings.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

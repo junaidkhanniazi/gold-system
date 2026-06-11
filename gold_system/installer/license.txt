@@ -1,0 +1,63 @@
+ASSAN JEWEL — JEWELLERY POS
+Software License Agreement
+
+Copyright © 2026 GOFTECH Solutions. All rights reserved.
+
+This software ("Assan Jewel — Jewellery POS") is licensed, not sold,
+to the end user by GOFTECH Solutions for use strictly under the terms
+set out in this agreement.
+
+1. GRANT OF LICENSE
+   GOFTECH Solutions grants the licensee a non-exclusive, non-transferable
+   right to install and use one copy of the software per active
+   subscription on a single Windows computer owned or controlled by
+   the licensee.
+
+2. RESTRICTIONS
+   The licensee may not:
+     (a) copy, redistribute, resell, lease, sublicense or share the
+         software or its installer with any third party;
+     (b) reverse-engineer, decompile, disassemble or otherwise attempt
+         to derive the source code, except to the extent permitted by
+         applicable law;
+     (c) remove, alter or obscure any proprietary notices, trademarks
+         or branding contained in the software.
+
+3. DATA & PRIVACY
+   The software stores business data (sales, customers, inventory,
+   gold rates) locally on the licensee's device. Online sync, when
+   enabled, transmits this data to GOFTECH-hosted servers solely for
+   backup and multi-device sync. GOFTECH Solutions does not sell or
+   share this data with third parties.
+
+4. SUBSCRIPTION
+   Continued use of online features (sync, mobile companion, cloud
+   backup) requires an active subscription. Offline desktop use
+   remains available in read-only mode if the subscription lapses.
+
+5. UPDATES
+   GOFTECH Solutions may release updates from time to time. Updates
+   are governed by this same agreement unless accompanied by a
+   replacement license.
+
+6. NO WARRANTY
+   The software is provided "AS IS" without warranty of any kind,
+   express or implied, including but not limited to merchantability
+   or fitness for a particular purpose. GOFTECH Solutions shall not
+   be liable for any loss of profit, data or business arising from
+   the use of, or inability to use, the software.
+
+7. TERMINATION
+   This license terminates automatically if the licensee breaches any
+   of its terms. On termination, the licensee must uninstall the
+   software and destroy all copies in their possession.
+
+8. CONTACT
+   GOFTECH Solutions
+   F-2, Second Floor, Near Mini Minor, PWD — Islamabad, Pakistan
+   info@goftechsolutions.com
+   +92 335 5265622  •  +92 339 4683250
+   https://assan-jewel.com
+
+By clicking "I Agree" you confirm that you have read, understood and
+accepted the terms above.

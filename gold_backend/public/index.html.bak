@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Assan Jewel | Premium Jewellery POS & Management SaaS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#C6A769",
+              primaryDark: "#A88C4A",
+              bgLight: "#F7F7F7",
+              textPrimary: "#1E1E1E",
+              textSecondary: "#777777",
+              borderLight: "#E0E0E0",
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              serif: ["Playfair Display", "serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap");
+
+      body {
+        background-color: #f7f7f7;
+        color: #1e1e1e;
+      }
+
+      .glass-nav {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(224, 224, 224, 0.5);
+      }
+
+      .gold-gradient {
+        background: linear-gradient(135deg, #c6a769 0%, #a88c4a 100%);
+      }
+
+      .feature-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px -10px rgba(198, 167, 105, 0.3);
+      }
+
+      .btn-shadow {
+        box-shadow: 0 4px 14px 0 rgba(198, 167, 105, 0.39);
+      }
+
+      .reveal {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.8s ease-out;
+      }
+
+      .reveal.active {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #c6a769;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <!-- Navigation -->
+    <nav
+      class="fixed w-full z-50 glass-nav transition-all duration-300"
+      id="navbar"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-20">
+          <div class="flex-shrink-0 flex items-center">
+            <span class="text-2xl font-bold tracking-tighter text-textPrimary">
+              <span class="text-primary">Assan</span> Jewel
+            </span>
+          </div>
+
+          <div class="hidden md:flex space-x-8 items-center">
+            <a
+              href="#features"
+              class="text-sm font-medium text-textSecondary hover:text-primary transition-colors"
+              >Features</a
+            >
+            <a
+              href="#how-it-works"
+              class="text-sm font-medium text-textSecondary hover:text-primary transition-colors"
+              >Process</a
+            >
+            <a
+              href="#pricing"
+              class="text-sm font-medium text-textSecondary hover:text-primary transition-colors"
+              >Pricing</a
+            >
+            <a
+              href="#contact"
+              class="text-sm font-medium text-textSecondary hover:text-primary transition-colors"
+              >Contact</a
+            >
+            <a
+              href="#contact"
+              class="gold-gradient text-white px-6 py-2.5 rounded-full text-sm font-bold btn-shadow hover:opacity-90 transition-all"
+              >Start Free</a
+            >
+          </div>
+
+          <div class="md:hidden flex items-center">
+            <button
+              id="mobile-menu-button"
+              class="text-textPrimary focus:outline-none"
+            >
+              <i class="fa-solid fa-bars text-2xl"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div
+        id="mobile-menu"
+        class="hidden md:hidden bg-white border-t border-borderLight px-4 pt-2 pb-6 space-y-2"
+      >
+        <a
+          href="#features"
+          class="block px-3 py-2 text-base font-medium text-textSecondary hover:text-primary"
+          >Features</a
+        >
+        <a
+          href="#how-it-works"
+          class="block px-3 py-2 text-base font-medium text-textSecondary hover:text-primary"
+          >How It Works</a
+        >
+        <a
+          href="#pricing"
+          class="block px-3 py-2 text-base font-medium text-textSecondary hover:text-primary"
+          >Pricing</a
+        >
+        <!-- <a href="/admin_login.html" class="block px-3 py-2 text-base font-medium text-textPrimary">Admin Login</a> -->
+        <a
+          href="#contact"
+          class="block w-full text-center gold-gradient text-white px-6 py-3 rounded-xl font-bold mt-4"
+          >Start Free</a
+        >
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="text-center">
+          <span
+            class="inline-block px-4 py-1.5 mb-6 text-xs font-bold tracking-widest uppercase text-primary bg-primary/10 rounded-full"
+          >
+            The Modern Standard for Jewellery Retail
+          </span>
+          <h1
+            class="text-4xl md:text-6xl lg:text-7xl font-bold text-textPrimary leading-tight mb-8 font-serif"
+          >
+            Elevate Your Jewellery Business <br class="hidden md:block" />
+            with
+            <span class="text-primary italic font-serif"
+              >Precision & Elegance</span
+            >
+          </h1>
+          <p
+            class="max-w-2xl mx-auto text-lg text-textSecondary mb-10 leading-relaxed"
+          >
+            A complete POS and management suite designed specifically for
+            jewellers. Manage inventory, sales, gold rates, and custom orders in
+            one seamless dashboard.
+          </p>
+          <div class="flex flex-col sm:flex-row justify-center gap-4">
+            <a
+              href="#contact"
+              class="gold-gradient text-white px-10 py-4 rounded-xl font-bold text-lg btn-shadow hover:scale-105 transition-all"
+            >
+              Start Your Free Trial
+            </a>
+          </div>
+        </div>
+
+        <!-- Dashboard Mockup -->
+        <div class="mt-20 relative reveal">
+          <div
+            class="relative mx-auto max-w-5xl rounded-2xl overflow-hidden border-8 border-white shadow-2xl bg-white"
+          >
+            <img
+              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=2426"
+              alt="Dashboard Preview"
+              class="w-full opacity-90 grayscale-[20%]"
+            />
+            <!-- Overlay Play Button -->
+            <div
+              class="absolute inset-0 flex items-center justify-center bg-black/10 hover:bg-black/20 transition-all cursor-pointer group"
+            >
+              <div
+                class="w-20 h-20 bg-white rounded-full flex items-center justify-center text-primary shadow-xl group-hover:scale-110 transition-transform"
+              >
+                <i class="fa-solid fa-play text-2xl ml-1"></i>
+              </div>
+            </div>
+          </div>
+          <!-- Decorative elements -->
+          <div
+            class="absolute -top-10 -right-10 w-40 h-40 bg-primary/10 rounded-full blur-3xl -z-10"
+          ></div>
+          <div
+            class="absolute -bottom-10 -left-10 w-60 h-60 bg-primary/5 rounded-full blur-3xl -z-10"
+          ></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-24 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-20 reveal">
+          <h2
+            class="text-primary font-bold uppercase tracking-widest text-sm mb-4"
+          >
+            Core Capabilities
+          </h2>
+          <p class="text-3xl md:text-4xl font-bold text-textPrimary font-serif">
+            Comprehensive Management Suite
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <!-- Feature 1 -->
+          <div
+            class="p-8 rounded-3xl bg-bgLight border border-transparent hover:border-primary/20 transition-all feature-card reveal"
+          >
+            <div
+              class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-sm text-primary"
+            >
+              <i class="fa-solid fa-boxes-stacked text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Inventory Management</h3>
+            <p class="text-textSecondary text-sm leading-relaxed">
+              Detailed tracking of gold, purity, weight, and barcodes. Real-time
+              stock alerts and visual inventory reporting.
+            </p>
+          </div>
+          <!-- Feature 2 -->
+          <div
+            class="p-8 rounded-3xl bg-bgLight border border-transparent hover:border-primary/20 transition-all feature-card reveal"
+          >
+            <div
+              class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-sm text-primary"
+            >
+              <i class="fa-solid fa-calculator text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Sales & Billing</h3>
+            <p class="text-textSecondary text-sm leading-relaxed">
+              Lightning-fast billing with tax automation, digital invoices, and
+              multiple payment mode support.
+            </p>
+          </div>
+          <!-- Feature 3 -->
+          <div
+            class="p-8 rounded-3xl bg-bgLight border border-transparent hover:border-primary/20 transition-all feature-card reveal"
+          >
+            <div
+              class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-sm text-primary"
+            >
+              <i class="fa-solid fa-chart-line text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Gold Rate Management</h3>
+            <p class="text-textSecondary text-sm leading-relaxed">
+              Dynamic rate updates based on global markets. Automatic price
+              recalculation across your entire catalog.
+            </p>
+          </div>
+          <!-- Feature 4 -->
+          <div
+            class="p-8 rounded-3xl bg-bgLight border border-transparent hover:border-primary/20 transition-all feature-card reveal"
+          >
+            <div
+              class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-sm text-primary"
+            >
+              <i class="fa-solid fa-handshake text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Gold Exchange & Buyback</h3>
+            <p class="text-textSecondary text-sm leading-relaxed">
+              Streamlined workflows for old gold purchases and exchange deals
+              with accurate valuation tools.
+            </p>
+          </div>
+          <!-- Feature 5 -->
+          <div
+            class="p-8 rounded-3xl bg-bgLight border border-transparent hover:border-primary/20 transition-all feature-card reveal"
+          >
+            <div
+              class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mb-6 shadow-sm text-primary"
+            >
+              <i class="fa-solid fa-hammer text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-3">Karigar & Repair</h3>
+            <p class="text-textSecondary text-sm leading-relaxed">
+              Manage artisan workflows, labor charges, and track repair statuses
+              with automated customer alerts.
+            </p>
+          </div>
+        </div>
+
+        <!-- Mini Features List -->
+        <div
+          class="mt-16 pt-16 border-t border-borderLight grid grid-cols-2 md:grid-cols-4 gap-6 text-center reveal"
+        >
+          <div>
+            <i class="fa-solid fa-user-shield text-primary mb-3"></i>
+            <p class="text-sm font-semibold">User Roles</p>
+          </div>
+          <div>
+            <i class="fa-solid fa-users text-primary mb-3"></i>
+            <p class="text-sm font-semibold">Customer CRM</p>
+          </div>
+          <div>
+            <i class="fa-solid fa-pencil text-primary mb-3"></i>
+            <p class="text-sm font-semibold">Custom Orders</p>
+          </div>
+          <div>
+            <i class="fa-solid fa-receipt text-primary mb-3"></i>
+            <p class="text-sm font-semibold">Expense Tracking</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="py-24 bg-bgLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col lg:flex-row items-center gap-16">
+          <!-- LEFT CONTENT -->
+          <div class="lg:w-1/2 reveal">
+            <h2
+              class="text-primary font-bold uppercase tracking-widest text-sm mb-4"
+            >
+              User Guide
+            </h2>
+            <p
+              class="text-3xl md:text-4xl font-bold text-textPrimary font-serif mb-8 leading-tight"
+            >
+              Get started with your digital jewellery system in minutes
+            </p>
+
+            <div class="space-y-10">
+              <!-- STEP 1 -->
+              <div class="flex gap-6">
+                <div
+                  class="flex-shrink-0 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center font-bold text-xl shadow-lg"
+                >
+                  1
+                </div>
+                <div>
+                  <h4 class="text-xl font-bold mb-2">Download & Install</h4>
+                  <p class="text-textSecondary">
+                    Download our mobile app or desktop system and install it on
+                    your device. Setup takes only a few minutes.
+                  </p>
+                </div>
+              </div>
+
+              <!-- STEP 2 -->
+              <div class="flex gap-6">
+                <div
+                  class="flex-shrink-0 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center font-bold text-xl shadow-lg"
+                >
+                  2
+                </div>
+                <div>
+                  <h4 class="text-xl font-bold mb-2">Signup or Login</h4>
+                  <p class="text-textSecondary">
+                    If you are a new user, create your account in seconds.
+                    Already registered? Simply login and all your previous data
+                    will be automatically loaded.
+                  </p>
+                </div>
+              </div>
+
+              <!-- STEP 3 -->
+              <div class="flex gap-6">
+                <div
+                  class="flex-shrink-0 w-12 h-12 bg-primary text-white rounded-full flex items-center justify-center font-bold text-xl shadow-lg"
+                >
+                  3
+                </div>
+                <div>
+                  <h4 class="text-xl font-bold mb-2">
+                    Start Managing Your Business
+                  </h4>
+                  <p class="text-textSecondary">
+                    Begin adding inventory, managing customers, processing
+                    sales, and tracking reports — everything from one powerful
+                    system.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT IMAGE -->
+          <div class="lg:w-1/2 reveal">
+            <div class="rounded-3xl overflow-hidden shadow-2xl">
+              <img
+                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=1576"
+                alt="User Guide Process"
+                class="w-full"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-24 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 reveal">
+          <h2
+            class="text-primary font-bold uppercase tracking-widest text-sm mb-4"
+          >
+            Simple Pricing
+          </h2>
+          <p class="text-3xl md:text-4xl font-bold text-textPrimary font-serif">
+            Choose the plan that fits your scale
+          </p>
+        </div>
+
+        <div
+          id="pricing-container"
+          class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center"
+        ></div>
+      </div>
+    </section>
+
+    <!-- Benefits/Why Us Section -->
+    <section class="py-24 bg-bgLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+          <div class="reveal">
+            <img
+              src="https://images.unsplash.com/photo-1515562141207-7a18b5ce33c7?auto=format&fit=crop&q=80&w=1470"
+              alt="Jewellery Detail"
+              class="rounded-3xl shadow-xl"
+            />
+          </div>
+          <div class="reveal">
+            <h2
+              class="text-primary font-bold uppercase tracking-widest text-sm mb-4"
+            >
+              Why Assan Jewel?
+            </h2>
+            <p class="text-3xl font-bold text-textPrimary font-serif mb-6">
+              Built for the unique needs of Modern Jewellers
+            </p>
+            <div class="space-y-6">
+              <div class="flex items-start">
+                <div
+                  class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0 mt-1"
+                >
+                  <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="ml-4">
+                  <h4 class="font-bold text-lg">Security</h4>
+                  <p class="text-textSecondary text-sm">
+                    Your data is encrypted and backed up daily. Audit logs for
+                    every transaction.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-start">
+                <div
+                  class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0 mt-1"
+                >
+                  <i class="fa-solid fa-mobile-screen"></i>
+                </div>
+                <div class="ml-4">
+                  <h4 class="font-bold text-lg">Mobile Accessible</h4>
+                  <p class="text-textSecondary text-sm">
+                    Monitor your shop sales and gold rates on the go from any
+                    smartphone or tablet.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-start">
+                <div
+                  class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0 mt-1"
+                >
+                  <i class="fa-solid fa-bolt"></i>
+                </div>
+                <div class="ml-4">
+                  <h4 class="font-bold text-lg">Cloud-Based Reliability</h4>
+                  <p class="text-textSecondary text-sm">
+                    No local server installations. Always stay updated with the
+                    latest features automatically.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-24 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div
+          class="bg-textPrimary rounded-[3rem] p-8 md:p-16 text-white overflow-hidden relative"
+        >
+          <!-- Background Decoration -->
+          <div
+            class="absolute top-0 right-0 w-96 h-96 gold-gradient opacity-10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl"
+          ></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 relative z-10">
+            <div class="reveal">
+              <h2 class="text-3xl md:text-5xl font-bold font-serif mb-6">
+                We’re here to help
+              </h2>
+              <p class="text-white/60 mb-10 text-lg leading-relaxed">
+                Ready to transform your jewellery business? Our team is
+                available to assist you with a personalized demo or technical
+                support.
+              </p>
+
+              <div class="space-y-8">
+                <div class="flex items-center">
+                  <div
+                    class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-primary mr-5"
+                  >
+                    <i class="fa-solid fa-phone"></i>
+                  </div>
+                  <div>
+                    <p
+                      class="text-xs text-white/50 uppercase tracking-widest font-bold"
+                    >
+                      Call Us
+                    </p>
+                    <p class="font-semibold text-lg">+92 335 5265622</p>
+                    <p class="font-semibold text-lg">+92 339 4683250</p>
+                  </div>
+                </div>
+                <div class="flex items-center">
+                  <div
+                    class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-primary mr-5"
+                  >
+                    <i class="fa-solid fa-envelope"></i>
+                  </div>
+                  <div>
+                    <p
+                      class="text-xs text-white/50 uppercase tracking-widest font-bold"
+                    >
+                      Email Us
+                    </p>
+                    <p class="font-semibold text-lg">
+                      info@goftechsolutions.com
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center">
+                  <div
+                    class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-primary mr-5"
+                  >
+                    <i class="fa-solid fa-location-dot"></i>
+                  </div>
+                  <div>
+                    <p
+                      class="text-xs text-white/50 uppercase tracking-widest font-bold"
+                    >
+                      Visit Us
+                    </p>
+                    <p class="font-semibold text-lg">Islamabad, PWD</p>
+                    <p class="text-white/60">
+                      F-2, Second Floor, Near Mini Minor
+                    </p>
+                    <a
+                      href="https://maps.google.com"
+                      target="_blank"
+                      class="text-primary text-sm font-bold underline mt-2 block"
+                      >Get Directions</a
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-8 text-textPrimary reveal">
+              <form id="contactForm" class="space-y-4">
+                <div>
+                  <label class="block text-sm font-bold mb-2">Full Name</label>
+                  <input
+                    type="text"
+                    class="w-full px-4 py-3 rounded-xl border border-borderLight focus:border-primary outline-none transition-all"
+                    placeholder="John Doe"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-bold mb-2">Shop Name</label>
+                  <input
+                    type="text"
+                    class="w-full px-4 py-3 rounded-xl border border-borderLight focus:border-primary outline-none transition-all"
+                    placeholder="Elite Jewellers"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-bold mb-2"
+                    >Phone Number</label
+                  >
+                  <input
+                    type="tel"
+                    class="w-full px-4 py-3 rounded-xl border border-borderLight focus:border-primary outline-none transition-all"
+                    placeholder="+92 ..."
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-bold mb-2">Message</label>
+                  <textarea
+                    rows="4"
+                    class="w-full px-4 py-3 rounded-xl border border-borderLight focus:border-primary outline-none transition-all"
+                    placeholder="How can we help you?"
+                  ></textarea>
+                </div>
+                <button
+                  type="button"
+                  class="w-full gold-gradient text-white py-4 rounded-xl font-bold btn-shadow hover:opacity-90 transition-all"
+                >
+                  Send Message
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-bgLight pt-20 pb-10 border-t border-borderLight">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+          <!-- BRAND -->
+          <div>
+            <span
+              class="text-2xl font-bold tracking-tighter text-textPrimary mb-6 block"
+            >
+              <span class="text-primary">Assan</span> Jewel
+            </span>
+            <p class="text-textSecondary text-sm mb-8 leading-relaxed">
+              Redefining jewellery business management with luxury tech and
+              operational excellence.
+            </p>
+
+            <div class="flex space-x-4">
+              <a
+                href="https://www.linkedin.com/company/gof-tech"
+                target="_blank"
+                class="w-10 h-10 rounded-full bg-white border border-borderLight flex items-center justify-center text-textSecondary hover:text-primary hover:border-primary transition-all"
+              >
+                <i class="fa-brands fa-linkedin-in"></i>
+              </a>
+              <a
+                href="https://www.instagram.com/gof_tech"
+                target="_blank"
+                class="w-10 h-10 rounded-full bg-white border border-borderLight flex items-center justify-center text-textSecondary hover:text-primary hover:border-primary transition-all"
+              >
+                <i class="fa-brands fa-instagram"></i>
+              </a>
+              <a
+                href="https://www.facebook.com/goftech/"
+                target="_blank"
+                class="w-10 h-10 rounded-full bg-white border border-borderLight flex items-center justify-center text-textSecondary hover:text-primary hover:border-primary transition-all"
+              >
+                <i class="fa-brands fa-facebook-f"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- QUICK LINKS -->
+          <div class="md:ml-auto">
+            <h4 class="font-bold mb-6 text-textPrimary">Quick Links</h4>
+            <ul class="space-y-4 text-sm text-textSecondary">
+              <li><a href="#" class="hover:text-primary">Home</a></li>
+              <li>
+                <a href="#features" class="hover:text-primary">Features</a>
+              </li>
+              <li>
+                <a href="#pricing" class="hover:text-primary">Pricing Plans</a>
+              </li>
+              <li>
+                <a href="#contact" class="hover:text-primary"
+                  >Contact Support</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- LEGAL -->
+          <div class="md:ml-auto">
+            <h4 class="font-bold mb-6 text-textPrimary">Legal</h4>
+            <ul class="space-y-4 text-sm text-textSecondary">
+              <li>
+                <a href="privacy.html" class="hover:text-primary"
+                  >Privacy Policy</a
+                >
+              </li>
+              <li>
+                <a href="terms.html" class="hover:text-primary"
+                  >Terms of Service</a
+                >
+              </li>
+              <li>
+                <a href="refund.html" class="hover:text-primary"
+                  >Refund Policy</a
+                >
+              </li>
+              <li>
+                <a href="account-deletion.html" class="hover:text-primary"
+                  >Account Deletion</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- CONTACT (NEW) -->
+          <div class="md:ml-auto">
+            <h4 class="font-bold mb-6 text-textPrimary">Contact</h4>
+
+            <div class="space-y-4 text-sm text-textSecondary">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-phone text-primary"></i>
+                <span>+92 335 5265622</span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-envelope text-primary"></i>
+                <span>info@goftechsolutions.com</span>
+              </div>
+
+              <div class="flex items-start gap-3">
+                <i class="fa-solid fa-location-dot text-primary mt-1"></i>
+                <span>Islamabad, PWD<br />F-2, Second Floor</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM -->
+        <div
+          class="pt-8 border-t border-borderLight text-center md:text-left flex flex-col md:flex-row justify-between items-center gap-4"
+        >
+          <p class="text-sm text-textSecondary">
+            &copy; <span id="year"></span> GOFTECH. All rights reserved.
+          </p>
+
+          <div
+            class="flex gap-6 text-xs font-bold text-textSecondary tracking-widest uppercase"
+          >
+            <span>Precision</span>
+            <span>•</span>
+            <span>Security</span>
+            <span>•</span>
+            <span>Elegance</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Update year
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      // Mobile menu toggle
+      const menuBtn = document.getElementById("mobile-menu-button");
+      const mobileMenu = document.getElementById("mobile-menu");
+
+      menuBtn.addEventListener("click", () => {
+        mobileMenu.classList.toggle("hidden");
+      });
+
+      // Close mobile menu when clicking links
+      mobileMenu.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+          mobileMenu.classList.add("hidden");
+        });
+      });
+
+      // Sticky Navbar background
+      window.addEventListener("scroll", () => {
+        const navbar = document.getElementById("navbar");
+        if (window.scrollY > 50) {
+          navbar.classList.add("shadow-lg");
+        } else {
+          navbar.classList.remove("shadow-lg");
+        }
+      });
+
+      // Scroll Reveal Animation
+      function reveal() {
+        var reveals = document.querySelectorAll(".reveal");
+        for (var i = 0; i < reveals.length; i++) {
+          var windowHeight = window.innerHeight;
+          var elementTop = reveals[i].getBoundingClientRect().top;
+          var elementVisible = 150;
+          if (elementTop < windowHeight - elementVisible) {
+            reveals[i].classList.add("active");
+          }
+        }
+      }
+
+      window.addEventListener("scroll", reveal);
+      // Trigger once on load
+      window.onload = reveal;
+
+      // Smooth scroll adjustment for fixed header
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", function (e) {
+          e.preventDefault();
+          const targetId = this.getAttribute("href");
+          if (targetId === "#") return;
+
+          const targetElement = document.querySelector(targetId);
+          const offset = 80; // height of fixed navbar
+          const bodyRect = document.body.getBoundingClientRect().top;
+          const elementRect = targetElement.getBoundingClientRect().top;
+          const elementPosition = elementRect - bodyRect;
+          const offsetPosition = elementPosition - offset;
+
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: "smooth",
+          });
+        });
+      });
+
+      // ================= LOAD PLANS FROM BACKEND =================
+      async function loadPlans() {
+        try {
+          const res = await fetch(
+            "http://localhost:3000/api/v1/subscriptions/plans",
+          ); // adjust URL
+          const data = await res.json();
+
+          if (!data.success) {
+            console.error("Failed to load plans");
+            return;
+          }
+
+          const container = document.getElementById("pricing-container");
+          container.innerHTML = "";
+
+          data.plans.forEach((plan, index) => {
+            const isPopular = index === 1; // middle plan highlight
+
+            const planHTML = `
+<div class="p-8 rounded-3xl ${isPopular ? "gold-gradient text-white shadow-2xl scale-105 relative" : "border border-borderLight bg-white hover:shadow-xl"} transition-all reveal">
+
+    ${isPopular ? `<div class="absolute top-0 right-8 -translate-y-1/2 bg-textPrimary text-white text-[10px] uppercase font-bold px-3 py-1 rounded-full tracking-widest">Most Popular</div>` : ""}
+
+    <h3 class="text-xl font-bold mb-2">${plan.name}</h3>
+
+    <div class="flex items-baseline mb-6">
+        <span class="text-4xl font-bold">PKR ${plan.price.toLocaleString()}</span>
+        <span class="${isPopular ? "text-white/80" : "text-textSecondary"} ml-2">/${plan.type}</span>
+    </div>
+
+    <ul class="space-y-4 mb-8 text-sm">
+        <li class="flex items-center">
+            <i class="fa-solid fa-check ${isPopular ? "text-white/70" : "text-primary"} mr-3"></i>
+            Duration: ${plan.durationDays} Days
+        </li>
+
+        <li class="flex items-center">
+            <i class="fa-solid fa-check ${isPopular ? "text-white/70" : "text-primary"} mr-3"></i>
+            Online Backup: ${plan.hasOnlineBackup ? "Yes" : "No"}
+        </li>
+    </ul>
+
+    <a href="#contact"
+        class="block w-full text-center py-3 px-6 rounded-xl font-bold 
+        ${isPopular ? "bg-white text-primaryDark" : "border border-primary text-primary hover:bg-primary hover:text-white"} transition-all">
+        Get Started
+    </a>
+
+</div>
+`;
+
+            container.innerHTML += planHTML;
+          });
+        } catch (err) {
+          console.error("Error loading plans:", err);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        loadPlans();
+      });
+    </script>
+
+    <!-- FLOATING BUTTONS -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3">
+      <!-- CALL BUTTON -->
+      <a
+        href="tel:+923355265622"
+        class="w-14 h-14 bg-primaryDark rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition"
+      >
+        <i class="fa-solid fa-phone text-white text-xl"></i>
+      </a>
+
+      <!-- WHATSAPP BUTTON -->
+      <button
+        onclick="openWhatsappModal()"
+        class="w-14 h-14 gold-gradient rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition"
+      >
+        <i class="fa-brands fa-whatsapp text-white text-2xl"></i>
+      </button>
+    </div>
+
+    <!-- WHATSAPP MODAL -->
+    <div
+      id="whatsappModal"
+      class="fixed inset-0 bg-black/40 hidden z-50 flex items-end md:items-center justify-center"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl"
+      >
+        <!-- HEADER -->
+        <div class="gold-gradient text-white p-6 relative">
+          <h3 class="text-xl font-bold flex items-center gap-2">
+            <i class="fa-brands fa-whatsapp"></i>
+            Start a Conversation
+          </h3>
+          <p class="text-sm mt-1 opacity-90">Chat with our team on WhatsApp</p>
+
+          <button
+            onclick="closeWhatsappModal()"
+            class="absolute top-4 right-4 w-8 h-8 bg-white/20 rounded-full flex items-center justify-center"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- BODY -->
+        <div class="p-5 bg-bgLight">
+          <p class="text-sm text-textSecondary mb-4">
+            We usually reply within a few minutes.
+          </p>
+
+          <!-- OFFICE 1 -->
+          <div
+            onclick="openWhatsApp('923355265622')"
+            class="bg-white rounded-2xl p-4 mb-4 flex items-center justify-between cursor-pointer border border-borderLight hover:shadow-xl transition"
+          >
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center"
+              >
+                <i class="fa-brands fa-whatsapp text-primary text-xl"></i>
+              </div>
+
+              <div>
+                <h4 class="font-bold text-textPrimary">GOFTECH</h4>
+                <p class="text-sm text-textSecondary">+92 335 5265622</p>
+              </div>
+            </div>
+
+            <i class="fa-brands fa-whatsapp text-primary"></i>
+          </div>
+
+          <!-- OFFICE 2 -->
+          <div
+            onclick="openWhatsApp('923394683250')"
+            class="bg-white rounded-2xl p-4 flex items-center justify-between cursor-pointer border border-borderLight hover:shadow-xl transition"
+          >
+            <div class="flex items-center gap-4">
+              <div
+                class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center"
+              >
+                <i class="fa-brands fa-whatsapp text-primary text-xl"></i>
+              </div>
+
+              <div>
+                <h4 class="font-bold text-textPrimary">GOFTECH</h4>
+                <p class="text-sm text-textSecondary">+92 339 4683250</p>
+              </div>
+            </div>
+
+            <i class="fa-brands fa-whatsapp text-primary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function openWhatsappModal() {
+        document.getElementById("whatsappModal").classList.remove("hidden");
+      }
+
+      function closeWhatsappModal() {
+        document.getElementById("whatsappModal").classList.add("hidden");
+      }
+
+      function openWhatsApp(number) {
+        const message = encodeURIComponent(
+          "Hi, I am interested in Assan Jewel POS system. Please guide me with pricing and demo.",
+        );
+
+        window.open(`https://wa.me/${number}?text=${message}`, "_blank");
+      }
+    </script>
+  </body>
+</html>

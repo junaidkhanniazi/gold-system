@@ -1,0 +1,680 @@
+{
+  "ts": "2026-06-11T08:28:22.898Z",
+  "total": 112,
+  "pass": 112,
+  "fail": 0,
+  "results": [
+    {
+      "section": "AUTH — login & token acquisition",
+      "name": "login basic (qa.basic@test.local)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "AUTH — login & token acquisition",
+      "name": "login pro (qa.pro@test.local)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "AUTH — login & token acquisition",
+      "name": "login enterprise (qa.enterprise@test.local)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "AUTH — login & token acquisition",
+      "name": "login staff (qa.staff@test.local)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "AUTH — login & token acquisition",
+      "name": "admin login (/auth/admin/login)",
+      "pass": true,
+      "detail": "status 200, mustReset=true"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "login wrong password → 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "login missing password → 4xx",
+      "pass": true,
+      "detail": "status 400"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "register short password → 400 (min 8)",
+      "pass": true,
+      "detail": "status 400"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "register duplicate email → 4xx + generic msg (AUTH-04)",
+      "pass": true,
+      "detail": "status 400: That email or username is already in use."
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "register mass-assign role/parentId ignored (AUTH-01)",
+      "pass": true,
+      "detail": "status 201, role=owner, parentId=null"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "  └ DB confirms role=owner, parentId=NULL",
+      "pass": true,
+      "detail": "db role=owner, parentId=null"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "protected route no token → 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "section": "AUTH — negative & security (AUTH-01/04)",
+      "name": "protected route bad token → 401",
+      "pass": true,
+      "detail": "status 401"
+    },
+    {
+      "section": "CRUD — category",
+      "name": "create category → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — category",
+      "name": "list category (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — category",
+      "name": "get category by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — category",
+      "name": "update category → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — customer",
+      "name": "create customer → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — customer",
+      "name": "list customer (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — customer",
+      "name": "get customer by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — customer",
+      "name": "update customer → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — karigar",
+      "name": "create karigar → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — karigar",
+      "name": "list karigar (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — karigar",
+      "name": "get karigar by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — karigar",
+      "name": "update karigar → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — gold-rate",
+      "name": "create gold-rate → 201",
+      "pass": true,
+      "detail": "status 201, id 4"
+    },
+    {
+      "section": "CRUD — gold-rate",
+      "name": "list gold-rate (contains created)",
+      "pass": true,
+      "detail": "status 200, n=2"
+    },
+    {
+      "section": "CRUD — gold-rate",
+      "name": "update gold-rate → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — expense",
+      "name": "create expense → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — expense",
+      "name": "list expense (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — expense",
+      "name": "get expense by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — expense",
+      "name": "update expense → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — repair",
+      "name": "create repair → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — repair",
+      "name": "list repair (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — repair",
+      "name": "get repair by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — repair",
+      "name": "update repair → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — item",
+      "name": "create item → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — item",
+      "name": "list item (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — item",
+      "name": "get item by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — item",
+      "name": "update item → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — custom-order",
+      "name": "create custom-order → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — custom-order",
+      "name": "list custom-order (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — custom-order",
+      "name": "get custom-order by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — custom-order",
+      "name": "update custom-order → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — exchange",
+      "name": "create exchange → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — exchange",
+      "name": "list exchange (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — exchange",
+      "name": "get exchange by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — exchange",
+      "name": "update exchange → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — old-gold",
+      "name": "create old-gold → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "CRUD — old-gold",
+      "name": "list old-gold (contains created)",
+      "pass": true,
+      "detail": "status 200, n=1"
+    },
+    {
+      "section": "CRUD — old-gold",
+      "name": "get old-gold by id",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — old-gold",
+      "name": "update old-gold → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — inventory-log",
+      "name": "create inventory log",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "CRUD — inventory-log",
+      "name": "list inventory logs",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "VALIDATION — required/negative/bad-FK",
+      "name": "category missing name → 400",
+      "pass": true,
+      "detail": "status 400"
+    },
+    {
+      "section": "VALIDATION — required/negative/bad-FK",
+      "name": "expense negative amount → 400",
+      "pass": true,
+      "detail": "status 400"
+    },
+    {
+      "section": "VALIDATION — required/negative/bad-FK",
+      "name": "item with non-existent categoryId → 4xx",
+      "pass": true,
+      "detail": "status 400"
+    },
+    {
+      "section": "VALIDATION — required/negative/bad-FK",
+      "name": "item duplicate barcode → 4xx (unique)",
+      "pass": true,
+      "detail": "status 409"
+    },
+    {
+      "section": "VALIDATION — required/negative/bad-FK",
+      "name": "get non-existent category → 404",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "create sale → 201",
+      "pass": true,
+      "detail": "status 201, id 1"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "FIN-01 server recomputed finalAmount=2000 (ignored client 1)",
+      "pass": true,
+      "detail": "finalAmount=2000"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "FIN-03 remainingAmount=1500 (2000-500 paid)",
+      "pass": true,
+      "detail": "remaining=1500"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "FIN-02 stock decremented 5→3",
+      "pass": true,
+      "detail": "qty=3"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "FIN-04 customer creditBalance += 1500",
+      "pass": true,
+      "detail": "creditBalance=1500.00"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "FIN-02 oversell (qty>stock) → 409",
+      "pass": true,
+      "detail": "status 409"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "FIN-03 duplicate invoiceNumber does not double-decrement",
+      "pass": true,
+      "detail": "before=3, after=3, status=200"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "delete sale reverses stock (→5) and credit (→0)",
+      "pass": true,
+      "detail": "status 200, qty=5, credit=0.00"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "Exchange balance recomputed server-side (90000-50000=40000 after update)",
+      "pass": true,
+      "detail": "balance=40000.00"
+    },
+    {
+      "section": "FINANCIAL INTEGRITY (FIN-01/02/03/04)",
+      "name": "Old-gold weights recomputed (net=10, final=9, paid=45000)",
+      "pass": true,
+      "detail": "net=10.000, final=9.000, paid=45000.00"
+    },
+    {
+      "section": "PERMISSIONS (RBAC — staff sub-user)",
+      "name": "staff create customer → 201 (has Customers.canCreate)",
+      "pass": true,
+      "detail": "status 201"
+    },
+    {
+      "section": "PERMISSIONS (RBAC — staff sub-user)",
+      "name": "staff delete customer → 403 (canDelete=0)",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "PERMISSIONS (RBAC — staff sub-user)",
+      "name": "staff create item → 403 (Inventory.canCreate=0)",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "PERMISSIONS (RBAC — staff sub-user)",
+      "name": "staff read items → 200 (reads allowed)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "PERMISSIONS (RBAC — staff sub-user)",
+      "name": "staff create user → 403 (requireOwner, AUTH-02)",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "SUBSCRIPTION GATING (SUB-01 → 402)",
+      "name": "register throwaway owner (auto Active sub)",
+      "pass": true,
+      "detail": "status 201"
+    },
+    {
+      "section": "SUBSCRIPTION GATING (SUB-01 → 402)",
+      "name": "expired-sub owner write → 402 (SUB-01)",
+      "pass": true,
+      "detail": "status 402"
+    },
+    {
+      "section": "SUBSCRIPTION GATING (SUB-01 → 402)",
+      "name": "expired-sub owner read → still allowed (reads pass)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "SYNC GATING (SUB-03 / sub-user block)",
+      "name": "Basic (no backup) /sync/full → 403 (SUB-03)",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "SYNC GATING (SUB-03 / sub-user block)",
+      "name": "Pro (backup) /sync/full → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "SYNC GATING (SUB-03 / sub-user block)",
+      "name": "Enterprise /sync/pull → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "SYNC GATING (SUB-03 / sub-user block)",
+      "name": "Staff (sub-user) /sync/full → 403 (sub-user blocked)",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "TENANT ISOLATION (TEN-01/02)",
+      "name": "cross-tenant GET other tenant customer → 404",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "section": "TENANT ISOLATION (TEN-01/02)",
+      "name": "cross-tenant PUT other tenant customer → 404/403",
+      "pass": true,
+      "detail": "put status 404"
+    },
+    {
+      "section": "TENANT ISOLATION (TEN-01/02)",
+      "name": "cross-tenant DELETE other tenant customer → 404/403",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "section": "TENANT ISOLATION (TEN-01/02)",
+      "name": "  └ victim customer still alive (isDeleted=0)",
+      "pass": true,
+      "detail": "isDeleted=0"
+    },
+    {
+      "section": "TENANT ISOLATION (TEN-01/02)",
+      "name": "cross-tenant sale referencing other tenant item → 4xx (TEN-02)",
+      "pass": true,
+      "detail": "status 400"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin GET system-plans → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "non-admin GET system-plans → 403",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin GET system-subscriptions → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "non-admin GET system-subscriptions → 403",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin GET system-owners → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "non-admin GET system-owners → 403",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin GET system-stats → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "non-admin GET system-stats → 403",
+      "pass": true,
+      "detail": "status 403"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin create plan",
+      "pass": true,
+      "detail": "status 200, id 4"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin update plan → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin delete plan (no subs) → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin delete plan WITH subs → 409 (refused)",
+      "pass": true,
+      "detail": "status 409"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin create blog (draft)",
+      "pass": true,
+      "detail": "status 200, id 1"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin get blog",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin update blog → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin delete blog → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "owner upgrade request → 200 (Pending, no self-activate)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "  └ DB shows Pending row (not Active)",
+      "pass": true,
+      "detail": "pending id=6"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "admin reject-payment → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "ADMIN / SYSTEM (requireSuperAdmin)",
+      "name": "  └ enterprise still has Active subscription",
+      "pass": true,
+      "detail": "active rows=1"
+    },
+    {
+      "section": "PUBLIC endpoints",
+      "name": "public GET /subscriptions/plans → 200 (>=3 plans)",
+      "pass": true,
+      "detail": "status 200, n=3"
+    },
+    {
+      "section": "PUBLIC endpoints",
+      "name": "public GET /public/plans → 200",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "PUBLIC endpoints",
+      "name": "public GET /public/blogs/latest → 200 (array)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "PUBLIC endpoints",
+      "name": "public GET /releases/latest → 200 or 404 (no releases)",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "PUBLIC endpoints",
+      "name": "GET /sitemap.xml → 200 xml",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "section": "PUBLIC endpoints",
+      "name": "GET /blogs (html) → 200",
+      "pass": true,
+      "detail": "status 200"
+    }
+  ]
+}

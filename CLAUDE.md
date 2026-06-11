@@ -1,0 +1,101 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository layout
+
+This is a two-project monorepo for a **jewellery shop POS / management SaaS** (product name "Jewellery Manager"):
+
+- **`gold_system/`** — Flutter client. Dart package name is **`assan_jewel`** (so imports are `package:assan_jewel/...`, not `gold_system`). Targets desktop (Windows/Linux/macOS), mobile (Android/iOS), and web from one codebase.
+- **`gold_backend/`** — Node.js (Express 5) + MySQL REST API. The SaaS backend, plus a server-rendered marketing site (landing page, blog, legal pages) in `public/`.
+
+There is no top-level git repo or build tooling; each project is built independently.
+
+## The core architectural concept: dual-mode Flutter client
+
+The Flutter app behaves differently per platform, and **almost every feature is implemented twice** because of it:
+
+- **Desktop = offline-first.** Local SQLite (`sqflite` / `sqflite_common_ffi`) is the source of truth. Changes mirror to the backend only when online **and** the subscription includes online backup.
+- **Mobile = online-only.** Talks directly to the REST API; no local DB.
+
+Each domain (customers, categories, inventory items, sales, exchanges, old-gold, expenses, repairs, custom-orders, karigars, gold-rates, settings, users, subscriptions) follows the same triad:
+
+1. **Provider** (`lib/providers/<domain>_provider.dart`) — a `ChangeNotifier` that branches on `PlatformHelper.isDesktop` to pick local vs remote.
+2. **Local service** (`lib/services/local_<domain>_service.dart`) — SQLite CRUD (desktop only).
+3. **Remote service** (`lib/services/server_side_services/remote_<domain>_service.dart`) — HTTP calls to `/api/v1`.
+
+Conventions to preserve when touching this code:
+
+- Providers are wired in `main.dart` via `ChangeNotifierProxyProvider<SubscriptionProvider, ...>` so every provider holds a reference to the subscription. Add new providers the same way.
+- **Sync model:** local rows carry `serverId` (nullable) and `isSynced` (0/1). On create/update/delete while sync is allowed, the provider mirrors to the server and stamps `serverId` / `isSynced`. `syncUnsyncedX()` pushes pending local rows; `syncFromServer()` pulls. See `category_provider.dart` as the canonical reference implementation.
+- **`_canSync()`** = `NetworkHelper.isConnected()` **AND** `subscriptionProvider.currentSubscription.hasOnlineBackup`. Gate all server mirroring on this.
+- UI is split into two trees: `lib/screens/` (desktop) and `lib/mobile_screens/` (mobile), sharing the same providers/services/models. `app_routes.dart` chooses which screen a route maps to via `PlatformHelper`, and `app_pages.dart` wraps non-auth routes in a platform-specific subscription guard (desktop adds `MainLayout`).
+- Desktop SQLite schema is versioned in `lib/database/db_helper.dart` (currently **version 4**). Schema changes require bumping the version and adding an `onUpgrade` migration branch. DB file is `jewellery.db` (release) / `jewellery_dev.db` (debug, chosen by `kReleaseMode`); on desktop the directory can be overridden by an installer-written `database_config.txt`.
+
+### Design system
+
+`lib/design_system/` holds design tokens (`tokens/` — colors, spacing, typography, radius, elevation; barrel `tokens.dart`) and reusable components (`components/` — AppButton, AppCard, AppTable, etc.; barrel `components.dart`). Prefer these over ad-hoc styling.
+
+## Backend architecture
+
+Layered Express MVC with **raw parameterized SQL** (no ORM):
+
+- **`routes/`** → **`controllers/`** → **`models/db.js`** (a single shared `mysql2` connection pool). `index.js` mounts every route under `API_PREFIX = /api/v1`.
+- Two API surfaces:
+  - **Tenant/business API** — guarded by `verifyToken`. The bulk of the app (`controllers/`, `routes/`).
+  - **System/super-admin API** — guarded by `requireSuperAdmin`, lives in `admin_routes/` + `admin_controllers/` (owner management, plans, subscriptions, app releases, blogs, stats). Mounted at `/api/v1/system-*` and `/api/v1/admin/*`.
+- Public, unauthenticated routes also exist: server-rendered `/blogs` & `/blogs/:slug`, `/sitemap.xml`, landing-page JSON (`/api/v1/public/plans`, `/api/v1/public/blogs/latest`), and desktop update polling (`/api/v1/releases/latest`).
+- File uploads use `multer` (`middleware/upload*.js`), saved under `uploads/` and served at `/uploads`.
+- DB pool is configured for timezone **Asia/Karachi (+05:00)** and `utf8mb4`.
+
+### Auth & multi-tenancy (read carefully)
+
+- JWT via `jsonwebtoken`, 7-day expiry. Payload: `{ userId, email, role, parentId }`. Middlewares in `middleware/authMiddleware.js`:
+  - `verifyToken` — any authenticated user; attaches `req.user`.
+  - `requireSuperAdmin` — requires `role === 'super-admin'`.
+- `middleware/subscriptionMiddleware.js → checkSubscriptionAccess` gates write-heavy endpoints; returns **402** when there is no active/non-expired subscription.
+- **Roles:** `super-admin` (platform operator), `owner` (tenant root, `parentId = null`, owns the data and the subscription), `admin` / `staff` (sub-users with `parentId` = owner id, inheriting the owner's subscription).
+- **Tenancy gotcha:** the *subscription* and *full sync* logic resolve the owner via `ownerId = parentId || id` (sub-users share the owner's plan and data set). But ordinary resource controllers scope rows by `req.user.userId` — the logged-in user, not the owner. When adding tenant-scoped queries, match the existing controller you're extending and be deliberate about which scoping the feature needs.
+
+## Common commands
+
+### Backend (`gold_backend/`)
+
+```bash
+npm install
+node index.js          # starts on PORT env or 3000; no nodemon/start script
+```
+
+- **Database:** MySQL. Local dev typically runs against XAMPP MySQL at `127.0.0.1:3306`, database `gold_db`. Configure via `.env`: `JWT_SECRET`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT`, `NODE_ENV`.
+- **Schema setup:** `scripts/schema.sql` is the **canonical, authoritative schema** (all 26 tables, FKs, unique keys, `DECIMAL` money, `plans.hasMobileApp`). Apply it to a fresh DB, then seed:
+  ```bash
+  mysql -u <user> -p <db> < scripts/schema.sql   # canonical schema (single source of truth)
+  node scripts/seedDatabase.js                    # default plans, super-admin, demo owner, baseline settings
+  node scripts/seed_blogs.js                       # marketing blog content
+  ```
+  The files in `scripts/migrations/` are **legacy/historical** upgrade scripts for pre-2026-06 databases only — do **not** run them on top of `schema.sql` (they predate it and would diverge). Seed creates `admin@assan-jewel.local / admin123` (super-admin) and `owner@demo.com / password123` (demo owner).
+- **Tests:** none configured (`npm test` intentionally exits 1).
+- **Deployment:** Phusion Passenger on shared hosting (see `.htaccess`); startup file `index.js`.
+
+### Flutter client (`gold_system/`)
+
+```bash
+flutter pub get
+flutter analyze                       # lint (uses flutter_lints)
+flutter run -d windows|macos|linux    # desktop (offline-first)
+flutter run -d <device>               # mobile (online-only)
+flutter build windows|apk|ipa|web     # release builds
+flutter pub run flutter_launcher_icons   # regenerate app icons (config in pubspec.yaml)
+```
+
+- **No `test/` directory exists**, so `flutter test` currently has nothing to run.
+- **Pointing the app at a backend:** the API base URL is hardcoded in `lib/core/api_constants.dart` (`https://jewellery.goftechsolutions.com/api/v1`). Edit `baseUrl` / `baseImageUrl` there to target a local backend.
+- **Desktop auto-update:** the app compares `AppConstants.appVersion` (`lib/core/app_constants.dart`) against `/api/v1/releases/latest`. Bump `appVersion` on every desktop release.
+
+## Adding a new domain feature (end-to-end checklist)
+
+1. **Backend:** controller in `controllers/`, route file in `routes/` (guard handlers with `verifyToken`, and `checkSubscriptionAccess` for writes), mount it in `index.js` under `/api/v1`.
+2. **Flutter model:** `lib/models/<x>_model.dart` with `fromJson`/`toJson` and (for desktop) `serverId` + `isSynced` fields and `copyWith`.
+3. **Flutter services:** `local_<x>_service.dart` (SQLite + table in `db_helper.dart`, bump DB version) and `server_side_services/remote_<x>_service.dart` (HTTP, URLs in `api_constants.dart`).
+4. **Flutter provider:** branch on `PlatformHelper.isDesktop`, implement `_canSync()`-gated mirroring + `syncUnsyncedX`/`syncFromServer`; register it in `main.dart`.
+5. **UI:** desktop screen in `lib/screens/`, mobile screen in `lib/mobile_screens/`, route in `app_routes.dart`.

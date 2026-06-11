@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /admin_login.html
+Disallow: /api/
+
+Sitemap: https://assan-jewel.com/sitemap.xml

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Super Admin · Assan Jewel</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111111'/%3E%3Ctext x='16' y='22' font-family='Playfair Display, serif' font-size='18' font-weight='700' fill='%23C6A769' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --ink900: #0f0f0f;
+        --ink800: #1a1a1a;
+        --ink700: #262626;
+        --gold300: #e4d4a8;
+        --gold400: #d6bf85;
+        --gold500: #c6a769;
+        --gold700: #876f3a;
+        --surface0: #ffffff;
+        --surface1: #f8f7f4;
+        --border: #e5e2da;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b6b6b;
+        --danger: #dc2626;
+      }
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        background: var(--ink900);
+        background-image: radial-gradient(
+            circle at 20% 30%,
+            rgba(198, 167, 105, 0.18),
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 80% 70%,
+            rgba(135, 111, 58, 0.15),
+            transparent 50%
+          );
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        color: var(--text-primary);
+      }
+      .card {
+        background: var(--surface0);
+        border-radius: 24px;
+        width: 100%;
+        max-width: 440px;
+        padding: 40px 36px;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+        animation: slide-up 0.3s ease-out;
+      }
+      @keyframes slide-up {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .brand {
+        text-align: center;
+        margin-bottom: 32px;
+      }
+      .brand-mark {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--gold300), var(--gold700));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Playfair Display", serif;
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--ink900);
+        margin: 0 auto 16px;
+        box-shadow: 0 6px 20px rgba(198, 167, 105, 0.3);
+      }
+      h1 {
+        font-family: "Playfair Display", serif;
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--ink900);
+      }
+      .subtitle {
+        color: var(--text-secondary);
+        font-size: 13px;
+        margin-top: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .pill {
+        display: inline-block;
+        background: var(--ink900);
+        color: var(--gold400);
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-weight: 600;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 16px;
+      }
+      .field label {
+        font-size: 10px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        font-weight: 600;
+      }
+      .input-wrap {
+        position: relative;
+      }
+      .input-wrap input {
+        width: 100%;
+        padding: 13px 16px 13px 42px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 14px;
+        color: var(--text-primary);
+        background: var(--surface1);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      .input-wrap input:focus {
+        outline: none;
+        border-color: var(--gold500);
+        background: #fff;
+        box-shadow: 0 0 0 4px rgba(198, 167, 105, 0.16);
+      }
+      .input-wrap > i {
+        position: absolute;
+        left: 14px;
+        top: 14px;
+        color: var(--gold700);
+      }
+      .input-wrap .toggle {
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+      .submit-btn {
+        width: 100%;
+        padding: 13px;
+        background: linear-gradient(135deg, var(--gold500), var(--gold700));
+        color: var(--ink900);
+        border: none;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 8px;
+        box-shadow: 0 6px 16px rgba(198, 167, 105, 0.3);
+      }
+      .submit-btn:hover {
+        box-shadow: 0 10px 24px rgba(198, 167, 105, 0.4);
+        transform: translateY(-1px);
+      }
+      .submit-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+      .alert {
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        margin-bottom: 16px;
+        display: none;
+        align-items: center;
+        gap: 8px;
+      }
+      .alert.show {
+        display: flex;
+      }
+      .alert.error {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+      }
+      .alert.success {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+      }
+      .footer {
+        margin-top: 28px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .footer a {
+        color: var(--gold700);
+        text-decoration: none;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <h1>Assan Jewel · Admin</h1>
+        <div class="subtitle">
+          <span class="pill">Super Admin</span>
+          Authorised personnel only
+        </div>
+      </div>
+
+      <div id="errorAlert" class="alert error">
+        <i class="fas fa-circle-exclamation"></i>
+        <span id="errorText"></span>
+      </div>
+      <div id="successAlert" class="alert success">
+        <i class="fas fa-circle-check"></i>
+        Access granted — redirecting…
+      </div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="email">Admin email</label>
+          <div class="input-wrap">
+            <i class="fas fa-envelope"></i>
+            <input
+              type="email"
+              id="email"
+              required
+              placeholder="admin@assan-jewel.local"
+              autocomplete="email"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <i class="fas fa-lock"></i>
+            <input
+              type="password"
+              id="password"
+              required
+              placeholder="••••••••"
+              autocomplete="current-password"
+            />
+            <i class="fas fa-eye toggle" id="togglePassword"></i>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">
+          <i class="fas fa-arrow-right-to-bracket"></i> Sign in
+        </button>
+      </form>
+
+      <div class="footer">
+        <a href="/">← Back to site</a>
+      </div>
+    </main>
+
+    <script>
+      document
+        .getElementById("togglePassword")
+        .addEventListener("click", function () {
+          const i = document.getElementById("password");
+          if (i.type === "password") {
+            i.type = "text";
+            this.classList.replace("fa-eye", "fa-eye-slash");
+          } else {
+            i.type = "password";
+            this.classList.replace("fa-eye-slash", "fa-eye");
+          }
+        });
+
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const email = document.getElementById("email").value.trim();
+          const password = document.getElementById("password").value;
+          const btn = document.getElementById("submitBtn");
+          const errAlert = document.getElementById("errorAlert");
+          const errText = document.getElementById("errorText");
+          const okAlert = document.getElementById("successAlert");
+
+          errAlert.classList.remove("show");
+          okAlert.classList.remove("show");
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating…';
+
+          try {
+            // Super-admin endpoint (JWT-based, requires role='super-admin')
+            const res = await fetch("/api/v1/auth/admin/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password }),
+            });
+            const data = await res.json();
+
+            if (res.ok && data.success && data.token) {
+              localStorage.setItem("jwt_token", data.token);
+              localStorage.setItem("user", JSON.stringify(data.admin));
+              okAlert.classList.add("show");
+              setTimeout(() => window.location.replace("admin.html"), 600);
+            } else {
+              errText.textContent =
+                data.error || data.message || "Invalid admin credentials.";
+              errAlert.classList.add("show");
+              btn.disabled = false;
+              btn.innerHTML =
+                '<i class="fas fa-arrow-right-to-bracket"></i> Sign in';
+            }
+          } catch (err) {
+            errText.textContent =
+              "Connection error. Is the backend running on port 3000?";
+            errAlert.classList.add("show");
+            btn.disabled = false;
+            btn.innerHTML =
+              '<i class="fas fa-arrow-right-to-bracket"></i> Sign in';
+          }
+        });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{TITLE}}</title>
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <meta name="author" content="Assan Jewel" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="{{CANONICAL}}" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Assan Jewel" />
+    <meta property="og:url" content="{{OG_URL}}" />
+    <meta property="og:title" content="{{OG_TITLE}}" />
+    <meta property="og:description" content="{{OG_DESCRIPTION}}" />
+    <meta property="og:image" content="{{OG_IMAGE}}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_PK" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{OG_TITLE}}" />
+    <meta name="twitter:description" content="{{OG_DESCRIPTION}}" />
+    <meta name="twitter:image" content="{{OG_IMAGE}}" />
+
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111111'/%3E%3Ctext x='16' y='22' font-family='Playfair Display, serif' font-size='18' font-weight='700' fill='%23C6A769' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E"
+    />
+
+    <script type="application/ld+json">{{JSON_LD_ARTICLE}}</script>
+    <script type="application/ld+json">{{JSON_LD_BREADCRUMB}}</script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink900: "#0F0F0F", ink800: "#1A1A1A", ink700: "#262626",
+              gold300: "#E4D4A8", gold400: "#D6BF85", gold500: "#C6A769",
+              gold600: "#A88C4A", gold700: "#876F3A",
+              surface0: "#FFFFFF", surface1: "#F8F7F4",
+              border: "#E5E2DA",
+              textPrimary: "#1A1A1A", textSecondary: "#6B6B6B",
+            },
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+              serif: ["Playfair Display", "Georgia", "serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap");
+      body { font-family: "Inter", system-ui, sans-serif; background:#F8F7F4; color:#1A1A1A; }
+      h1, h2, h3, h4, .serif { font-family: "Playfair Display", Georgia, serif; }
+      .glass-nav { background: rgba(255,255,255,.78); backdrop-filter: saturate(160%) blur(14px);
+                   border-bottom: 1px solid rgba(229,226,218,.7); }
+      .gold-gradient { background: linear-gradient(135deg, #c6a769 0%, #876f3a 100%); }
+      .gold-gradient-text { background: linear-gradient(135deg, #d6bf85 0%, #876f3a 100%);
+                            -webkit-background-clip:text; background-clip:text; color:transparent; }
+      .brand-mark { background: linear-gradient(135deg, #e4d4a8 0%, #876f3a 100%); }
+      .lift { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+      .lift:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -16px rgba(15,15,15,.18); }
+
+      .breadcrumb { font-size: 12px; color:#6B6B6B; letter-spacing:.05em; text-transform:uppercase; }
+      .breadcrumb a { color:#876F3A; }
+      .breadcrumb .sep { margin: 0 8px; color:#C6A769; }
+
+      .article-cover {
+        aspect-ratio: 16/9; max-height: 460px; width:100%; object-fit:cover;
+        border-radius: 22px; background:#0F0F0F; display:block;
+        box-shadow: 0 30px 60px -30px rgba(15,15,15,.35);
+      }
+      .kw-pill {
+        display:inline-flex; align-items:center; gap:6px;
+        background: rgba(135,111,58,.10); color:#876F3A;
+        padding: 4px 10px; border-radius: 99px; font-size: 11px; letter-spacing:.04em;
+        text-transform: uppercase; border:1px solid rgba(198,167,105,.35);
+      }
+      .meta-row { display:flex; gap:14px; flex-wrap:wrap; color:#6B6B6B; font-size: 13.5px; }
+      .meta-row .sep { color:#C6A769; }
+
+      /* Prose styles for markdown body */
+      .prose { font-size: 17.5px; line-height: 1.75; color:#262626; max-width: 720px; margin: 0 auto; }
+      .prose h2 { font-size: 30px; line-height: 1.2; margin: 42px 0 14px; color:#0F0F0F; }
+      .prose h3 { font-size: 22px; line-height: 1.3; margin: 32px 0 10px; color:#1A1A1A; font-weight:700; }
+      .prose h4 { font-size: 18px; line-height: 1.35; margin: 24px 0 8px; color:#1A1A1A;
+                  font-family: Inter, system-ui, sans-serif; font-weight:700; letter-spacing:.01em; }
+      .prose p { margin: 0 0 16px; }
+      .prose ul, .prose ol { margin: 0 0 18px 22px; }
+      .prose ul li { list-style: disc; margin-bottom: 6px; }
+      .prose ol li { list-style: decimal; margin-bottom: 6px; }
+      .prose blockquote {
+        border-left: 3px solid #C6A769; background:#FAF6EC; padding: 14px 18px;
+        margin: 22px 0; border-radius: 0 12px 12px 0; color:#5A4A2A; font-style: italic;
+      }
+      .prose a { color:#876F3A; text-decoration: underline; text-decoration-color: rgba(198,167,105,.4); }
+      .prose a:hover { text-decoration-color: #876F3A; }
+      .prose strong { color:#0F0F0F; }
+      .prose code { background:#F1ECDE; padding: 2px 6px; border-radius: 6px; font-size: .92em; }
+      .prose pre { background:#0F0F0F; color:#E4D4A8; padding: 16px; border-radius: 12px; overflow-x:auto; }
+      .prose table { width:100%; border-collapse: collapse; margin: 22px 0; font-size: 15px; background:#fff; border-radius: 12px; overflow:hidden; border:1px solid #E5E2DA; }
+      .prose th, .prose td { border-bottom: 1px solid #E5E2DA; padding: 12px 14px; text-align: left; vertical-align: top; }
+      .prose th { background:#F8F4E8; color:#0F0F0F; font-weight:700; letter-spacing:.01em; }
+      .prose tr:last-child td { border-bottom: none; }
+
+      .cta-card {
+        margin: 36px auto; max-width: 720px; padding: 28px 28px;
+        background: linear-gradient(135deg, #0F0F0F 0%, #1A1A1A 100%); color:#fff;
+        border-radius: 18px; border: 1px solid #262626;
+        display:flex; gap:18px; align-items:center; flex-wrap:wrap;
+      }
+      .cta-card .ico {
+        width:48px; height:48px; border-radius: 12px; display:inline-flex; align-items:center; justify-content:center;
+        background: linear-gradient(135deg, #c6a769 0%, #876f3a 100%); color:#0F0F0F; font-size: 20px;
+      }
+      .cta-card .txt { flex: 1; min-width: 200px; }
+      .cta-card h3 { font-size: 20px; margin: 0 0 4px; color:#fff; }
+      .cta-card p { color:#D6BF85; font-size: 14px; margin: 0; }
+      .cta-card a.btn {
+        display:inline-flex; align-items:center; gap:8px; padding: 11px 18px; border-radius: 10px;
+        background: linear-gradient(135deg, #c6a769 0%, #876f3a 100%); color:#0F0F0F;
+        font-weight: 600; text-decoration: none; font-size: 14px;
+      }
+
+      .share-bar { display:flex; gap:10px; margin: 28px auto; max-width: 720px; align-items:center; }
+      .share-bar .label { color:#6B6B6B; font-size: 13px; }
+      .share-bar a {
+        width: 38px; height: 38px; border-radius: 50%; display:inline-flex; align-items:center; justify-content:center;
+        background:#fff; border:1px solid #E5E2DA; color:#0F0F0F; text-decoration:none; transition: all .15s;
+      }
+      .share-bar a:hover { border-color:#C6A769; color:#876F3A; transform: translateY(-1px); }
+
+      .related { max-width: 1100px; margin: 60px auto 0; padding: 0 24px; }
+      .related-h { font-size: 28px; margin-bottom: 18px; }
+      .related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+      .related-card {
+        display:flex; gap: 12px; background:#fff; border:1px solid #E5E2DA;
+        border-radius: 14px; padding: 12px; text-decoration:none; color:inherit;
+      }
+      .related-card img { width: 92px; height: 72px; object-fit: cover; border-radius: 10px; background:#0F0F0F; }
+      .related-card-title { font-family: "Playfair Display", Georgia, serif; font-size: 15.5px; line-height: 1.3; color:#0F0F0F; }
+      .related-card-meta { font-size: 12px; color:#6B6B6B; margin-top: 4px; }
+    </style>
+  </head>
+  <body>
+    <!-- NAV -->
+    <nav class="glass-nav fixed top-0 inset-x-0 z-50">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-16">
+        <a href="/" class="flex items-center gap-3 group">
+          <span class="brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-ink900 font-serif text-2xl font-bold shadow-md group-hover:scale-105 transition">A</span>
+          <span class="flex flex-col leading-tight">
+            <span class="font-serif text-lg text-ink900">Assan Jewel</span>
+            <span class="text-[10px] tracking-[0.3em] text-textSecondary uppercase">Atelier&nbsp;POS</span>
+          </span>
+        </a>
+        <div class="hidden md:flex items-center gap-8">
+          <a href="/#features" class="text-sm text-textPrimary hover:text-gold700 transition">Features</a>
+          <a href="/#modules" class="text-sm text-textPrimary hover:text-gold700 transition">Modules</a>
+          <a href="/#pricing" class="text-sm text-textPrimary hover:text-gold700 transition">Pricing</a>
+          <a href="/blogs" class="text-sm text-gold700 font-semibold">Blog</a>
+          <a href="/#contact" class="text-sm text-textPrimary hover:text-gold700 transition">Contact</a>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="/#download" class="inline-flex items-center gap-2 text-sm font-semibold gold-gradient text-ink900 px-4 py-2 rounded-lg shadow-sm hover:shadow-md transition">
+            <i class="fas fa-download text-xs"></i> Get the app
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ARTICLE -->
+    <article class="pt-28 pb-16">
+      <div class="max-w-5xl mx-auto px-6 lg:px-10">
+        <nav class="breadcrumb mb-6">
+          <a href="/">Home</a><span class="sep">›</span>
+          <a href="/blogs">Blog</a><span class="sep">›</span>
+          <span>Article</span>
+        </nav>
+
+        <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+          {{FOCUS_KEYWORD}}
+          <div class="meta-row">
+            <span><i class="fas fa-calendar-day" style="color:#C6A769; margin-right:6px;"></i>{{PUBLISHED_DATE}}</span>
+            <span class="sep">·</span>
+            <span><i class="fas fa-clock" style="color:#C6A769; margin-right:6px;"></i>{{READING}}</span>
+            <span class="sep">·</span>
+            <span><i class="fas fa-pen-nib" style="color:#C6A769; margin-right:6px;"></i>By {{AUTHOR}}</span>
+          </div>
+        </div>
+
+        <h1 class="font-serif text-4xl md:text-5xl leading-tight mb-5">{{H1}}</h1>
+        <p class="text-textSecondary text-lg max-w-3xl">{{EXCERPT}}</p>
+
+        <div class="mt-10 mb-10">
+          <img class="article-cover" src="{{COVER}}" alt="{{COVER_ALT}}" />
+        </div>
+
+        <div class="prose">{{BODY_HTML}}</div>
+
+        <div class="share-bar">
+          <span class="label">Share:</span>
+          <a href="{{SHARE_WHATSAPP}}" target="_blank" rel="noopener" aria-label="Share on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+          <a href="{{SHARE_X}}" target="_blank" rel="noopener" aria-label="Share on X"><i class="fab fa-x-twitter"></i></a>
+          <a href="{{SHARE_LINKEDIN}}" target="_blank" rel="noopener" aria-label="Share on LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+        </div>
+
+        <div class="cta-card">
+          <div class="ico"><i class="fas fa-gem"></i></div>
+          <div class="txt">
+            <h3>Ready to modernise your jewellery shop?</h3>
+            <p>Assan Jewel runs offline-first on desktop with an online mobile companion — try it today.</p>
+          </div>
+          <a class="btn" href="/#download"><i class="fas fa-download"></i> Get Assan Jewel</a>
+        </div>
+      </div>
+    </article>
+
+    {{RELATED_HTML}}
+
+    <!-- FOOTER -->
+    <footer class="bg-surface0 border-t border-border py-12 mt-16">
+      <div class="max-w-7xl mx-auto px-6 lg:px-10">
+        <div class="grid md:grid-cols-4 gap-8">
+          <div class="md:col-span-2">
+            <div class="flex items-center gap-3">
+              <span class="brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-ink900 font-serif text-2xl font-bold">A</span>
+              <span class="font-serif text-lg text-ink900">Assan Jewel</span>
+            </div>
+            <p class="text-textSecondary text-sm mt-4 max-w-md">Premium jewellery POS &amp; inventory management software for gold shops in Pakistan and beyond. A product by <a href="/#goftech" class="text-gold700 font-semibold hover:underline">GOFTECH</a>.</p>
+          </div>
+          <div>
+            <div class="text-xs uppercase tracking-widest text-textSecondary font-semibold">Product</div>
+            <ul class="mt-4 space-y-2 text-sm">
+              <li><a class="hover:text-gold700 transition" href="/#features">Features</a></li>
+              <li><a class="hover:text-gold700 transition" href="/#modules">Modules</a></li>
+              <li><a class="hover:text-gold700 transition" href="/#pricing">Pricing</a></li>
+              <li><a class="hover:text-gold700 transition" href="/#download">Download</a></li>
+            </ul>
+          </div>
+          <div>
+            <div class="text-xs uppercase tracking-widest text-textSecondary font-semibold">Company</div>
+            <ul class="mt-4 space-y-2 text-sm">
+              <li><a class="hover:text-gold700 transition" href="/blogs">Blog</a></li>
+              <li><a class="hover:text-gold700 transition" href="/privacy.html">Privacy</a></li>
+              <li><a class="hover:text-gold700 transition" href="/terms.html">Terms</a></li>
+              <li><a class="hover:text-gold700 transition" href="mailto:info@goftechsolutions.com">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="border-t border-border mt-10 pt-6 flex flex-col gap-2">
+          <p class="text-xs text-textSecondary">
+            <span class="font-semibold text-ink900">Goftech Solutions</span> ·
+            <a href="mailto:info@goftechsolutions.com" class="hover:text-gold700">info@goftechsolutions.com</a> ·
+            <a href="tel:+923355265622" class="hover:text-gold700">+92&nbsp;335&nbsp;5265622</a> ·
+            <a href="tel:+923394683250" class="hover:text-gold700">+92&nbsp;339&nbsp;4683250</a>
+          </p>
+          <p class="text-xs text-textSecondary">F-2, Second Floor, Near Mini Minor, Housing Society, Sector C, PWD, Islamabad, Pakistan</p>
+          <div class="flex flex-col md:flex-row items-center justify-between gap-2 pt-3 mt-1 border-t border-border">
+            <p class="text-xs text-textSecondary">© 2026 Goftech Solutions. All rights reserved.</p>
+            <p class="text-xs text-textSecondary">Assan Jewel — a Goftech Solutions product.</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

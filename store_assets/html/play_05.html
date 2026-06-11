@@ -1,0 +1,243 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+  html,body{margin:0;padding:0}
+  body{width:1080px;height:1920px;overflow:hidden}
+  
+*{margin:0;padding:0;box-sizing:border-box}
+.screen{width:440px;height:956px;background:#FBFAF7;font-family:-apple-system,'Helvetica Neue','Avenir Next',Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;color:#2A2D33;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sbar{height:52px;background:#0F1115;display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px 0 30px;color:#fff;flex:none}
+.time{font-size:16px;font-weight:700;letter-spacing:.3px}
+.sb-right{display:flex;align-items:center;gap:7px}
+.batt{width:25px;height:12px;border:1.4px solid #fff;border-radius:3px;position:relative;padding:1.5px}
+.batt::after{content:'';position:absolute;right:-3px;top:3.5px;width:2px;height:5px;background:#fff;border-radius:0 1px 1px 0}
+.batt span{display:block;height:100%;width:80%;background:#fff;border-radius:1px}
+.hdr{background:#0F1115;display:flex;align-items:center;gap:12px;padding:6px 18px 16px;flex:none}
+.hicon{width:34px;height:34px;border-radius:9px;background:#ffffff14;display:flex;align-items:center;justify-content:center}
+.hicon.sm{background:transparent;width:28px}
+.htxt{flex:1}
+.htitle{font-size:19px;font-weight:700;color:#F5F5F6;line-height:1.15}
+.hsub{font-size:11.5px;color:#B7BAC1;margin-top:1px}
+.ochip{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#2F8F5E;
+  background:#2F8F5E2e;border:1px solid #2F8F5E66;border-radius:20px;padding:5px 10px}
+.ochip .dot{width:7px;height:7px;border-radius:50%;background:#2F8F5E}
+.body{flex:1;overflow:hidden;padding:16px 16px 0}
+.sect{font-size:14.5px;font-weight:700;color:#2A2D33;margin:16px 2px 9px}
+.sect:first-child{margin-top:2px}
+
+/* gold rates banner */
+.rates{background:linear-gradient(135deg,#0F1115,#181A20);border-radius:16px;
+  padding:13px 16px;display:flex;align-items:center;gap:13px;box-shadow:0 6px 16px #0F111533}
+.rates-ic{width:38px;height:38px;border-radius:9px;background:#C6A15A2e;display:flex;align-items:center;justify-content:center;flex:none}
+.rates-row{flex:1;display:flex;align-items:center;justify-content:space-evenly}
+.ritem{text-align:center}
+.rk{font-size:10px;font-weight:600;color:#ffffff99;letter-spacing:.5px}
+.rv{font-size:14px;font-weight:700;color:#fff;margin-top:2px}
+.rsep{width:1px;height:28px;background:#ffffff1f}
+
+/* quick actions */
+.qa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.qa{background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:12px 4px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:7px}
+.qa-ic{width:40px;height:40px;border-radius:11px;background:#C6A15A24;display:flex;align-items:center;justify-content:center}
+.qa-t{font-size:11px;font-weight:600;color:#2A2D33}
+
+/* stat tiles */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:13px 14px}
+.stat.full{margin-top:9px;background:linear-gradient(135deg,#fff,#FAF5EB)}
+.stat-top{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#5C6068;font-weight:500}
+.stat-ic{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.stat-v{font-size:19px;font-weight:700;color:#2A2D33;margin-top:9px;letter-spacing:-.3px}
+.stat-v.big{font-size:24px;color:#6C5320}
+
+/* cards */
+.card{background:#fff;border:1px solid #E7E8EA;border-radius:14px;margin-top:11px;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:9px;padding:13px 14px}
+.ci{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.card-t{font-size:13.5px;font-weight:700;color:#2A2D33}
+.card-div{height:1px;background:#E7E8EA}
+.card-div2{height:1px;background:#E7E8EA;margin:9px 0}
+.card-b{padding:12px 14px}
+.drow{display:flex;align-items:center;padding:7px 0}
+.dl{flex:4;font-size:13px;font-weight:600;color:#2A2D33}
+.dm{flex:3;font-size:11px;color:#5C6068}
+.dt{font-size:13px;font-weight:700}
+
+/* billing */
+.cust{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:12px 14px}
+.ava{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#C6A15A,#8A6B2D);
+  color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;font-family:'Bodoni 72','Didot','Playfair Display',Georgia,serif}
+.ava.sm{width:38px;height:38px;border-radius:11px;font-size:16px}
+.cust-x{flex:1}
+.cust-n{font-size:14.5px;font-weight:700;color:#2A2D33}
+.cust-m{font-size:11.5px;color:#5C6068;margin-top:2px}
+.cust-tag{font-size:11px;font-weight:600;color:#8A6B2D;background:#FAF5EB;border:1px solid #E6D4A8;border-radius:20px;padding:5px 11px}
+.li{display:flex;align-items:center;gap:11px;padding:9px 0}
+.li+.li{border-top:1px solid #E7E8EA}
+.li-ic{width:32px;height:32px;border-radius:9px;background:#C6A15A1f;display:flex;align-items:center;justify-content:center;flex:none}
+.li-x{flex:1}
+.li-n{font-size:13px;font-weight:700;color:#2A2D33}
+.li-m{font-size:11px;color:#5C6068;margin-top:2px}
+.li-a{font-size:13.5px;font-weight:700;color:#2A2D33}
+.tot .trow{display:flex;justify-content:space-between;font-size:13px;color:#5C6068;padding:6px 0}
+.tot .trow span:last-child{font-weight:600;color:#2A2D33}
+.tot-div{height:1px;background:#E7E8EA;margin:7px 0}
+.trow.grand{padding:4px 0}
+.trow.grand span{font-size:18px;font-weight:700;color:#2A2D33}
+.trow.grand span:last-child{color:#6C5320}
+.pay{display:flex;align-items:center;gap:8px;margin-top:13px}
+.pchip{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#5C6068;
+  background:#F4F1EA;border:1px solid #E7E8EA;border-radius:10px;padding:8px 12px}
+.pchip.on{background:linear-gradient(135deg,#181A20,#0F1115);color:#fff;border-color:transparent}
+.pgap{flex:1}
+.pbal{text-align:right}
+.pbal-l{font-size:10.5px;color:#5C6068}
+.pbal-v{font-size:16px;font-weight:700;color:#2F8F5E}
+.cta{margin:14px 0 6px;background:linear-gradient(135deg,#D0AE70,#A8853F);color:#3a2c0d;
+  border-radius:14px;height:52px;display:flex;align-items:center;justify-content:center;gap:9px;
+  font-size:15px;font-weight:700;box-shadow:0 8px 18px #A8853F40}
+.note{display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:#5C6068;padding:4px 4px;line-height:1.4}
+.note svg{flex:none;margin-top:1px}
+
+/* inventory + search */
+.searchbar{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E7E8EA;
+  border-radius:13px;padding:13px 14px;font-size:13px;color:#80848C;font-weight:500}
+.fchips{display:flex;gap:8px;margin:12px 0 4px;overflow:hidden}
+.fchip{font-size:12px;font-weight:600;color:#5C6068;background:#fff;border:1px solid #E7E8EA;border-radius:20px;padding:7px 14px;white-space:nowrap}
+.fchip.on{background:#0F1115;color:#fff;border-color:transparent}
+.inv-list{margin-top:10px}
+.inv{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:12px 14px;margin-bottom:9px}
+.inv-ic{width:38px;height:38px;border-radius:11px;background:#C6A15A1f;display:flex;align-items:center;justify-content:center;flex:none}
+.inv-x{flex:1;min-width:0}
+.inv-n{font-size:13.5px;font-weight:700;color:#2A2D33}
+.inv-meta{display:flex;align-items:center;gap:6px;font-size:11px;color:#5C6068;margin-top:3px}
+.kchip{font-size:10px;font-weight:700;color:#8A6B2D;background:#FAF5EB;border:1px solid #E6D4A8;border-radius:5px;padding:1px 6px}
+.inv-r{text-align:right;flex:none}
+.inv-p{font-size:13px;font-weight:700;color:#2A2D33}
+.qbadge{font-size:10.5px;font-weight:600;color:#2F8F5E;background:#E3F1EA;border-radius:6px;padding:2px 8px;margin-top:5px;display:inline-block}
+.lowbadge{font-size:10.5px;font-weight:700;color:#B23A2F;background:#F5DDD9;border-radius:6px;padding:2px 8px;margin-top:5px;display:inline-block}
+
+/* rates screen */
+.big-rates{justify-content:space-between}
+.rk2{font-size:12px;font-weight:700;color:#DCC28A;letter-spacing:1.5px}
+.rdate{font-size:11px;color:#ffffff88;margin-top:4px}
+.rates-ic.lg{width:44px;height:44px}
+.rate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.rate{background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:15px 16px}
+.rate.wide{margin-top:10px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#fff,#F3F4F5)}
+.rate.wide .rate-v{flex:1}
+.rate-k{font-size:12.5px;font-weight:700;color:#3F4248;display:flex;flex-direction:column}
+.rate.wide .rate-k{flex-direction:row;align-items:baseline;gap:8px}
+.rate-u{font-size:10px;font-weight:500;color:#80848C;margin-top:3px}
+.rate-v{font-size:22px;font-weight:700;color:#2A2D33;margin-top:9px;letter-spacing:-.5px}
+.rate.wide .rate-v{margin-top:0}
+.rate-d{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-top:7px}
+.rate.wide .rate-d{margin-top:0}
+
+/* customers */
+.csum-row{display:flex;gap:9px;margin-top:12px}
+.csum{flex:1;background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:14px 6px;text-align:center}
+.csum-v{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.csum-l{font-size:11px;color:#5C6068;margin-top:4px}
+.cu{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:11px 14px;margin-bottom:9px}
+.cu-x{flex:1}
+.cu-n{font-size:13.5px;font-weight:700;color:#2A2D33}
+.cu-m{font-size:11.5px;color:#5C6068;margin-top:2px}
+.cu-clear{font-size:11px;font-weight:700;color:#2F8F5E;background:#E3F1EA;border-radius:8px;padding:6px 12px}
+.cu-due{font-size:12px;font-weight:700;color:#B23A2F;background:#F5DDD9;border-radius:8px;padding:6px 12px}
+
+/* reports */
+.period{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #E7E8EA;border-radius:20px;padding:9px 14px;font-size:13px;font-weight:600;color:#2A2D33;margin-bottom:4px}
+.rstat-row{display:flex;gap:10px;margin-top:12px}
+.rstat{flex:1;background:#fff;border:1px solid #E7E8EA;border-radius:14px;padding:13px;display:flex;align-items:center;gap:11px}
+.rstat-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.rstat-l{font-size:11px;color:#5C6068}
+.rstat-v{font-size:16.5px;font-weight:700;margin-top:3px;letter-spacing:-.3px}
+.chart{height:120px;display:flex;align-items:flex-end;gap:10px;padding-top:6px}
+.bar{flex:1;background:#DCC28A;border-radius:6px 6px 0 0;min-height:8px}
+.chart-x{display:flex;gap:10px;margin-top:8px}
+.chart-x span{flex:1;text-align:center;font-size:10px;color:#80848C}
+.irow{display:flex;align-items:center;gap:10px}
+.iro-ic{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
+.iro-l{flex:1;font-size:13px;color:#5C6068}
+.iro-v{font-size:13.5px;font-weight:700;color:#2A2D33}
+
+  
+    body{background:radial-gradient(120% 80% at 50% -10%, #4E3B16cc 0%, transparent 55%),
+  radial-gradient(90% 60% at 85% 12%, #8A6B2D40 0%, transparent 50%),
+  linear-gradient(160deg, #14161c 0%, #0F1115 45%, #070809 100%);font-family:-apple-system,'Helvetica Neue','Avenir Next',Arial,sans-serif;position:relative}
+    body::before{content:'';position:absolute;inset:0;background:
+      radial-gradient(2px 2px at 18% 30%, #ffffff55, transparent),
+      radial-gradient(2px 2px at 82% 22%, #E6D4A866, transparent),
+      radial-gradient(1.5px 1.5px at 70% 60%, #ffffff33, transparent),
+      radial-gradient(1.5px 1.5px at 25% 70%, #DCC28A55, transparent);}
+    
+  .hl{text-align:center;color:#fff}
+  .eyebrow{font-weight:700;color:#D0AE70;text-transform:uppercase}
+  .head{font-family:'Bodoni 72','Didot','Playfair Display',Georgia,serif;font-weight:700;color:#F7F5F2}
+  .head .g{color:#D0AE70;font-style:italic}
+  .sub{color:#C7C2B8;font-weight:400;max-width:88%;margin-left:auto;margin-right:auto}
+
+    .top{padding-top:120px}
+    .phone{position:absolute;left:50%;bottom:-70px;transform:translateX(-50%);
+      width:684px;border-radius:60px;padding:12px;background:linear-gradient(150deg,#3a3d44,#15171c 40%,#2c2f36);
+      box-shadow:0 40px 90px rgba(0,0,0,.55), 0 0 0 1px #C6A15A30, 0 0 60px #A8853F25;}
+    .phone-inner{border-radius:48px;overflow:hidden;background:#000}
+    .screen{transform:scale(1.5);transform-origin:top left;width:440px;height:956px}
+    .screen-wrap{width:660px;height:1434px;overflow:hidden}
+  
+  </style></head><body><div class="top"><div class="hl" style="padding:0 70px">
+    <div class="eyebrow" style="font-size:20px;letter-spacing:4px;margin-bottom:18px">CUSTOMER LEDGER</div>
+    <div class="head" style="font-size:58px;line-height:1.08">Customer <span class="g">khata</span> & udhaar</div>
+    <div class="sub" style="font-size:26px;margin-top:20px;line-height:1.4">Balances, payment history and due reminders — all in one place.</div>
+  </div></div>
+    <div class="phone"><div class="phone-inner"><div class="screen-wrap"><div class="screen">
+    <div class="sbar">
+    <div class="time">9:41</div>
+    <div class="sb-right">
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4.5" width="3" height="7.5" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".5"/></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="#fff" stroke-width="1.4"><path d="M1 4.2a11 11 0 0 1 15 0M3.5 6.8a7.3 7.3 0 0 1 10 0M6 9.3a3.6 3.6 0 0 1 5 0"/><circle cx="8.5" cy="10.8" r=".9" fill="#fff" stroke="none"/></svg>
+      <div class="batt"><span></span></div>
+    </div>
+  </div>
+    <div class="hdr">
+    <div class="hicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div>
+    <div class="htxt"><div class="htitle">Customers</div><div class="hsub">Ledger & balances</div></div>
+    <div class="ochip"><span class="dot"></span>Online</div>
+    <div class="hicon sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B7BAC1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+  </div>
+    <div class="body">
+    <div class="searchbar"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#80848C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span>Search by name or phone</span></div>
+    <div class="csum-row">
+      <div class="csum"><div class="csum-v" style="color:#2A2D33">312</div><div class="csum-l">Customers</div></div>
+      <div class="csum"><div class="csum-v" style="color:#B97C1F">47</div><div class="csum-l">With balance</div></div>
+      <div class="csum"><div class="csum-v" style="color:#B23A2F">Rs 1,240,000</div><div class="csum-l">Total due</div></div>
+    </div>
+    <div class="inv-list">
+      <div class="cu">
+      <div class="ava sm">A</div>
+      <div class="cu-x"><div class="cu-n">Ayesha Khan</div><div class="cu-m">0300-1234567</div></div>
+      <div class="cu-clear">Clear</div></div>
+      <div class="cu">
+      <div class="ava sm">B</div>
+      <div class="cu-x"><div class="cu-n">Bilal Ahmed</div><div class="cu-m">0321-9988776</div></div>
+      <div class="cu-due">Rs 24,500 due</div></div>
+      <div class="cu">
+      <div class="ava sm">F</div>
+      <div class="cu-x"><div class="cu-n">Fatima Noor</div><div class="cu-m">0345-5566778</div></div>
+      <div class="cu-clear">Clear</div></div>
+      <div class="cu">
+      <div class="ava sm">H</div>
+      <div class="cu-x"><div class="cu-n">Hassan Raza</div><div class="cu-m">0301-4455667</div></div>
+      <div class="cu-due">Rs 118,000 due</div></div>
+      <div class="cu">
+      <div class="ava sm">Z</div>
+      <div class="cu-x"><div class="cu-n">Zainab Ali</div><div class="cu-m">0333-2211009</div></div>
+      <div class="cu-clear">Clear</div></div>
+      <div class="cu">
+      <div class="ava sm">U</div>
+      <div class="cu-x"><div class="cu-n">Usman Tariq</div><div class="cu-m">0312-7788990</div></div>
+      <div class="cu-due">Rs 9,200 due</div></div>
+    </div></div>
+  </div></div></div></div></body></html>
