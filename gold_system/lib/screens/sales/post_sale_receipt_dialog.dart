@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:assan_jewel/core/app_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
@@ -257,7 +257,7 @@ class _PostSaleReceiptDialogState extends State<PostSaleReceiptDialog> {
           const SizedBox(width: DsSpacing.sm),
           AppButton.secondary(
             label: 'WhatsApp',
-            icon: FontAwesomeIcons.whatsapp,
+            icon: AppIcons.whatsapp,
             isLoading: _sharing,
             tooltip: hasPhone
                 ? 'Send receipt to ${data.customerPhone}'

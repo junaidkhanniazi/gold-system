@@ -190,7 +190,7 @@ Function DataDirPageLeave
   ${EndIf}
 
   ; Final friendly warning about deletion = data loss.
-  MessageBox MB_OKCANCEL|MB_ICONWARNING \
+  MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
     "You chose:$\r$\n   $DataDir$\r$\n$\r$\nAll of your business data (sales, customers, inventory, gold rates, karigars, receipts) will live inside this folder as a single .db file.$\r$\n$\r$\nIf this folder is later DELETED, MOVED, or RENAMED, your data will be permanently lost.$\r$\n$\r$\nWe strongly recommend backing it up regularly (Windows Backup, OneDrive, Google Drive or an external USB drive).$\r$\n$\r$\nClick OK to continue, or Cancel to pick a different folder." \
     IDOK dataDirConfirmed
   Abort

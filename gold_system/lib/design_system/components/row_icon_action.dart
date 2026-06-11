@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../tokens/tokens.dart';
 
@@ -60,17 +59,11 @@ class _RowIconActionState extends State<RowIconAction> {
               borderRadius: DsRadius.smR,
             ),
             alignment: Alignment.center,
-            child: widget.isFontAwesome
-                ? FaIcon(
-                    widget.icon,
-                    size: widget.size - 3,
-                    color: _hover ? activeColor : restColor,
-                  )
-                : Icon(
-                    widget.icon,
-                    size: widget.size,
-                    color: _hover ? activeColor : restColor,
-                  ),
+            child: Icon(
+              widget.icon,
+              size: widget.isFontAwesome ? widget.size - 3 : widget.size,
+              color: _hover ? activeColor : restColor,
+            ),
           ),
         ),
       ),

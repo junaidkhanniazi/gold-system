@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:assan_jewel/core/app_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
@@ -447,7 +447,7 @@ class _OrderCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               _ActionIconFa(
-                icon: FontAwesomeIcons.whatsapp,
+                icon: AppIcons.whatsapp,
                 tone: const Color(0xFF25D366),
                 onTap: onWhatsApp,
               ),
@@ -566,7 +566,7 @@ class _ActionIconFa extends StatelessWidget {
           color: tone.withValues(alpha: .12),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: FaIcon(icon, color: tone, size: 16),
+        child: Icon(icon, color: tone, size: 16),
       ),
     );
   }

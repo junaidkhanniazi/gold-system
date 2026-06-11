@@ -30,7 +30,14 @@ Conventions to preserve when touching this code:
 - **Sync model:** local rows carry `serverId` (nullable) and `isSynced` (0/1). On create/update/delete while sync is allowed, the provider mirrors to the server and stamps `serverId` / `isSynced`. `syncUnsyncedX()` pushes pending local rows; `syncFromServer()` pulls. See `category_provider.dart` as the canonical reference implementation.
 - **`_canSync()`** = `NetworkHelper.isConnected()` **AND** `subscriptionProvider.currentSubscription.hasOnlineBackup`. Gate all server mirroring on this.
 - UI is split into two trees: `lib/screens/` (desktop) and `lib/mobile_screens/` (mobile), sharing the same providers/services/models. `app_routes.dart` chooses which screen a route maps to via `PlatformHelper`, and `app_pages.dart` wraps non-auth routes in a platform-specific subscription guard (desktop adds `MainLayout`).
-- Desktop SQLite schema is versioned in `lib/database/db_helper.dart` (currently **version 4**). Schema changes require bumping the version and adding an `onUpgrade` migration branch. DB file is `jewellery.db` (release) / `jewellery_dev.db` (debug, chosen by `kReleaseMode`); on desktop the directory can be overridden by an installer-written `database_config.txt`.
+- Desktop SQLite schema is versioned in `lib/database/db_helper.dart` (currently **version 6**). Schema changes require bumping the version and adding an `onUpgrade` migration branch. DB file is `jewellery.db` (release) / `jewellery_dev.db` (debug, chosen by `kReleaseMode`); on desktop the directory can be overridden by an installer-written `database_config.txt`. Syncable tables additionally carry `uuid` / `isDeleted` / `deletedAt` / `updatedAt` columns, applied idempotently by `applySyncColumns()` (see the sync engine below).
+
+### Offline sync engine (desktop) — two generations
+
+There are **two** sync mechanisms in the tree; know which you are touching:
+
+1. **Legacy per-domain mirroring** (the `serverId`/`isSynced` model above) — still how most providers push/pull individually via `syncUnsyncedX()` / `syncFromServer()`.
+2. **Rebuilt orchestrated engine** in `lib/sync/` — a single entry point (`SyncService.syncAll()`) that PUSHES all pending local changes (deletes children-first, upserts parents-first, with FK→uuid remapping) then PULLS server changes (conflict-aware, inbound FK remap), coalescing concurrent triggers behind a run lock. Layers: `sync_engine.dart` (orchestration + `SyncTransport` abstraction), `sync_logic.dart` / `sync_repository.dart` (pure logic + DB access, unit-tested), `remote_sync_transport.dart` (real REST wiring), `sync_service.dart` (gated wiring: reachability + token + `hasOnlineBackup`, persists the pull cursor in `SharedPreferences`). It uses `uuid` + tombstones (`sync_tombstones`) instead of `isSynced` flags. The engine internals are unit-tested under `gold_system/test/`; the live network round-trip is **not** — smoke-test on a desktop build before migrating providers to it.
 
 ### Design system
 
@@ -86,9 +93,11 @@ flutter run -d windows|macos|linux    # desktop (offline-first)
 flutter run -d <device>               # mobile (online-only)
 flutter build windows|apk|ipa|web     # release builds
 flutter pub run flutter_launcher_icons   # regenerate app icons (config in pubspec.yaml)
+flutter test                          # runs gold_system/test/ (sync engine, migrations, hardening)
+flutter test test/sync_engine_test.dart   # a single test file
 ```
 
-- **No `test/` directory exists**, so `flutter test` currently has nothing to run.
+- **Tests** live in `gold_system/test/` and cover the rebuilt sync engine (`sync_engine_test.dart`, `sync_logic_test.dart`, `sync_repository_test.dart`, `sync_live_e2e_test.dart`), DB migrations (`db_migration_test.dart`), and hardening (`hardening_test.dart`). The legacy per-domain providers and the live sync network round-trip are not covered.
 - **Pointing the app at a backend:** the API base URL is hardcoded in `lib/core/api_constants.dart` (`https://jewellery.goftechsolutions.com/api/v1`). Edit `baseUrl` / `baseImageUrl` there to target a local backend.
 - **Desktop auto-update:** the app compares `AppConstants.appVersion` (`lib/core/app_constants.dart`) against `/api/v1/releases/latest`. Bump `appVersion` on every desktop release.
 

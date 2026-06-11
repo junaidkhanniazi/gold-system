@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:assan_jewel/core/app_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -683,7 +683,7 @@ class _SaleActions extends StatelessWidget {
           onTap: onView,
         ),
         _IconAction(
-          icon: FontAwesomeIcons.whatsapp,
+          icon: AppIcons.whatsapp,
           tooltip: 'Send via WhatsApp',
           tone: const Color(0xFF25D366),
           onTap: onWhatsApp,
@@ -758,7 +758,7 @@ class _IconActionState extends State<_IconAction> {
             ),
             alignment: Alignment.center,
             child: widget.isFa
-                ? FaIcon(
+                ? Icon(
                     widget.icon,
                     size: 14,
                     color: _hover ? activeColor : restColor,

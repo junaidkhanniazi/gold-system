@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:assan_jewel/core/app_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
@@ -551,7 +551,7 @@ class _Actions extends StatelessWidget {
           ),
         ),
         RowIconAction(
-          icon: FontAwesomeIcons.whatsapp,
+          icon: AppIcons.whatsapp,
           tooltip: 'Send via WhatsApp',
           tone: const Color(0xFF25D366),
           isFontAwesome: true,
