@@ -169,6 +169,18 @@ exports.createRelease = async (req, res) => {
         .json({ success: false, error: "version is required" });
     }
 
+    // Multipart field order is not guaranteed, so the upload middleware may have
+    // written the file to the default folder before it saw `platform`. Make sure
+    // the file actually lives under uploads/releases/<platform>/ before we record
+    // its path — otherwise the DB path and the file on disk diverge (→ 404).
+    const destDir = path.join(__dirname, "..", "uploads", "releases", platform);
+    await fs.promises.mkdir(destDir, { recursive: true });
+    const finalPath = path.join(destDir, path.basename(req.file.path));
+    if (path.resolve(req.file.path) !== path.resolve(finalPath)) {
+      await fs.promises.rename(req.file.path, finalPath);
+      req.file.path = finalPath;
+    }
+
     const isMandatory = String(req.body.isMandatory || "")
       .toLowerCase() === "true"
       ? 1

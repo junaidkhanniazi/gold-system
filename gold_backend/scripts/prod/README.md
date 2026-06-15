@@ -16,13 +16,25 @@ seed: **1 super-admin + 3 plans + 5 blogs**. No customer/dummy data.
    files **in order**:
    1. `prod_01_schema.sql`  — 26 tables, foreign keys, unique keys, `DECIMAL` money, `hasMobileApp`.
    2. `prod_02_seed.sql`    — super-admin + Basic/Pro/Enterprise plans (idempotent).
-   3. `prod_03_blogs.sql`   — the 5 marketing blog posts.
+   3. `prod_03_blogs.sql`   — the 10 marketing blog posts.
+   4. `prod_04_release.sql` — registers the v1.0.0 Windows desktop installer (idempotent).
 3. Verify (phpMyAdmin → SQL):
    ```sql
-   SELECT COUNT(*) FROM users;   -- 1 (admin)
-   SELECT COUNT(*) FROM plans;   -- 3
-   SELECT COUNT(*) FROM blogs;   -- 5
+   SELECT COUNT(*) FROM users;         -- 1 (admin)
+   SELECT COUNT(*) FROM plans;         -- 3
+   SELECT COUNT(*) FROM blogs;         -- 10
+   SELECT COUNT(*) FROM app_releases;  -- 1 (windows 1.0.0)
    ```
+
+## Desktop installer (required for downloads + auto-update)
+`prod_04_release.sql` only records the release row. You must also upload the
+installer **file** so it can be downloaded:
+- File: `uploads/releases/windows/JewelleryPOSSetup_1781180433904.exe` (16 MB)
+- It is already in the backend's `uploads/` folder — just deploy that folder to
+  the server (keep the same path). The download URL the app/site uses is
+  `/uploads/releases/windows/JewelleryPOSSetup_1781180433904.exe`.
+- If your server stores uploads elsewhere, update `filePath` in `prod_04_release.sql`
+  (and the `app_releases` row) to match.
 
 ## Apply via shell (if the host has mysql + node)
 ```bash
