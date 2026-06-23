@@ -1,4 +1,4 @@
-package com.example.gold_system
+package com.goftech.assanjewell
 
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +29,7 @@ class MainActivity : FlutterActivity() {
                     val file = File(filePath)
                     val fileUri: Uri = FileProvider.getUriForFile(
                         this,
-                        "com.example.gold_system.fileprovider",
+                        "com.goftech.assanjewell.fileprovider",
                         file
                     )
 
