@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_routes.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/plan_model.dart';
 import '../../providers/subscription_provider.dart';
+import '../../providers/user_provider.dart';
 import '../auth_screens/login_screen.dart';
 
 /// Modern Atelier pricing screen — one card per plan, gold accent on the
@@ -28,6 +30,31 @@ class _PricingPlansScreenState extends State<PricingPlansScreen> {
       if (!mounted) return;
       context.read<SubscriptionProvider>().fetchPlans();
     });
+  }
+
+  /// Back/exit handler. If we arrived here from inside the app there's a route
+  /// to pop. But when the app *forces* this screen (trial over / no active
+  /// plan) it uses pushReplacement, leaving an empty back stack — so a plain
+  /// pop does nothing and the user feels trapped. In that case the only safe
+  /// exit is to sign out back to the login screen.
+  Future<void> _handleBack() async {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    await context.read<UserProvider>().logout();
+    if (!mounted) return;
+    navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+  }
+
+  /// Always sign out to the login screen — the guaranteed escape hatch from a
+  /// forced pricing screen.
+  Future<void> _handleLogout() async {
+    final navigator = Navigator.of(context);
+    await context.read<UserProvider>().logout();
+    if (!mounted) return;
+    navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   void _openUpgrade(PlanModel plan) {
@@ -60,7 +87,10 @@ class _PricingPlansScreenState extends State<PricingPlansScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _PricingHeader(onBack: () => Navigator.of(context).maybePop()),
+            _PricingHeader(
+              onBack: () => _handleBack(),
+              onLogout: () => _handleLogout(),
+            ),
             Expanded(
               child: Consumer<SubscriptionProvider>(
                 builder: (context, sub, _) {
@@ -131,8 +161,9 @@ class _PricingPlansScreenState extends State<PricingPlansScreen> {
 }
 
 class _PricingHeader extends StatelessWidget {
-  const _PricingHeader({required this.onBack});
+  const _PricingHeader({required this.onBack, required this.onLogout});
   final VoidCallback onBack;
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +217,19 @@ class _PricingHeader extends StatelessWidget {
             'SUBSCRIPTION',
             style: DsType.label(color: Colors.white).copyWith(
               letterSpacing: 2,
+            ),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: onLogout,
+            icon: const Icon(
+              Icons.logout_rounded,
+              color: Colors.white,
+              size: 16,
+            ),
+            label: Text(
+              'Sign out',
+              style: DsType.small(color: Colors.white),
             ),
           ),
         ],

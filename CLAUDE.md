@@ -8,8 +8,9 @@ This is a two-project monorepo for a **jewellery shop POS / management SaaS** (p
 
 - **`gold_system/`** — Flutter client. Dart package name is **`assan_jewel`** (so imports are `package:assan_jewel/...`, not `gold_system`). Targets desktop (Windows/Linux/macOS), mobile (Android/iOS), and web from one codebase.
 - **`gold_backend/`** — Node.js (Express 5) + MySQL REST API. The SaaS backend, plus a server-rendered marketing site (landing page, blog, legal pages) in `public/`.
+- **`store_assets/`** — app-store listing collateral (Play Store / App Store screenshots, feature graphics, icons) generated from the app's real screens via `node generate.js`; HTML sources in `html/`, copy in `STORE_LISTING.md`.
 
-There is no top-level git repo or build tooling; each project is built independently.
+The git repo is rooted at the monorepo top level, but there is no top-level build tooling — each project is built independently.
 
 ## The core architectural concept: dual-mode Flutter client
 
@@ -95,9 +96,10 @@ flutter build windows|apk|ipa|web     # release builds
 flutter pub run flutter_launcher_icons   # regenerate app icons (config in pubspec.yaml)
 flutter test                          # runs gold_system/test/ (sync engine, migrations, hardening)
 flutter test test/sync_engine_test.dart   # a single test file
+flutter test integration_test/<x>.dart -d <device>   # integration tests that drive the real app
 ```
 
-- **Tests** live in `gold_system/test/` and cover the rebuilt sync engine (`sync_engine_test.dart`, `sync_logic_test.dart`, `sync_repository_test.dart`, `sync_live_e2e_test.dart`), DB migrations (`db_migration_test.dart`), and hardening (`hardening_test.dart`). The legacy per-domain providers and the live sync network round-trip are not covered.
+- **Tests** live in `gold_system/test/` and cover the rebuilt sync engine (`sync_engine_test.dart`, `sync_logic_test.dart`, `sync_repository_test.dart`, `sync_live_e2e_test.dart`), DB migrations (`db_migration_test.dart`), and hardening (`hardening_test.dart`). The legacy per-domain providers and the live sync network round-trip are not covered. Separately, `gold_system/integration_test/` holds `integration_test`-package tests (`app_login_test.dart`, `mobile_gate_test.dart`) that boot the **real** app on a device/desktop and assert the platform-dependent auth/gate routing — they require a running backend (`http://localhost:3000`) and must be run with `-d <device>`, not plain `flutter test`.
 - **Pointing the app at a backend:** the API base URL is hardcoded in `lib/core/api_constants.dart` (`https://jewellery.goftechsolutions.com/api/v1`). Edit `baseUrl` / `baseImageUrl` there to target a local backend.
 - **Desktop auto-update:** the app compares `AppConstants.appVersion` (`lib/core/app_constants.dart`) against `/api/v1/releases/latest`. Bump `appVersion` on every desktop release.
 

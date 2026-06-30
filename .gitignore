@@ -1,0 +1,4 @@
+# Local release/distribution bundle — large build artifacts (75MB AAB, EXE),
+# not source. The installer is tracked under gold_system/installer/ and the
+# server-served copy under gold_backend/uploads/releases/.
+/release_v1.1.0/

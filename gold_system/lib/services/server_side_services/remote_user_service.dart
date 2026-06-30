@@ -54,6 +54,8 @@ class RemoteUserService {
           'token': body['token'],
           'user': body['user'],
           'message': body['message'],
+          'trialEndsAt': body['trialEndsAt'],
+          'mustPurchase': body['mustPurchase'] == true,
         };
       } else {
         return {
@@ -86,6 +88,8 @@ class RemoteUserService {
           'token': body['token'],
           'user': body['user'],
           'subscription': body['subscription'],
+          'trialEndsAt': body['trialEndsAt'],
+          'mustPurchase': body['mustPurchase'] == true,
         };
       } else {
         return {

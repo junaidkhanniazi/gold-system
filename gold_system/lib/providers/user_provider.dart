@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 import '../services/local_user_service.dart';
+import '../services/trial_service.dart';
 
 class UserProvider extends ChangeNotifier {
   late final SubscriptionProvider subscriptionProvider;
@@ -32,6 +33,22 @@ class UserProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   User? get currentUser => _currentUser;
   List<User> get users => _users;
+
+  /// Set from the last login/register response. The auth screen reads
+  /// [mustPurchase] to decide whether to land on the dashboard or route the
+  /// user straight to the pricing screen after their trial has lapsed.
+  DateTime? _trialEndsAt;
+  bool _mustPurchase = false;
+  DateTime? get trialEndsAt => _trialEndsAt;
+  bool get mustPurchase => _mustPurchase;
+
+  /// Pull `trialEndsAt` / `mustPurchase` out of an auth response, persist the
+  /// deadline (via the subscription provider) and remember it for routing.
+  Future<void> _applyTrialFromResult(Map<String, dynamic> result) async {
+    _trialEndsAt = TrialService.parse(result['trialEndsAt']);
+    _mustPurchase = result['mustPurchase'] == true;
+    await subscriptionProvider.setTrial(_trialEndsAt);
+  }
 
   /// ================= GET USER ID =================
   Future<int> _getUserId() async {
@@ -273,6 +290,10 @@ class UserProvider extends ChangeNotifier {
         }
 
         _currentUser = user;
+
+        // Start the 3-day free-trial countdown right after signup.
+        await _applyTrialFromResult(result);
+
         _isLoading = false;
         notifyListeners();
         return true;
@@ -386,6 +407,7 @@ class UserProvider extends ChangeNotifier {
       _currentUser = localUser;
       await _prefs!.setInt("user_id", _currentUser!.id!);
 
+      bool serverTrialApplied = false;
       try {
         final result = await _authService.loginFromServer(
           login: email,
@@ -419,6 +441,11 @@ class UserProvider extends ChangeNotifier {
             await _userService.updateOwnerKeyIfMatches(oldKey, newKey);
           }
 
+          // Trial state is server-authoritative; refresh it on every online
+          // login so the countdown / mustPurchase redirect stay accurate.
+          await _applyTrialFromResult(result);
+          serverTrialApplied = true;
+
           try {
             // Rebuilt offline sync engine (orchestrated, idempotent, tombstone +
             // FK-remap aware). `since=null` on an empty DB pulls a full snapshot.
@@ -429,6 +456,16 @@ class UserProvider extends ChangeNotifier {
         }
       } catch (e) {
         debugPrint(" Server login skipped: $e");
+      }
+
+      // Offline desktop login (server unreachable): the server couldn't tell us
+      // the trial state, so derive it from the locally-persisted deadline and
+      // the cached subscription. Trial over + no usable subscription => buy.
+      if (!serverTrialApplied) {
+        _trialEndsAt = await TrialService.load();
+        await subscriptionProvider.setTrial(_trialEndsAt);
+        _mustPurchase = !TrialService.isActive(_trialEndsAt) &&
+            subscriptionProvider.currentSubscription == null;
       }
 
       await loadUserPermissions(_currentUser!.id!);
@@ -539,6 +576,7 @@ class UserProvider extends ChangeNotifier {
     await _prefs!.setInt("user_id", _currentUser!.id!);
     await loadUserPermissions(_currentUser!.id!);
     await context.read<SubscriptionProvider>().checkSubscription();
+    await _applyTrialFromResult(result);
 
     try {
       await SyncService.syncAll();
@@ -623,6 +661,7 @@ class UserProvider extends ChangeNotifier {
       }
 
       await context.read<SubscriptionProvider>().checkSubscription();
+      await _applyTrialFromResult(result);
       await loadSettingsAfterLogin(context);
 
       _isLoading = false;
@@ -659,6 +698,12 @@ class UserProvider extends ChangeNotifier {
     await _prefs!.remove('device_owner_key');
     await _prefs!.remove('last_sync_time');
     await _prefs!.remove('sync_cursor');
+    // A new owner is taking over this device — drop the old trial deadline and
+    // clock guard so neither suppresses/grants a trial for the next account.
+    await TrialService.clear();
+    await TrialService.clearHighWater();
+    _trialEndsAt = null;
+    await subscriptionProvider.setTrial(null);
     await logout();
   }
 

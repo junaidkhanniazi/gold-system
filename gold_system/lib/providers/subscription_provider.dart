@@ -4,6 +4,7 @@ import 'package:assan_jewel/models/plan_model.dart';
 import 'package:assan_jewel/models/subscription_model.dart';
 import 'package:assan_jewel/services/local_subscription_service.dart';
 import 'package:assan_jewel/services/server_side_services/remote_subscription_service.dart';
+import 'package:assan_jewel/services/trial_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum SubscriptionState { active, grace, locked }
@@ -29,6 +30,20 @@ class SubscriptionProvider extends ChangeNotifier {
 
   SubscriptionModel? _currentSubscription;
 
+  /// Owner's 3-day free-trial deadline (server-issued, persisted locally via
+  /// [TrialService]). While the trial is live the app is fully writable even
+  /// though there is no subscription row yet.
+  DateTime? _trialEndsAt;
+
+  /// Anti clock-rollback guard. [_clockHighWater] is the latest device time we
+  /// have ever observed; [_clockTampered] latches true once the clock is found
+  /// running behind it (someone wound the clock back to extend the trial).
+  DateTime? _clockHighWater;
+  bool _clockTampered = false;
+  DateTime? _lastHwPersist;
+
+  bool get isClockTampered => _clockTampered;
+
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   SubscriptionState get state => _state;
@@ -39,12 +54,132 @@ class SubscriptionProvider extends ChangeNotifier {
   bool get isGrace => _state == SubscriptionState.grace;
   bool get isLocked => _state == SubscriptionState.locked;
 
+  // ================= TRIAL =================
+
+  DateTime? get trialEndsAt => _trialEndsAt;
+
+  /// `true` while the free trial window is still open. A detected clock
+  /// rollback immediately ends the trial (no extending it by winding the
+  /// clock back).
+  bool get isTrialActive =>
+      !_clockTampered && TrialService.isActive(_trialEndsAt);
+
+  /// Remaining trial time (never negative). [Duration.zero] when expired/unset.
+  Duration get trialRemaining =>
+      _clockTampered ? Duration.zero : TrialService.remaining(_trialEndsAt);
+
+  /// `true` when there is a genuinely usable, paid subscription backing access.
+  bool get _hasActivePaid =>
+      _state == SubscriptionState.active && _currentSubscription != null;
+
+  /// `true` when the user must buy a plan before they can use the app: no
+  /// active paid subscription, no live trial, and nothing pending. Drives the
+  /// post-login / splash redirect to the pricing screen and the trial
+  /// auto-logout. Computed locally so it is offline-safe. Note it does NOT
+  /// depend on [_state] being `locked` — that decoupling is what makes the
+  /// auto-logout fire reliably the instant the trial lapses.
+  bool get mustPurchase =>
+      !_hasActivePaid && !isTrialActive && _currentSubscription == null;
+
+  bool get _isPending => (_serverMessage ?? '').toLowerCase().contains('pending');
+
+  /// Narrow trigger for the trial auto-logout. Fires ONLY for a session whose
+  /// access basis is the free trial (a trial deadline is set and there is no
+  /// subscription record), once that trial has lapsed or the clock was tampered
+  /// with. Deliberately conservative so it never kicks out a paying customer or
+  /// someone whose renewal payment is pending approval.
+  bool get shouldForceLogoutForTrial =>
+      _trialEndsAt != null &&
+      !isTrialActive &&
+      !_hasActivePaid &&
+      _currentSubscription == null &&
+      !_isPending;
+
+  /// Set/refresh the trial deadline (called right after login/register with the
+  /// server-issued value) and persist it for offline restarts. A successful
+  /// server round-trip also re-anchors the clock guard to "now", clearing any
+  /// stale tamper latch (the server is the real authority while online).
+  Future<void> setTrial(DateTime? trialEndsAt, {bool serverVerified = true}) async {
+    _trialEndsAt = trialEndsAt;
+    await TrialService.save(trialEndsAt);
+    if (serverVerified) {
+      _clockTampered = false;
+      _clockHighWater = DateTime.now();
+      _lastHwPersist = _clockHighWater;
+      await TrialService.saveHighWater(_clockHighWater!);
+    }
+    notifyListeners();
+  }
+
+  /// Sync the trial deadline out of a `/status` server response (which now
+  /// carries `trialEndsAt`). Lets a long-open session detect trial expiry from
+  /// the server without forcing a re-login, and re-anchors the clock guard.
+  Future<void> _applyTrialFromStatus(Map<String, dynamic> response) async {
+    if (!response.containsKey('trialEndsAt')) return;
+    _trialEndsAt = TrialService.parse(response['trialEndsAt']);
+    await TrialService.save(_trialEndsAt);
+    _clockTampered = false;
+    _clockHighWater = DateTime.now();
+    _lastHwPersist = _clockHighWater;
+    await TrialService.saveHighWater(_clockHighWater!);
+  }
+
+  /// Lightweight periodic poll used by [TrialGate]: refreshes trial state from
+  /// the server WITHOUT toggling the global loading flag (so the subscription
+  /// guard doesn't flash its full-screen spinner). Best-effort — offline errors
+  /// are swallowed and the local deadline + clock guard take over.
+  Future<void> refreshTrialSilently() async {
+    final token = await getToken();
+    if (token == null) return;
+    try {
+      final response =
+          await RemoteSubscriptionService.checkSubscriptionStatus(token);
+      await _applyTrialFromStatus(response);
+      if (response['state'] == 'Active') {
+        _state = SubscriptionState.active;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Offline — keep using the locally-persisted deadline.
+    }
+  }
+
+  /// Drive the anti clock-rollback guard. Called every tick by [TrialGate].
+  /// Latches [_clockTampered] when the device clock is found running behind the
+  /// highest time we have ever seen (beyond [TrialService.rollbackTolerance]);
+  /// otherwise advances the high-water mark (persisted at most every ~15s).
+  Future<void> guardClock() async {
+    final now = DateTime.now();
+    final hw = _clockHighWater;
+
+    if (hw != null && now.isBefore(hw.subtract(TrialService.rollbackTolerance))) {
+      if (!_clockTampered) {
+        _clockTampered = true;
+        notifyListeners();
+      }
+      return;
+    }
+
+    if (hw == null || now.isAfter(hw)) {
+      _clockHighWater = now;
+      // Throttle prefs writes — persisting every second is wasteful, and a
+      // rollback while the app is closed is still caught within ~15s of truth.
+      if (_lastHwPersist == null ||
+          now.difference(_lastHwPersist!).inSeconds >= 15) {
+        _lastHwPersist = now;
+        await TrialService.saveHighWater(now);
+      }
+    }
+  }
+
   /// `true` when the app should run in **read-only mode**: existing data is
   /// still browsable, but Create/Update/Delete actions are blocked.
   /// Mirrors the locked state but is named to convey UX intent — UI code
   /// should read [isReadOnly] rather than [isLocked] when deciding whether
-  /// to disable write affordances.
-  bool get isReadOnly => _state == SubscriptionState.locked;
+  /// to disable write affordances. An active free trial grants full write
+  /// access even without a subscription.
+  bool get isReadOnly =>
+      _state == SubscriptionState.locked && !isTrialActive;
 
   /// Inverse of [isReadOnly] — write actions are allowed.
   bool get canWrite => !isReadOnly;
@@ -92,6 +227,24 @@ class SubscriptionProvider extends ChangeNotifier {
   Future<void> bootstrap() async {
     _isLoading = true;
     notifyListeners();
+
+    // Restore the trial deadline first so isReadOnly/mustPurchase are correct
+    // even on an offline desktop restart (where login never hits the server).
+    _trialEndsAt = await TrialService.load();
+
+    // Anti clock-rollback: if the device clock now reads earlier than the
+    // highest time we ever recorded, the clock was wound back while the app
+    // was closed — don't trust the local trial deadline.
+    _clockHighWater = await TrialService.loadHighWater();
+    final now = DateTime.now();
+    if (_clockHighWater != null &&
+        now.isBefore(_clockHighWater!.subtract(TrialService.rollbackTolerance))) {
+      _clockTampered = true;
+    } else if (_clockHighWater == null || now.isAfter(_clockHighWater!)) {
+      _clockHighWater = now;
+      _lastHwPersist = now;
+      await TrialService.saveHighWater(now);
+    }
 
     final token = await getToken();
 
@@ -168,6 +321,7 @@ class SubscriptionProvider extends ChangeNotifier {
       );
       _serverMessage = response['message'];
       final serverState = response['state'];
+      await _applyTrialFromStatus(response);
 
       final remoteSub = await RemoteSubscriptionService.getMySubscription(
         token,
@@ -210,6 +364,7 @@ class SubscriptionProvider extends ChangeNotifier {
       );
       _serverMessage = response['message'];
       final serverState = response['state'];
+      await _applyTrialFromStatus(response);
 
       final remoteSub = await RemoteSubscriptionService.getMySubscription(
         token,
@@ -357,6 +512,7 @@ class SubscriptionProvider extends ChangeNotifier {
       );
       final serverState = response['state'];
       _serverMessage = response['message'];
+      await _applyTrialFromStatus(response);
 
       if (serverState == 'Active') {
         _state = SubscriptionState.active;

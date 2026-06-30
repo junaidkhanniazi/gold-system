@@ -8,6 +8,6 @@ class AppConstants {
   /// Semver of the currently-installed desktop build. Bump this with
   /// every release. The auto-update checker compares this against the
   /// `version` field returned by `/api/v1/releases/latest`.
-  static const appVersion = "1.0.0";
+  static const appVersion = "1.1.0";
 
 }

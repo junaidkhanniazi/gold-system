@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_routes.dart';
 import '../../core/nav_targets.dart';
+import 'trial_gate.dart';
 import '../../design_system/components/command_palette.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../providers/user_provider.dart';
@@ -361,7 +362,7 @@ class _MainLayoutState extends State<MainLayout> {
                               DsSpacing.xl,
                             ),
                             color: DsColors.surface1,
-                            child: getScreen(),
+                            child: TrialGate(child: getScreen()),
                           ),
                         ),
                       ],

@@ -46,31 +46,25 @@ exports.register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // New owners get a 3-day (72-hour) free trial that starts the moment
+    // signup completes. No subscription row is created — the trial lives on
+    // users.trialEndsAt. When it lapses the owner must buy a plan (see login
+    // `mustPurchase` and checkSubscriptionAccess).
     const [result] = await pool.query(
       `INSERT INTO users
-      (parentId, name, username, email, password, role, status, createdOn)
-      VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+      (parentId, name, username, email, password, role, status, trialEndsAt, createdOn)
+      VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 72 HOUR), NOW())`,
       [parentId, name, username, email, hashedPassword, role, "active"],
     );
 
     const userId = result.insertId;
 
-    // Assign the default starter subscription to the new owner.
-    const [planRows] = await pool.query(
-      "SELECT id, durationDays FROM plans WHERE status = 1 ORDER BY id ASC LIMIT 1",
+    // Read back the exact trial deadline so the client can start its countdown.
+    const [trialRows] = await pool.query(
+      "SELECT trialEndsAt FROM users WHERE id = ? LIMIT 1",
+      [userId],
     );
-
-    if (planRows.length > 0) {
-      const planId = planRows[0].id;
-      const duration = planRows[0].durationDays;
-
-      await pool.query(
-        `INSERT INTO subscriptions
-      (userId, planId, status, startDate, endDate, createdAt, paymentProof)
-      VALUES (?, ?, 'Active', CURDATE(), DATE_ADD(CURDATE(), INTERVAL ? DAY), NOW(), NULL)`,
-        [userId, planId, duration],
-      );
-    }
+    const trialEndsAt = trialRows.length ? trialRows[0].trialEndsAt : null;
 
     const token = jwt.sign(
       {
@@ -95,7 +89,10 @@ exports.register = async (req, res) => {
         username,
         email,
         role,
+        trialEndsAt,
       },
+      trialEndsAt,
+      mustPurchase: false, // fresh trial is always active right after signup
     });
   } catch (err) {
     console.error("Register error:", err);
@@ -162,6 +159,39 @@ exports.login = async (req, res) => {
 
     const subscription = subRows.length > 0 ? subRows[0] : null;
 
+    // ==========================================
+    // TRIAL LOGIC
+    // The 3-day trial lives on the OWNER's trialEndsAt. Sub-users inherit it.
+    // - Active paid subscription   -> full access (trial irrelevant).
+    // - No subscription, trial live -> full access, client shows countdown.
+    // - No subscription, trial over -> mustPurchase: client routes straight to
+    //   the buy-plans screen. super-admin is never gated.
+    // ==========================================
+    let trialEndsAt = user.trialEndsAt;
+    if (user.parentId) {
+      const [ownerRows] = await pool.query(
+        "SELECT trialEndsAt FROM users WHERE id = ? LIMIT 1",
+        [subscriptionUserId],
+      );
+      trialEndsAt = ownerRows.length ? ownerRows[0].trialEndsAt : null;
+    }
+
+    const trialActive = !!trialEndsAt && new Date(trialEndsAt) > new Date();
+    const isSuperAdmin = user.role === "super-admin";
+
+    // Don't force the buy-screen on owners who already have a subscription in
+    // flight (Pending payment approval / Grace) — only when there is nothing
+    // usable or pending AND the trial has lapsed.
+    const [pendingRows] = await pool.query(
+      `SELECT 1 FROM subscriptions
+        WHERE userId = ? AND status IN ('Active','Pending','Grace')
+        LIMIT 1`,
+      [subscriptionUserId],
+    );
+    const hasUsableOrPending = pendingRows.length > 0;
+    const mustPurchase =
+      !isSuperAdmin && !subscription && !hasUsableOrPending && !trialActive;
+
     // Create JWT
     const token = jwt.sign(
       {
@@ -186,8 +216,12 @@ exports.login = async (req, res) => {
         username: user.username,
         email: user.email,
         role: user.role,
+        trialEndsAt,
       },
       subscription,
+      trialEndsAt,
+      trialActive,
+      mustPurchase,
     });
   } catch (err) {
     console.error("Login error:", err);

@@ -174,6 +174,15 @@ exports.checkSubscriptionStatus = async (req, res) => {
   try {
     const ownerId = getOwnerId(req.user);
 
+    // Owner's free-trial deadline — drives the "Trial" state and the
+    // mustPurchase redirect when there is no usable subscription.
+    const [ownerRows] = await pool.query(
+      "SELECT trialEndsAt FROM users WHERE id = ? LIMIT 1",
+      [ownerId],
+    );
+    const trialEndsAt = ownerRows.length ? ownerRows[0].trialEndsAt : null;
+    const trialActive = !!trialEndsAt && new Date(trialEndsAt) > new Date();
+
     const [rows] = await pool.query(
       `SELECT 
           s.*,
@@ -199,9 +208,23 @@ exports.checkSubscriptionStatus = async (req, res) => {
     );
 
     if (rows.length === 0) {
+      // No subscription at all. If the free trial is still live, the app is
+      // fully usable; otherwise the owner must buy a plan.
+      if (trialActive) {
+        return res.json({
+          state: "Trial",
+          message: "Free trial active",
+          trialEndsAt,
+          trialActive: true,
+          mustPurchase: false,
+        });
+      }
       return res.json({
         state: "Locked",
         message: "No subscription found",
+        trialEndsAt,
+        trialActive: false,
+        mustPurchase: true,
       });
     }
 

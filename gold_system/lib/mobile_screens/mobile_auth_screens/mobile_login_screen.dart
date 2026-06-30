@@ -85,7 +85,13 @@ class _MobileLoginScreenState extends State<MobileLoginScreen> {
         await prefs.remove('saved_password');
       }
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, AppRoutes.dashboardScreen);
+      // Trial lapsed with no plan -> straight to the buy-plans screen.
+      Navigator.pushReplacementNamed(
+        context,
+        userProvider.mustPurchase
+            ? AppRoutes.pricingPlansScreen
+            : AppRoutes.dashboardScreen,
+      );
     } else {
       _showError(
         userProvider.errorMessage ??

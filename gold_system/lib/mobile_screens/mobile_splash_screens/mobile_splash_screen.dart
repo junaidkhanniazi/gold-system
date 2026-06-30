@@ -48,12 +48,17 @@ class _MobileSplashScreenState extends State<MobileSplashScreen>
       }
       if (!mounted) return;
       final subProvider = context.read<SubscriptionProvider>();
-      if (subProvider.isLocked) {
+      if (subProvider.mustPurchase) {
+        // Trial lapsed with no plan -> buy-plans screen.
+        Navigator.pushReplacementNamed(context, AppRoutes.pricingPlansScreen);
+      } else if (subProvider.isReadOnly) {
+        // Expired / pending subscription (but NOT an active trial).
         _setStatus('Access restricted…');
         await Future.delayed(const Duration(milliseconds: 500));
         if (!mounted) return;
         Navigator.pushReplacementNamed(context, AppRoutes.login);
       } else {
+        // Active subscription OR live free trial.
         Navigator.pushReplacementNamed(context, AppRoutes.dashboardScreen);
       }
     } else {

@@ -6,6 +6,7 @@ import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../../providers/subscription_provider.dart';
 import '../../../providers/user_provider.dart';
+import '../../screens/widgets/trial_gate.dart';
 
 /// Mobile equivalent of `SubscriptionGuard`. Wraps every authenticated
 /// route. While the subscription provider is bootstrapping it shows a
@@ -24,31 +25,36 @@ class MobileSubscriptionGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<SubscriptionProvider>(
-      builder: (context, sub, _) {
-        if (sub.isLoading && sub.currentSubscription == null) {
-          return const Scaffold(
-            backgroundColor: DsColors.surface1,
-            body: Center(
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: DsColors.gold500,
+    // TrialGate wraps EVERY branch (kept mounted across the read-only swap) so
+    // its countdown + auto-logout watcher keeps running the instant the trial
+    // lapses. It's a no-op (renders child as-is) when there's no active trial.
+    return TrialGate(
+      child: Consumer<SubscriptionProvider>(
+        builder: (context, sub, _) {
+          if (sub.isLoading && sub.currentSubscription == null) {
+            return const Scaffold(
+              backgroundColor: DsColors.surface1,
+              body: Center(
+                child: SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: DsColors.gold500,
+                  ),
                 ),
               ),
-            ),
-          );
-        }
+            );
+          }
 
-        // Plan does not include the mobile app → block the whole app (BUG-05).
-        if (sub.isMobileAppBlocked) return const _MobileAppBlockedScreen();
+          // Plan does not include the mobile app → block the app (BUG-05).
+          if (sub.isMobileAppBlocked) return const _MobileAppBlockedScreen();
 
-        if (!sub.isReadOnly) return child;
+          if (!sub.isReadOnly) return child;
 
-        return _ReadOnlyShell(child: child);
-      },
+          return _ReadOnlyShell(child: child);
+        },
+      ),
     );
   }
 }

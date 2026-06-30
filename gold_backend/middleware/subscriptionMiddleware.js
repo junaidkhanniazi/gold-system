@@ -33,6 +33,22 @@ exports.checkSubscriptionAccess = async (req, res, next) => {
     }
     const ownerId = req.ownerId || req.user.parentId || req.user.userId;
     const sub = await loadActiveSubscription(ownerId);
+
+    // During the owner's 3-day free trial, writes are allowed even without a
+    // subscription. The trial deadline is server-authoritative.
+    if (!sub || sub.expired) {
+      const [trialRows] = await pool.query(
+        "SELECT trialEndsAt FROM users WHERE id = ? LIMIT 1",
+        [ownerId]
+      );
+      const trialEndsAt = trialRows.length ? trialRows[0].trialEndsAt : null;
+      if (trialEndsAt && new Date(trialEndsAt) > new Date()) {
+        req.ownerId = ownerId;
+        req.trialActive = true;
+        return next();
+      }
+    }
+
     if (!sub) {
       return res
         .status(402)

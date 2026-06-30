@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_routes.dart';
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../../models/plan_model.dart';
 import '../../../providers/subscription_provider.dart';
+import '../../../providers/user_provider.dart';
 import '../mobile_auth_screens/mobile_login_screen.dart';
 import '../widgets/mobile_kit.dart';
 
@@ -31,11 +33,32 @@ class _MobilePricingPlansScreenState extends State<MobilePricingPlansScreen> {
     });
   }
 
+  /// Escape hatch from a forced pricing screen: pop if possible, otherwise
+  /// sign out to login (empty back stack means we were force-redirected here).
+  Future<void> _handleExit() async {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    await context.read<UserProvider>().logout();
+    if (!mounted) return;
+    navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return MobileScaffold(
       title: 'Pricing plans',
       subtitle: 'Pick the plan that fits your business.',
+      onBack: () => _handleExit(),
+      actions: [
+        IconButton(
+          tooltip: 'Sign out',
+          onPressed: () => _handleExit(),
+          icon: const Icon(Icons.logout_rounded),
+        ),
+      ],
       body: Consumer<SubscriptionProvider>(
         builder: (context, sub, _) {
           if (sub.isLoading && sub.plans.isEmpty) {

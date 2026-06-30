@@ -1480,7 +1480,11 @@ class _ProductPanel extends StatelessWidget {
                     crossAxisCount: 4,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
-                    childAspectRatio: 0.98,
+                    // Card content is fixed-height (image 120 + info ~94), so
+                    // pin the cell height instead of deriving it from width —
+                    // a width-derived aspect ratio left it ~27px short and
+                    // overflowed at narrower windows.
+                    mainAxisExtent: 226,
                   ),
                   itemCount: inventoryProvider.filteredItems.length,
                   itemBuilder: (context, index) {

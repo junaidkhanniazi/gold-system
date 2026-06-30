@@ -96,7 +96,13 @@ class _LoginScreenState extends State<LoginScreen> {
         await prefs.remove('saved_password');
       }
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, AppRoutes.dashboardScreen);
+      // Trial lapsed with no plan -> straight to the buy-plans screen.
+      Navigator.pushReplacementNamed(
+        context,
+        provider.mustPurchase
+            ? AppRoutes.pricingPlansScreen
+            : AppRoutes.dashboardScreen,
+      );
     } else {
       _showError(provider.errorMessage ?? 'Sign-in failed.');
     }

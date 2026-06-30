@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
   status       ENUM('active','suspended','inactive') NOT NULL DEFAULT 'active',
   tokenVersion INT NOT NULL DEFAULT 0,           -- bump to revoke all live tokens (AUTH-03)
   mustResetPassword TINYINT(1) NOT NULL DEFAULT 0,
+  trialEndsAt  DATETIME NULL,                     -- owner's 3-day free-trial deadline (NULL = no trial)
   createdOn    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
