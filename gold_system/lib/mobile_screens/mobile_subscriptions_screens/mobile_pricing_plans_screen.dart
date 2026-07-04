@@ -354,11 +354,12 @@ class _MobileUpgradePlanDialogState extends State<MobileUpgradePlanDialog> {
     if (_selectedFile == null) return;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final subProvider = context.read<SubscriptionProvider>();
     setState(() => _submitting = true);
-    final success = await context.read<SubscriptionProvider>().requestUpgrade(
-          planId: widget.plan.id.toString(),
-          filePath: _selectedFile!.path,
-        );
+    final success = await subProvider.requestUpgrade(
+      planId: widget.plan.id.toString(),
+      filePath: _selectedFile!.path,
+    );
     if (!mounted) return;
     setState(() => _submitting = false);
     if (success) {
@@ -371,6 +372,18 @@ class _MobileUpgradePlanDialogState extends State<MobileUpgradePlanDialog> {
       );
       navigator.pushReplacement(
         MaterialPageRoute(builder: (_) => const MobileLoginScreen()),
+      );
+    } else {
+      // Surface WHY it failed instead of silently doing nothing — this is what
+      // made "Submit request" look like a no-op when the call errored.
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            subProvider.errorMessage ??
+                'Could not submit your request. Check your connection and try again.',
+          ),
+          backgroundColor: DsColors.danger,
+        ),
       );
     }
   }

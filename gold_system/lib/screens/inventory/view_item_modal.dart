@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +6,7 @@ import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/jewellery_item_model.dart';
 import '../../providers/inventory_provider.dart';
+import '../widgets/item_image_view.dart';
 import '../widgets/modal_helpers.dart';
 
 /// Modern Atelier read-only "Item details" dialog.
@@ -44,21 +43,10 @@ class ViewItemModal extends StatelessWidget {
                     for (final img in images)
                       ClipRRect(
                         borderRadius: DsRadius.mdR,
-                        child: Image.file(
-                          File(img.imagePath ?? ''),
+                        child: ItemImageView(
+                          imagePath: img.imagePath,
                           width: 110,
                           height: 110,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            width: 110,
-                            height: 110,
-                            color: DsColors.surface2,
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.broken_image_outlined,
-                              color: DsColors.ink400,
-                            ),
-                          ),
                         ),
                       ),
                   ],

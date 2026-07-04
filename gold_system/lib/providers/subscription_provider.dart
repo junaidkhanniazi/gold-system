@@ -44,6 +44,16 @@ class SubscriptionProvider extends ChangeNotifier {
 
   bool get isClockTampered => _clockTampered;
 
+  /// `true` once a [bootstrap] actually reached the subscription server and got
+  /// an authoritative answer. The splash uses this to avoid the
+  /// "valid paid session → wrongly forced to pricing" trap when the very first
+  /// status call after relaunch fails (offline/transient): if the server was
+  /// never reached we keep the user in the app instead of redirecting on a
+  /// possibly-stale `mustPurchase`. Always `true` on desktop (it has a trusted
+  /// local subscription cache to fall back on).
+  bool _bootstrapReachedServer = false;
+  bool get bootstrapReachedServer => _bootstrapReachedServer;
+
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   SubscriptionState get state => _state;
@@ -226,6 +236,10 @@ class SubscriptionProvider extends ChangeNotifier {
 
   Future<void> bootstrap() async {
     _isLoading = true;
+    // Desktop has a trusted local cache, so its post-bootstrap state is always
+    // authoritative. Mobile must actually reach the server (set below) before
+    // we trust a `mustPurchase` redirect.
+    _bootstrapReachedServer = PlatformHelper.isDesktop;
     notifyListeners();
 
     // Restore the trial deadline first so isReadOnly/mustPurchase are correct
@@ -362,6 +376,9 @@ class SubscriptionProvider extends ChangeNotifier {
       final response = await RemoteSubscriptionService.checkSubscriptionStatus(
         token,
       );
+      // We got an authoritative answer from the server — safe for the splash
+      // to trust mustPurchase now.
+      _bootstrapReachedServer = true;
       _serverMessage = response['message'];
       final serverState = response['state'];
       await _applyTrialFromStatus(response);

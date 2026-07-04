@@ -12,6 +12,7 @@ import '../../models/jewellery_item_model.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../screens/widgets/item_image_view.dart';
 import '../widgets/mobile_kit.dart';
 
 /// Modern Atelier mobile "Edit jewellery item" bottom sheet.
@@ -66,6 +67,23 @@ class _MobileEditItemModalState extends State<MobileEditItemModal> {
     _purity = item.purity ?? '22k';
     _makingChargeType = item.makingChargeType ?? 'perGram';
     _categoryId = item.categoryId;
+
+    // Pull the item's existing photos so they show up on the edit screen
+    // (previously the modal only ever showed freshly-picked images).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<InventoryProvider>().loadItemImages(widget.item.id!);
+      }
+    });
+  }
+
+  Future<void> _deleteExisting(int imageId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await context.read<InventoryProvider>().deleteImage(imageId);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Photo removed.')),
+    );
   }
 
   @override
@@ -333,7 +351,71 @@ class _MobileEditItemModalState extends State<MobileEditItemModal> {
               enabled: false,
             ),
             const SizedBox(height: DsSpacing.lg),
-            _Section('Add photos'),
+            _Section('Photos'),
+            Builder(
+              builder: (context) {
+                final existing =
+                    context.watch<InventoryProvider>().itemImages[
+                            widget.item.id] ??
+                        const [];
+                if (existing.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                    child: Text(
+                      'No photos yet for this item.',
+                      style: DsType.small(color: DsColors.textSecondary),
+                    ),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                  child: Wrap(
+                    spacing: DsSpacing.sm,
+                    runSpacing: DsSpacing.sm,
+                    children: [
+                      for (final img in existing)
+                        SizedBox(
+                          width: 88,
+                          height: 88,
+                          child: Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: DsRadius.mdR,
+                                child: ItemImageView(
+                                  imagePath: img.imagePath,
+                                  width: 88,
+                                  height: 88,
+                                ),
+                              ),
+                              if (img.id != null)
+                                Positioned(
+                                  top: 2,
+                                  right: 2,
+                                  child: GestureDetector(
+                                    onTap: () => _deleteExisting(img.id!),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        color: DsColors.ink900
+                                            .withValues(alpha: .75),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(
+                                        Icons.close_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
             AppButton.secondary(
               label: _newImages.isEmpty ? 'Add images' : 'Add more',
               icon: Icons.image_outlined,

@@ -95,8 +95,12 @@ class _MobileAppBlockedScreen extends StatelessWidget {
                 if (isOwner)
                   AppButton.primary(
                     label: 'View plans',
+                    // Go to the PRICING screen, which is the only billing route
+                    // NOT wrapped by this guard. Routing to the management
+                    // screen would be re-intercepted here and just re-show this
+                    // same blocked screen (a dead end).
                     onPressed: () => Navigator.of(context)
-                        .pushNamed(AppRoutes.subscriptionManagementScreen),
+                        .pushNamed(AppRoutes.pricingPlansScreen),
                   ),
                 const SizedBox(height: DsSpacing.sm),
                 AppButton.ghost(

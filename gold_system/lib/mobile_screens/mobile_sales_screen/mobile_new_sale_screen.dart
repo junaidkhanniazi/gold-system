@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -18,6 +16,7 @@ import '../../providers/gold_rate_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/sale_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../screens/widgets/item_image_view.dart';
 import '../widgets/mobile_drawer.dart';
 import '../widgets/mobile_kit.dart';
 import '../widgets/mobile_screen_guide.dart';
@@ -906,11 +905,10 @@ class _ProductCard extends StatelessWidget {
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(12)),
                 child: imagePath != null
-                    ? Image.file(
-                        File(imagePath!),
+                    ? ItemImageView(
+                        imagePath: imagePath,
                         width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _placeholder(),
+                        placeholder: _placeholder(),
                       )
                     : _placeholder(),
               ),

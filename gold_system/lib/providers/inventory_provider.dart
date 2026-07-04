@@ -210,13 +210,38 @@ class InventoryProvider extends ChangeNotifier {
   /// DELETE IMAGE
   Future<void> deleteImage(int imageId) async {
     try {
+      // Locate the cached image so we know (a) which item to refresh in the UI
+      // and (b) its SERVER id — desktop rows are keyed by a local id, but the
+      // remote endpoint deletes by the server's image id. Sending the local id
+      // there could 404 or, worse, delete a different tenant row.
+      int? ownerItemId;
+      JewelleryImageModel? target;
+      _itemImages.forEach((itemId, list) {
+        for (final img in list) {
+          if (img.id == imageId) {
+            ownerItemId = itemId;
+            target = img;
+          }
+        }
+      });
+
       if (PlatformHelper.isDesktop) {
-        if (await _canSync()) {
-          await _remoteService.deleteItemImage(imageId);
+        final serverId = target?.serverId;
+        if (serverId != null && await _canSync()) {
+          await _remoteService.deleteItemImage(serverId);
         }
         await _localService.deleteImage(imageId);
       } else {
+        // Mobile: the cached id IS the server id.
         await _remoteService.deleteItemImage(imageId);
+      }
+
+      // Drop it from the in-memory cache so the photo disappears immediately
+      // without waiting for a reload.
+      if (ownerItemId != null) {
+        _itemImages[ownerItemId!] = (_itemImages[ownerItemId!] ?? [])
+            .where((e) => e.id != imageId)
+            .toList();
       }
 
       notifyListeners();

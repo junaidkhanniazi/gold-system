@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:assan_jewel/core/json_parsers.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:assan_jewel/core/api_constants.dart';
 
@@ -11,6 +12,23 @@ class RemoteInventoryService {
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString("auth_token");
+  }
+
+  // `MultipartFile.fromPath` defaults the content type to
+  // `application/octet-stream`, which the backend's image filter rejects with a
+  // 400. Set the real image MIME from the file extension so uploads succeed.
+  static MediaType _imageMediaType(String path) {
+    final ext = path.toLowerCase().split('.').last;
+    switch (ext) {
+      case 'png':
+        return MediaType('image', 'png');
+      case 'webp':
+        return MediaType('image', 'webp');
+      case 'jpg':
+      case 'jpeg':
+      default:
+        return MediaType('image', 'jpeg');
+    }
   }
 
   /// ================= HEADERS =================
@@ -164,7 +182,11 @@ class RemoteInventoryService {
       request.headers["Authorization"] = "Bearer $token";
 
       request.files.add(
-        await http.MultipartFile.fromPath("image", imageFile.path),
+        await http.MultipartFile.fromPath(
+          "image",
+          imageFile.path,
+          contentType: _imageMediaType(imageFile.path),
+        ),
       );
 
       final response = await request.send();

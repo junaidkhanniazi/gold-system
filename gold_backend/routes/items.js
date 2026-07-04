@@ -14,7 +14,8 @@ const {
 
 const {
   uploadImage,
-  getItemImages
+  getItemImages,
+  deleteImage
 } = require("../controllers/itemImageController");
 
 const {
@@ -36,6 +37,7 @@ router.delete("/:id", verifyToken, deleteItem);
 // ================= IMAGES =================
 router.post("/:itemId/images", verifyToken, upload.single("image"), verifyImageMagicBytes, uploadImage);
 router.get("/:itemId/images", verifyToken, getItemImages);
+router.delete("/images/:imageId", verifyToken, deleteImage);
 
 
 // ================= INVENTORY LOGS =================

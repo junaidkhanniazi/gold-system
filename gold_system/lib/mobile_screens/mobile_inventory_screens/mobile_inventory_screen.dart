@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +7,7 @@ import '../../models/jewellery_item_model.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../screens/widgets/item_image_view.dart';
 import '../../screens/widgets/permission_guard.dart';
 import '../../services/barcode_pdf_service.dart';
 import '../widgets/mobile_drawer.dart';
@@ -487,12 +486,11 @@ class _Thumb extends StatelessWidget {
     if (imagePath != null) {
       return ClipRRect(
         borderRadius: DsRadius.smR,
-        child: Image.file(
-          File(imagePath!),
+        child: ItemImageView(
+          imagePath: imagePath,
           width: 64,
           height: 64,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _placeholder(),
+          placeholder: _placeholder(),
         ),
       );
     }

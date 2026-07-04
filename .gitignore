@@ -2,3 +2,6 @@
 # not source. The installer is tracked under gold_system/installer/ and the
 # server-served copy under gold_backend/uploads/releases/.
 /release_v1.1.0/
+
+# Backend deploy zip — large build artifact, regenerated on demand, not source.
+gold_backend.zip

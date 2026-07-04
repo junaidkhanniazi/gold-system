@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:assan_jewel/core/app_colors.dart';
 import 'package:assan_jewel/core/receipt_builder.dart';
 import 'package:assan_jewel/design_system/tokens/tokens.dart';
+import 'package:assan_jewel/screens/widgets/item_image_view.dart';
 import 'package:assan_jewel/providers/settings_provider.dart';
 import 'package:assan_jewel/screens/sales/post_sale_receipt_dialog.dart';
 import 'package:flutter/material.dart';
@@ -1589,10 +1589,19 @@ class _ItemCardState extends State<_ItemCard> {
                   top: Radius.circular(13),
                 ),
                 child: widget.imagePath != null
-                    ? Image.file(
-                        File(widget.imagePath!),
+                    ? ItemImageView(
+                        imagePath: widget.imagePath,
                         width: double.infinity,
-                        fit: BoxFit.cover,
+                        placeholder: Container(
+                          color: DsColors.surface1,
+                          child: Center(
+                            child: Icon(
+                              Icons.diamond_outlined,
+                              size: 36,
+                              color: DsColors.gold500.withValues(alpha: .55),
+                            ),
+                          ),
+                        ),
                       )
                     : Container(
                         color: DsColors.surface1,

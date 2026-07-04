@@ -136,12 +136,12 @@ import 'package:assan_jewel/core/json_parsers.dart';
 //   }
 // }
 
-import 'dart:convert';
 import 'package:assan_jewel/core/api_constants.dart';
 import 'package:assan_jewel/models/plan_model.dart';
 import 'package:assan_jewel/models/subscription_model.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 class RemoteSubscriptionService {
   // ─────────────────────────────────────────────────────
@@ -150,6 +150,25 @@ class RemoteSubscriptionService {
   static void _log(String tag, String message) {
     final time = DateTime.now().toString().split('.')[0];
     debugPrint('[$time] 📡 $tag: $message');
+  }
+
+  // Map a file extension to its image MIME type. `http.MultipartFile.fromPath`
+  // does NOT auto-detect the content type — it defaults to
+  // `application/octet-stream`, which the backend's image filter rejects with a
+  // 400 ("Only PNG, JPG, or WEBP images are allowed"). We must set it ourselves
+  // so payment-proof uploads (upgrade / renew) are accepted.
+  static MediaType _imageMediaType(String path) {
+    final ext = path.toLowerCase().split('.').last;
+    switch (ext) {
+      case 'png':
+        return MediaType('image', 'png');
+      case 'webp':
+        return MediaType('image', 'webp');
+      case 'jpg':
+      case 'jpeg':
+      default:
+        return MediaType('image', 'jpeg');
+    }
   }
 
   // ================= GET ALL PLANS =================
@@ -269,7 +288,11 @@ class RemoteSubscriptionService {
 
       if (filePath != null) {
         request.files.add(
-          await http.MultipartFile.fromPath('paymentProof', filePath),
+          await http.MultipartFile.fromPath(
+            'paymentProof',
+            filePath,
+            contentType: _imageMediaType(filePath),
+          ),
         );
       }
 
@@ -303,7 +326,11 @@ class RemoteSubscriptionService {
 
       if (filePath != null) {
         request.files.add(
-          await http.MultipartFile.fromPath('paymentProof', filePath),
+          await http.MultipartFile.fromPath(
+            'paymentProof',
+            filePath,
+            contentType: _imageMediaType(filePath),
+          ),
         );
       }
 

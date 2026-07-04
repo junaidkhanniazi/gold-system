@@ -43,3 +43,37 @@ exports.getItemImages = async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to fetch images" });
   }
 };
+
+// Tenant-scoped soft delete (tombstone, consistent with the sync model). The
+// client (mobile + desktop) already calls DELETE /items/images/:imageId — this
+// is the matching handler (it was previously missing, so deletes 404'd).
+exports.deleteImage = async (req, res) => {
+  try {
+    const imageId = Number(req.params.imageId);
+    if (!imageId) {
+      return res.status(400).json({ success: false, message: "Image id required" });
+    }
+    const [rows] = await pool.query(
+      `SELECT id, imagePath FROM jewellery_images WHERE id=? AND ownerId=? AND isDeleted=0`,
+      [imageId, req.ownerId]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ success: false, message: "Image not found" });
+    }
+    await pool.query(
+      `UPDATE jewellery_images
+         SET isDeleted=1, deletedAt=NOW(), updatedAt=NOW()
+       WHERE id=? AND ownerId=?`,
+      [imageId, req.ownerId]
+    );
+    // Best-effort file cleanup — never fail the request over a missing file.
+    try {
+      const fs = require("fs-extra");
+      if (rows[0].imagePath) await fs.remove(rows[0].imagePath).catch(() => {});
+    } catch (_) {}
+    res.json({ success: true, message: "Image deleted" });
+  } catch (error) {
+    console.error("Delete image error:", error);
+    res.status(500).json({ success: false, message: "Failed to delete image" });
+  }
+};

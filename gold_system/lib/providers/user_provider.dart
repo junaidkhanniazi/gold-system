@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:assan_jewel/core/platform_helper.dart';
 import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:assan_jewel/providers/settings_provider.dart';
@@ -660,6 +662,12 @@ class UserProvider extends ChangeNotifier {
             .toList();
       }
 
+      // Persist the session so an app restart can restore currentUser +
+      // permissions WITHOUT a fresh login (mobile is online-only and has no
+      // local user table). Without this the owner bypass / permission gates
+      // break after relaunch and the user appears "logged out".
+      await _cacheMobileSession();
+
       await context.read<SubscriptionProvider>().checkSubscription();
       await _applyTrialFromResult(result);
       await loadSettingsAfterLogin(context);
@@ -676,6 +684,23 @@ class UserProvider extends ChangeNotifier {
   }
 
   /// ==============================
+  /// MOBILE SESSION CACHE
+  /// ==============================
+  /// Snapshot the logged-in user + permissions to prefs so [loadCurrentUser]
+  /// can rehydrate the session after an app restart (mobile only — desktop
+  /// restores from SQLite). Cleared on logout / device reset.
+  Future<void> _cacheMobileSession() async {
+    if (PlatformHelper.isDesktop) return;
+    _prefs ??= await SharedPreferences.getInstance();
+    if (_currentUser == null) return;
+    final blob = {
+      'user': _currentUser!.toMap(),
+      'permissions': _permissions.map((e) => e.toMap()).toList(),
+    };
+    await _prefs!.setString('cached_session', jsonEncode(blob));
+  }
+
+  /// ==============================
   /// LOGOUT
   /// ==============================
   Future<void> logout() async {
@@ -685,6 +710,7 @@ class UserProvider extends ChangeNotifier {
     await _prefs!.remove('saved_password');
     await _prefs!.remove('auth_token');
     await _prefs!.remove('user_id');
+    await _prefs!.remove('cached_session');
     notifyListeners();
   }
 
@@ -965,6 +991,30 @@ class UserProvider extends ChangeNotifier {
     _prefs ??= await SharedPreferences.getInstance();
     final userId = _prefs!.getInt("user_id");
     if (userId == null) return;
+
+    // ── MOBILE: rehydrate from the cached session snapshot ──
+    // Mobile has no local user table, so without this the session (currentUser
+    // + permissions) is lost on every relaunch and the user looks logged out.
+    if (!PlatformHelper.isDesktop) {
+      if (_currentUser != null) return;
+      final raw = _prefs!.getString('cached_session');
+      if (raw == null) return;
+      try {
+        final blob = jsonDecode(raw) as Map<String, dynamic>;
+        _currentUser = User.fromMap(
+          Map<String, dynamic>.from(blob['user'] as Map),
+        );
+        final perms = (blob['permissions'] as List?) ?? const [];
+        _permissions = perms
+            .map((e) => Permission.fromMap(Map<String, dynamic>.from(e as Map)))
+            .toList();
+        debugPrint('🔁 Mobile session restored for ${_currentUser!.email}');
+      } catch (e) {
+        debugPrint('⚠️ Failed to restore cached mobile session: $e');
+      }
+      notifyListeners();
+      return;
+    }
 
     if (PlatformHelper.isDesktop) {
       await _userService.init();

@@ -81,16 +81,15 @@ class _SplashScreenState extends State<SplashScreen>
       // ── STEP 4: Navigate ──
       final subProvider = context.read<SubscriptionProvider>();
 
-      if (subProvider.mustPurchase) {
+      // A valid token means a live session — never bounce back to login (that
+      // read as an "auto logout"). Expired/pending desktops stay in the app in
+      // read-only mode (offline-first), handled by the SubscriptionGuard.
+      if (subProvider.mustPurchase && subProvider.bootstrapReachedServer) {
         // Trial lapsed with no plan -> buy-plans screen.
         Navigator.pushReplacementNamed(context, AppRoutes.pricingPlansScreen);
-      } else if (subProvider.isReadOnly) {
-        // Expired / pending subscription (but NOT an active trial).
-        _setStatus("Access restricted...");
-        await Future.delayed(const Duration(milliseconds: 500));
-        Navigator.pushReplacementNamed(context, AppRoutes.login);
       } else {
-        // Active subscription OR live free trial.
+        // Active subscription, live trial, or read-only (expired/pending):
+        // keep the session; the guard renders the right state.
         Navigator.pushReplacementNamed(context, AppRoutes.dashboardScreen);
       }
     } else {

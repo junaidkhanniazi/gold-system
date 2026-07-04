@@ -40,6 +40,16 @@ class _MobileSplashScreenState extends State<MobileSplashScreen>
     if (!mounted) return;
 
     if (token != null && token.isNotEmpty) {
+      // Rehydrate the session (currentUser + permissions) BEFORE routing so the
+      // owner bypass / permission gates work after a relaunch. Mobile keeps no
+      // local user table, so skipping this is what made users look logged out.
+      _setStatus('Restoring session…');
+      try {
+        await context.read<UserProvider>().loadCurrentUser();
+      } catch (e) {
+        debugPrint('⚠️ Session restore failed: $e');
+      }
+
       _setStatus('Checking subscription…');
       try {
         await context.read<SubscriptionProvider>().bootstrap();
@@ -48,17 +58,15 @@ class _MobileSplashScreenState extends State<MobileSplashScreen>
       }
       if (!mounted) return;
       final subProvider = context.read<SubscriptionProvider>();
-      if (subProvider.mustPurchase) {
-        // Trial lapsed with no plan -> buy-plans screen.
+
+      // A valid token means a live session — NEVER drop the user back on the
+      // login screen (that read as "auto logout"). Only two destinations:
+      //   • pricing  → genuinely no plan + no trial (and the server confirmed it)
+      //   • dashboard → everything else; the in-app guard renders read-only /
+      //     pending / "mobile app not in plan" states without losing the session.
+      if (subProvider.mustPurchase && subProvider.bootstrapReachedServer) {
         Navigator.pushReplacementNamed(context, AppRoutes.pricingPlansScreen);
-      } else if (subProvider.isReadOnly) {
-        // Expired / pending subscription (but NOT an active trial).
-        _setStatus('Access restricted…');
-        await Future.delayed(const Duration(milliseconds: 500));
-        if (!mounted) return;
-        Navigator.pushReplacementNamed(context, AppRoutes.login);
       } else {
-        // Active subscription OR live free trial.
         Navigator.pushReplacementNamed(context, AppRoutes.dashboardScreen);
       }
     } else {

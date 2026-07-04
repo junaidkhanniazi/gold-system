@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../models/jewellery_item_model.dart';
 import '../../providers/inventory_provider.dart';
+import '../../screens/widgets/item_image_view.dart';
 import '../widgets/mobile_kit.dart';
 
 /// Modern Atelier mobile "Item details" bottom sheet.
@@ -40,21 +39,10 @@ class MobileViewItemModal extends StatelessWidget {
                   for (final img in images)
                     ClipRRect(
                       borderRadius: DsRadius.mdR,
-                      child: Image.file(
-                        File(img.imagePath ?? ''),
+                      child: ItemImageView(
+                        imagePath: img.imagePath,
                         width: 96,
                         height: 96,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 96,
-                          height: 96,
-                          color: DsColors.surface2,
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.broken_image_outlined,
-                            color: DsColors.ink400,
-                          ),
-                        ),
                       ),
                     ),
                 ],
