@@ -5,3 +5,10 @@
 
 # Backend deploy zip — large build artifact, regenerated on demand, not source.
 gold_backend.zip
+
+# macOS Finder metadata — churns on every folder view, never source.
+.DS_Store
+
+# Remotion video-studio scratch project (586 MB, node_modules is a symlink
+# into another checkout). Lives here for convenience; not part of the app.
+/assan-jewel-video-studio/
