@@ -6,6 +6,7 @@ import '../services/local_settings_service.dart';
 import '../services/server_side_services/remote_settings_service.dart';
 import '../providers/subscription_provider.dart';
 import '../core/network_helper.dart';
+import '../services/receipt_pdf_service.dart';
 
 class SettingsProvider extends ChangeNotifier {
   late final SubscriptionProvider subscriptionProvider;
@@ -19,6 +20,16 @@ class SettingsProvider extends ChangeNotifier {
   SettingsModel? _settings;
   bool _isInitialized = false;
   bool get isInitialized => _isInitialized;
+
+  /// Receipt paper size: `A4` / `80mm` / `58mm`.
+  ///
+  /// Deliberately device-local (SharedPreferences) rather than part of the
+  /// synced settings row: the paper size belongs to the printer attached to
+  /// *this* machine, so a counter with a thermal roll and a back office with
+  /// an A4 printer can share one tenant without fighting over the value.
+  static const String _receiptFormatKey = 'receipt.format';
+  String _receiptFormat = 'A4';
+  String get receiptFormat => _receiptFormat;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -67,6 +78,29 @@ class SettingsProvider extends ChangeNotifier {
     if (PlatformHelper.isDesktop) {
       await _localService.init();
     }
+    await loadReceiptFormat();
+  }
+
+  /// Reads the stored paper size. Safe to call repeatedly.
+  Future<void> loadReceiptFormat() async {
+    final prefs = await SharedPreferences.getInstance();
+    final stored = ReceiptPdfService.normalizeFormat(
+      prefs.getString(_receiptFormatKey),
+    );
+    if (stored != _receiptFormat) {
+      _receiptFormat = stored;
+      notifyListeners();
+    }
+  }
+
+  /// Persists the paper size every receipt is rendered and printed at.
+  Future<void> setReceiptFormat(String format) async {
+    final normalized = ReceiptPdfService.normalizeFormat(format);
+    if (normalized == _receiptFormat) return;
+    _receiptFormat = normalized;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_receiptFormatKey, normalized);
   }
 
   /// LOAD SETTINGS
@@ -74,6 +108,10 @@ class SettingsProvider extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
+
+    // Pulled in here as well as in [init] so any screen that loads
+    // settings has the right paper size, even if it never called init.
+    await loadReceiptFormat();
 
     try {
       final userId = await _getUserId();
@@ -140,30 +178,32 @@ class SettingsProvider extends ChangeNotifier {
         if (await _canSync()) {
           final localSettings = await _localService.getSettings();
           if (localSettings != null) {
-            final response = await RemoteSettingsService.saveSettings(
-              serverId: localSettings.serverId,
-              shopName: localSettings.shopName!,
-              shopPhone: localSettings.shopPhone!,
-              shopAddress: localSettings.shopAddress!,
-              currency: localSettings.currency!,
-            );
+            final response =
+                await RemoteSettingsService.saveSettings(localSettings);
 
-            if (localSettings.serverId == null && response['id'] != null) {
-              await _localService.updateServerId(localId, response['id']);
+            // The upsert echoes the stored row back under `data`.
+            final saved = response['data'];
+            if (localSettings.serverId == null && saved is Map) {
+              final serverId = saved['id'];
+              if (serverId is int) {
+                await _localService.updateServerId(localId, serverId);
+              }
             }
 
-            await _localService.updateSyncStatus(localId, 1);
+            if (response['success'] == true) {
+              await _localService.updateSyncStatus(localId, 1);
+            }
           }
         }
       } else {
         /// MOBILE — direct to server
-        await RemoteSettingsService.saveSettings(
-          serverId: settings.serverId,
-          shopName: settings.shopName!,
-          shopPhone: settings.shopPhone!,
-          shopAddress: settings.shopAddress!,
-          currency: settings.currency!,
-        );
+        final response = await RemoteSettingsService.saveSettings(settings);
+        if (response['success'] == false) {
+          _errorMessage = response['message']?.toString() ??
+              'Failed to save settings.';
+          notifyListeners();
+          return false;
+        }
       }
 
       await loadSettings();
@@ -185,19 +225,16 @@ class SettingsProvider extends ChangeNotifier {
 
     for (final setting in unsynced) {
       try {
-        final response = await RemoteSettingsService.saveSettings(
-          serverId: setting.serverId,
-          shopName: setting.shopName!,
-          shopPhone: setting.shopPhone!,
-          shopAddress: setting.shopAddress!,
-          currency: setting.currency!,
-        );
+        final response = await RemoteSettingsService.saveSettings(setting);
 
-        if (setting.serverId == null && response['id'] != null) {
-          await _localService.updateServerId(setting.id!, response['id']);
+        final saved = response['data'];
+        if (setting.serverId == null && saved is Map && saved['id'] is int) {
+          await _localService.updateServerId(setting.id!, saved['id'] as int);
         }
 
-        await _localService.updateSyncStatus(setting.id!, 1);
+        if (response['success'] == true) {
+          await _localService.updateSyncStatus(setting.id!, 1);
+        }
       } catch (e) {
         debugPrint("❌ Settings sync failed: $e");
       }

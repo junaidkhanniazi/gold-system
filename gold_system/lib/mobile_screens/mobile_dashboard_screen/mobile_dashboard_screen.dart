@@ -1,5 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/app_routes.dart';
@@ -7,6 +8,8 @@ import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../core/gold_calc.dart';
+import '../../../screens/dashboard/gold_rate_card.dart';
 import '../../../screens/widgets/permission_guard.dart';
 
 import '../mobile_custom_order_screens/mobile_add_custom_order_modal.dart';
@@ -115,6 +118,10 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
                         _SectionTitle("Today's overview"),
                         const SizedBox(height: DsSpacing.md),
                         _todayStats(dashboard),
+                        const SizedBox(height: DsSpacing.xl),
+                        _SectionTitle('Stock by category'),
+                        const SizedBox(height: DsSpacing.md),
+                        _MobileCategoryList(dashboard: dashboard),
                         const SizedBox(height: DsSpacing.xl),
                         _SectionTitle('Inventory & sales'),
                         const SizedBox(height: DsSpacing.md),
@@ -637,12 +644,90 @@ class _ShopSetupAlert extends StatelessWidget {
   }
 }
 
+/// Rate strip. Mirrors the desktop rate desk: today's rates, how they moved
+/// against the last recorded day, and a tap to set today's rate.
 class _GoldRatesBanner extends StatelessWidget {
   const _GoldRatesBanner({required this.dashboard});
   final DashboardProvider dashboard;
 
+  static final _dayFmt = DateFormat('d MMM');
+
+  double? get _change {
+    final prev = dashboard.previousRate?.rate24k ?? 0;
+    if (prev <= 0 || dashboard.goldRate24k <= 0) return null;
+    return dashboard.goldRate24k - prev;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final change = _change;
+    return InkWell(
+      onTap: () => UpdateGoldRateDialog.show(context),
+      borderRadius: DsRadius.lgR,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _banner(context, change),
+          if (!dashboard.hasTodayRate) ...[
+            const SizedBox(height: DsSpacing.sm),
+            Row(
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 14,
+                  color: DsColors.warning,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    dashboard.previousRateDate == null
+                        ? 'No gold rate recorded yet — tap to set one.'
+                        : "Today's rate is not set; still pricing at the "
+                            '${_dayFmt.format(dashboard.previousRateDate!)} '
+                            'rate. Tap to update.',
+                    style: DsType.small(color: DsColors.warning),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (change != null) ...[
+            const SizedBox(height: DsSpacing.sm),
+            Row(
+              children: [
+                Icon(
+                  change.abs() < 0.5
+                      ? Icons.remove_rounded
+                      : change > 0
+                          ? Icons.arrow_upward_rounded
+                          : Icons.arrow_downward_rounded,
+                  size: 14,
+                  color: change.abs() < 0.5
+                      ? DsColors.textSecondary
+                      : change > 0
+                          ? DsColors.success
+                          : DsColors.danger,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    change.abs() < 0.5
+                        ? '24K unchanged since '
+                            '${dashboard.previousRateDate == null ? 'the last rate' : _dayFmt.format(dashboard.previousRateDate!)}'
+                        : '24K ${change > 0 ? 'up' : 'down'} Rs '
+                            '${change.abs().toStringAsFixed(0)} vs '
+                            '${dashboard.previousRateDate == null ? 'the last rate' : _dayFmt.format(dashboard.previousRateDate!)}',
+                    style: DsType.small(color: DsColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _banner(BuildContext context, double? change) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: DsSpacing.lg,
@@ -708,6 +793,12 @@ class _GoldRatesBanner extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: DsSpacing.sm),
+          const Icon(
+            Icons.edit_rounded,
+            size: 15,
+            color: DsColors.gold400,
           ),
         ],
       ),
@@ -1004,6 +1095,127 @@ class _EmptyHint extends StatelessWidget {
       child: Text(
         text,
         style: DsType.small(color: DsColors.textSecondary),
+      ),
+    );
+  }
+}
+
+/// Compact stock-by-category list for the phone: the same figures as the
+/// desktop cards, stacked so they stay readable on a narrow screen.
+class _MobileCategoryList extends StatelessWidget {
+  const _MobileCategoryList({required this.dashboard});
+
+  final DashboardProvider dashboard;
+
+  static final _money = NumberFormat.decimalPattern();
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = dashboard.categoryStats;
+    if (stats.isEmpty) {
+      return AppCard(
+        padding: const EdgeInsets.all(DsSpacing.lg),
+        child: Text(
+          'No stock to summarise yet. Add categories and inventory items to '
+          'see them broken down here.',
+          style: DsType.small(color: DsColors.textSecondary),
+        ),
+      );
+    }
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: DsSpacing.lg,
+        vertical: DsSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < stats.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: DsColors.divider),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: DsSpacing.md),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: DsColors.gold50,
+                      borderRadius: DsRadius.smR,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.category_rounded,
+                      size: 16,
+                      color: DsColors.gold700,
+                    ),
+                  ),
+                  const SizedBox(width: DsSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                stats[i].name,
+                                style: DsType.bodyStrong(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (stats[i].lowStockCount > 0)
+                              AppChip(
+                                label: '${stats[i].lowStockCount} low',
+                                tone: AppChipTone.warning,
+                                dense: true,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${stats[i].productCount} '
+                          '${stats[i].productCount == 1 ? "product" : "products"}'
+                          ' · ${stats[i].totalQuantity} pcs'
+                          ' · ${GoldCalc.trimWeight(stats[i].totalWeight)} g',
+                          style: DsType.small(color: DsColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: DsSpacing.sm),
+                  Text(
+                    _money.format(stats[i].stockValue.round()),
+                    style: DsType.mono(size: 13, weight: FontWeight.w600)
+                        .copyWith(color: DsColors.gold700),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const Divider(height: 1, color: DsColors.divider),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: DsSpacing.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Total stock value',
+                    style: DsType.bodyStrong(),
+                  ),
+                ),
+                Text(
+                  _money.format(dashboard.totalStockValue.round()),
+                  style: DsType.mono(size: 14, weight: FontWeight.w700)
+                      .copyWith(color: DsColors.gold700),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -18,6 +18,10 @@ class JewelleryItemModel {
   final String? makingChargeType; // perGram / fixed
   final double makingCharge;
 
+  /// Polish / wastage for this piece, in grams. Charged as metal: the
+  /// sale prices gold on `netWeight + wastageGrams`.
+  final double wastageGrams;
+
   final double stonePrice;
   final double purchasePrice;
   final double salePrice;
@@ -44,6 +48,7 @@ class JewelleryItemModel {
     this.netWeight = 0,
     this.makingChargeType,
     this.makingCharge = 0,
+    this.wastageGrams = 0,
     this.stonePrice = 0,
     this.purchasePrice = 0,
     this.salePrice = 0,
@@ -68,6 +73,7 @@ class JewelleryItemModel {
       netWeight: parseDouble(json['netWeight']),
       makingChargeType: parseString(json['makingChargeType']),
       makingCharge: parseDouble(json['makingCharge']),
+      wastageGrams: parseDouble(json['wastageGrams']),
       stonePrice: parseDouble(json['stonePrice']),
       purchasePrice: parseDouble(json['purchasePrice']),
       salePrice: parseDouble(json['salePrice']),
@@ -99,6 +105,7 @@ class JewelleryItemModel {
 
       'makingChargeType': makingChargeType,
       'makingCharge': makingCharge,
+      'wastageGrams': wastageGrams,
 
       'stonePrice': stonePrice,
       'purchasePrice': purchasePrice,
@@ -133,6 +140,7 @@ class JewelleryItemModel {
 
     String? makingChargeType,
     double? makingCharge,
+    double? wastageGrams,
 
     double? stonePrice,
     double? purchasePrice,
@@ -167,6 +175,7 @@ class JewelleryItemModel {
 
       makingChargeType: makingChargeType ?? this.makingChargeType,
       makingCharge: makingCharge ?? this.makingCharge,
+      wastageGrams: wastageGrams ?? this.wastageGrams,
 
       stonePrice: stonePrice ?? this.stonePrice,
       purchasePrice: purchasePrice ?? this.purchasePrice,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:assan_jewel/core/gold_calc.dart';
 import 'package:assan_jewel/core/network_helper.dart';
 import 'package:assan_jewel/core/platform_helper.dart';
 import 'package:assan_jewel/models/customer_model.dart';
+import 'package:assan_jewel/models/jewellery_item_model.dart';
 import 'package:assan_jewel/models/payment_model.dart';
 import 'package:assan_jewel/models/sale_item_model.dart';
 import 'package:assan_jewel/models/sale_model.dart';
@@ -30,6 +32,8 @@ class SaleProvider extends ChangeNotifier {
   List<PaymentModel> _filteredPayments = [];
   final List<SaleItemModel> _cartItems = [];
   double _goldRate = 0;
+  double _rate24k = 0;
+  String _purity = GoldCalc.defaultPurity;
   int? _selectedCustomerId;
   String _searchQuery = "";
 
@@ -40,7 +44,16 @@ class SaleProvider extends ChangeNotifier {
   List<PaymentModel> get allPayments => _allPayments;
   List<PaymentModel> get filteredPayments => _filteredPayments;
   List<SaleItemModel> get cartItems => _cartItems;
+
+  /// Per-gram rate currently applied to the cart, for [purity].
   double get goldRate => _goldRate;
+
+  /// Today's 24K rate, stamped onto the sale so the receipt can print it.
+  double get rate24k => _rate24k;
+
+  /// Purity the cart is priced at. Defaults to 24K.
+  String get purity => _purity;
+
   int? get selectedCustomerId => _selectedCustomerId;
 
   /// ================= GET USER ID =================
@@ -50,8 +63,24 @@ class SaleProvider extends ChangeNotifier {
   }
 
   /// SET GOLD RATE
-  void setGoldRate(double rate) {
+  ///
+  /// Kept for callers that only know a number. Prefer [setPurity], which
+  /// keeps the rate and the purity label in step.
+  void setGoldRate(double rate, {double? rate24k}) {
     _goldRate = rate;
+    if (rate24k != null) _rate24k = rate24k;
+    _repriceCart();
+    notifyListeners();
+  }
+
+  /// Switches the cart to [purity] at [ratePerGram] and re-prices every
+  /// line already in it, so changing the karat mid-sale cannot leave the
+  /// cart holding prices from the previous rate.
+  void setPurity(String purity, double ratePerGram, {double? rate24k}) {
+    _purity = purity;
+    _goldRate = ratePerGram;
+    if (rate24k != null) _rate24k = rate24k;
+    _repriceCart();
     notifyListeners();
   }
 
@@ -62,45 +91,59 @@ class SaleProvider extends ChangeNotifier {
   }
 
   /// PRICE CALCULATION
-  double calculateItemPrice({
-    required double weight,
+  ///
+  /// Thin wrapper over [GoldCalc.priceLine] using the cart's current rate.
+  PricedLine priceLine({
+    required double netWeight,
+    required double wastageGrams,
+    required String? makingChargeType,
     required double makingCharge,
     required double stonePrice,
+    int quantity = 1,
   }) {
-    return (_goldRate * weight) + makingCharge + stonePrice;
+    return GoldCalc.priceLine(
+      netWeight: netWeight,
+      wastageGrams: wastageGrams,
+      ratePerGram: _goldRate,
+      makingChargeType: makingChargeType,
+      makingCharge: makingCharge,
+      stonePrice: stonePrice,
+      quantity: quantity,
+    );
   }
 
   /// CART ADD
+  ///
+  /// Takes the whole [item] rather than loose numbers so the line can
+  /// carry the piece's making-charge *type* and polish/wastage — a
+  /// per-gram making charge used to be added as a flat amount.
   void addItemToCart({
-    required int itemId,
-    required double weight,
-    required double makingCharge,
-    required double stonePrice,
+    required JewelleryItemModel item,
+    required double netWeight,
+    double? wastageGrams,
+    int quantity = 1,
   }) {
-    final existingIndex = _cartItems.indexWhere((e) => e.itemId == itemId);
-
-    final price = calculateItemPrice(
-      weight: weight,
-      makingCharge: makingCharge,
-      stonePrice: stonePrice,
-    );
+    if (item.id == null) return;
+    final wastage = wastageGrams ?? item.wastageGrams;
+    final existingIndex = _cartItems.indexWhere((e) => e.itemId == item.id);
 
     if (existingIndex != -1) {
-      final existingItem = _cartItems[existingIndex];
-      _cartItems[existingIndex] = existingItem.copyWith(
-        quantity: (existingItem.quantity ?? 1) + 1,
-        weight: (existingItem.weight ?? 0) + weight,
-        price: (existingItem.price ?? 0) + price,
+      final existing = _cartItems[existingIndex];
+      _cartItems[existingIndex] = _buildLine(
+        item: item,
+        netWeight: existing.effectiveNetWeight + netWeight,
+        wastageGrams: (existing.wastageGrams ?? 0) + wastage,
+        quantity: (existing.quantity ?? 1) + quantity,
+        id: existing.id,
+        saleId: existing.saleId,
       );
     } else {
       _cartItems.add(
-        SaleItemModel(
-          itemId: itemId,
-          weight: weight,
-          makingCharge: makingCharge,
-          stonePrice: stonePrice,
-          price: price,
-          quantity: 1,
+        _buildLine(
+          item: item,
+          netWeight: netWeight,
+          wastageGrams: wastage,
+          quantity: quantity,
         ),
       );
     }
@@ -109,17 +152,21 @@ class SaleProvider extends ChangeNotifier {
   }
 
   /// UPDATE CART ITEM
-  void updateCartItem(int index, double weight) {
+  void updateCartItem(int index, double netWeight, {double? wastageGrams}) {
     if (index < 0 || index >= _cartItems.length) return;
 
     final item = _cartItems[index];
-    final newPrice = calculateItemPrice(
-      weight: weight,
-      makingCharge: item.makingCharge ?? 0,
-      stonePrice: item.stonePrice ?? 0,
+    final priced = GoldCalc.priceLine(
+      netWeight: netWeight,
+      wastageGrams: wastageGrams ?? item.wastageGrams ?? 0,
+      ratePerGram: _goldRate,
+      makingChargeType: item.makingChargeType,
+      makingCharge: item.unitMakingCharge,
+      stonePrice: item.unitStonePrice,
+      quantity: item.quantity ?? 1,
     );
 
-    _cartItems[index] = item.copyWith(weight: weight, price: newPrice);
+    _cartItems[index] = _applyPricing(item, priced);
     notifyListeners();
   }
 
@@ -134,6 +181,78 @@ class SaleProvider extends ChangeNotifier {
   void clearCart() {
     _cartItems.clear();
     notifyListeners();
+  }
+
+  /// Re-prices every line at the current [goldRate]. Called whenever the
+  /// rate or purity changes so the cart never mixes two rates.
+  void _repriceCart() {
+    for (var i = 0; i < _cartItems.length; i++) {
+      final line = _cartItems[i];
+      final priced = GoldCalc.priceLine(
+        netWeight: line.effectiveNetWeight,
+        wastageGrams: line.wastageGrams ?? 0,
+        ratePerGram: _goldRate,
+        makingChargeType: line.makingChargeType,
+        makingCharge: line.unitMakingCharge,
+        stonePrice: line.unitStonePrice,
+        quantity: line.quantity ?? 1,
+      );
+      _cartItems[i] = _applyPricing(line, priced);
+    }
+  }
+
+  SaleItemModel _buildLine({
+    required JewelleryItemModel item,
+    required double netWeight,
+    required double wastageGrams,
+    required int quantity,
+    int? id,
+    int? saleId,
+  }) {
+    final priced = GoldCalc.priceLine(
+      netWeight: netWeight,
+      wastageGrams: wastageGrams,
+      ratePerGram: _goldRate,
+      makingChargeType: item.makingChargeType,
+      makingCharge: item.makingCharge,
+      stonePrice: item.stonePrice,
+      quantity: quantity,
+    );
+
+    return SaleItemModel(
+      id: id,
+      saleId: saleId,
+      itemId: item.id,
+      makingChargeType: item.makingChargeType,
+      unitMakingCharge: item.makingCharge,
+      unitStonePrice: item.stonePrice,
+      purity: item.purity ?? _purity,
+      weight: priced.totalWeight,
+      netWeight: priced.netWeight,
+      wastageGrams: priced.wastageGrams,
+      totalWeight: priced.totalWeight,
+      ratePerGram: priced.ratePerGram,
+      goldValue: priced.goldValue,
+      makingCharge: priced.makingCharge,
+      stonePrice: priced.stonePrice,
+      price: priced.lineTotal,
+      quantity: priced.quantity,
+    );
+  }
+
+  SaleItemModel _applyPricing(SaleItemModel line, PricedLine priced) {
+    return line.copyWith(
+      weight: priced.totalWeight,
+      netWeight: priced.netWeight,
+      wastageGrams: priced.wastageGrams,
+      totalWeight: priced.totalWeight,
+      ratePerGram: priced.ratePerGram,
+      goldValue: priced.goldValue,
+      makingCharge: priced.makingCharge,
+      stonePrice: priced.stonePrice,
+      price: priced.lineTotal,
+      quantity: priced.quantity,
+    );
   }
 
   /// TOTAL
@@ -189,7 +308,14 @@ class SaleProvider extends ChangeNotifier {
   }) async {
     try {
       final userId = await _getUserId();
-      final saleWithUserId = sale.copyWith(userId: userId);
+      // Freeze the rates the sale was priced at onto the row. Without this
+      // a re-print later revalues the invoice at whatever the rate is that
+      // day, which is exactly what the receipt must not do.
+      final saleWithUserId = sale.copyWith(
+        userId: userId,
+        goldRate24k: sale.goldRate24k ?? _rate24k,
+        goldRateUsed: sale.goldRateUsed ?? _goldRate,
+      );
 
       if (PlatformHelper.isDesktop) {
         /// LOCAL SALE CREATE

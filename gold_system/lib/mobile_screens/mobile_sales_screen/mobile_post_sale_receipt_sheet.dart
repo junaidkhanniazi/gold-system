@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/receipt_data.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/receipt_pdf_service.dart';
 
 /// Mobile equivalent of `PostSaleReceiptDialog`. Shown immediately after a
@@ -46,15 +48,25 @@ class _MobilePostSaleReceiptSheetState
 
   ReceiptData get data => widget.data;
 
+  /// The shop's chosen paper size, so a counter with a thermal roll gets
+  /// an 80 mm receipt rather than an A4 sheet scaled onto the roll.
+  String get _format => context.read<SettingsProvider>().receiptFormat;
+
+  Future<Uint8List> _bytes() => ReceiptPdfService.generateWithPrinterType(
+        data,
+        printerType: _format,
+      );
+
   Future<void> _print() async {
     setState(() => _printing = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
+      final format = _format;
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         data,
-        printerType: 'A4',
+        printerType: format,
       );
-      await ReceiptPdfService.printReceiptPdf(bytes);
+      await ReceiptPdfService.printReceiptPdf(bytes, printerType: format);
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('Print failed: $e')));
@@ -67,10 +79,7 @@ class _MobilePostSaleReceiptSheetState
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final bytes = await ReceiptPdfService.generateWithPrinterType(
-        data,
-        printerType: 'A4',
-      );
+      final bytes = await _bytes();
       await Printing.sharePdf(
         bytes: bytes,
         filename: 'Receipt_${data.invoiceNumber ?? "sale"}.pdf',
@@ -96,10 +105,7 @@ class _MobilePostSaleReceiptSheetState
     }
     setState(() => _sharing = true);
     try {
-      final bytes = await ReceiptPdfService.generateWithPrinterType(
-        data,
-        printerType: 'A4',
-      );
+      final bytes = await _bytes();
       final dir = await getTemporaryDirectory();
       final path =
           '${dir.path}/Receipt_${data.invoiceNumber ?? "sale"}.pdf';

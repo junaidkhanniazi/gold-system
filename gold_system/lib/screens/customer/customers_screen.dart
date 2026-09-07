@@ -8,6 +8,7 @@ import '../../models/customer_model.dart';
 import '../../providers/customer_provider.dart';
 import '../widgets/permission_guard.dart';
 import 'add_customer_modal.dart';
+import 'customer_ledger_screen.dart';
 import 'edit_customer_modal.dart';
 
 /// Modern Atelier Customers list screen.
@@ -319,6 +320,15 @@ class _CustomerActions extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
+        PermissionGuard(
+          module: 'Customers',
+          action: PermissionAction.read,
+          child: _IconAction(
+            icon: Icons.account_balance_wallet_outlined,
+            tooltip: 'Open ledger',
+            onTap: () => CustomerLedgerScreen.open(context, customer.id),
+          ),
+        ),
         PermissionGuard(
           module: 'Customers',
           action: PermissionAction.update,

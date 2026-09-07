@@ -14,8 +14,8 @@ SetCompressor /SOLID lzma
 !define COMPANY          "GOFTECH"
 !define PUBLISHER        "GOFTECH Solutions"
 !define EXEFILE          "gold_system.exe"
-!define VERSION          "1.1.1"
-!define VERSION_FULL     "1.1.1.0"
+!define VERSION          "1.1.2"
+!define VERSION_FULL     "1.1.2.0"
 !define WEBSITE          "https://assan-jewel.com"
 !define SUPPORT_EMAIL    "info@goftechsolutions.com"
 !define SUPPORT_URL      "mailto:info@goftechsolutions.com"
@@ -125,6 +125,14 @@ Function .onInit
 
   ; Default database directory: ~/Documents/Assan Jewel/Database
   ; (The MUI directory page will let the user override before install.)
+  ;
+  ; HAZARD: this installer is elevated (RequestExecutionLevel admin), so
+  ; $DOCUMENTS resolves against whichever account approved the UAC prompt.
+  ; When that is a separate administrator account, the folder recorded here
+  ; belongs to a profile the shop user cannot write to, and sqlite then fails
+  ; with SQLITE_CANTOPEN (code 14) at first login. db_helper.dart therefore
+  ; probes this folder for writability at startup and falls back to the
+  ; per-user app-support directory. Do not remove that fallback.
   StrCpy $DataDir "$DOCUMENTS\${PRODUCT}\Database"
 
   ; If a previous install recorded a DataDir, honour it on upgrade.

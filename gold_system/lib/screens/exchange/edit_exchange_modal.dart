@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/exchange_model.dart';
+import '../../core/gold_calc.dart';
 import '../../providers/customer_provider.dart';
+import '../../providers/gold_rate_provider.dart';
 import '../../providers/exchange_provider.dart';
 import '../widgets/modal_helpers.dart';
 
@@ -30,6 +32,7 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
   late final TextEditingController _balance;
   late final TextEditingController _notes;
 
+  bool _rateEdited = false;
   bool _busy = false;
 
   @override
@@ -40,6 +43,9 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
     _purity = e.oldGoldPurity ?? '22K';
     _oldWeight = TextEditingController(text: e.oldGoldWeight?.toString() ?? '');
     _oldRate = TextEditingController(text: e.oldGoldRate?.toString() ?? '');
+    // An existing exchange keeps the rate it was struck at. Only a record
+    // saved without one adopts today's rate.
+    _rateEdited = (e.oldGoldRate ?? 0) > 0;
     _oldValue = TextEditingController(text: e.oldGoldValue?.toString() ?? '');
     _newPrice = TextEditingController(text: e.newItemPrice?.toString() ?? '');
     _balance = TextEditingController(text: e.balanceAmount?.toString() ?? '');
@@ -50,6 +56,12 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
       final cp = context.read<CustomerProvider>();
       await cp.init();
       await cp.loadCustomers();
+      if (!mounted) return;
+      final rates = context.read<GoldRateProvider>();
+      await rates.init();
+      await rates.loadRates();
+      if (!mounted) return;
+      _applyRateForPurity();
     });
   }
 
@@ -62,6 +74,17 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
     _balance.dispose();
     _notes.dispose();
     super.dispose();
+  }
+
+  /// Pulls today's rate for the selected karat. Skipped once the operator
+  /// types over it — and, on an existing record, from the outset, so a
+  /// historical exchange is never silently revalued at today's rate.
+  void _applyRateForPurity() {
+    if (_rateEdited) return;
+    final rate = context.read<GoldRateProvider>().rateFor(_purity);
+    if (rate <= 0) return;
+    _oldRate.text = rate.toStringAsFixed(0);
+    _calcValue();
   }
 
   void _calcValue() {
@@ -169,15 +192,21 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
                           (value: '21K', label: '21K'),
                           (value: '18K', label: '18K'),
                         ],
-                        onChanged: (v) =>
-                            setState(() => _purity = v ?? '22K'),
+                        onChanged: (v) {
+                          setState(() => _purity = v ?? '22K');
+                          _applyRateForPurity();
+                        },
                       ),
                       ModalNumField(
-                        label: 'Gold rate (per g)',
+                        label: '${GoldCalc.purityLabel(_purity)} rate (per g)',
                         controller: _oldRate,
                         icon: Icons.monetization_on_outlined,
                         required: true,
-                        onChanged: (_) => _calcValue(),
+                        helper: "Today's rate — editable",
+                        onChanged: (_) {
+                          _rateEdited = true;
+                          _calcValue();
+                        },
                       ),
                     ],
                   ),

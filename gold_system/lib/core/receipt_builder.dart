@@ -1,3 +1,4 @@
+import 'gold_calc.dart';
 import '../models/customer_model.dart';
 import '../models/jewellery_item_model.dart';
 import '../models/payment_model.dart';
@@ -24,17 +25,31 @@ class ReceiptBuilder {
   }) {
     final cur = settings?.currency ?? 'Rs';
 
+    // Each line carries the breakdown that was frozen onto it at sale
+    // time (DB v7). Rows written before that fall back to the legacy
+    // single weight column so old invoices still print sensibly.
     final items = saleItems.map((line) {
       final inv = inventory.firstWhere(
         (i) => i.id == line.itemId,
         orElse: () => JewelleryItemModel(name: 'Item ${line.itemId}'),
       );
       final qty = line.quantity ?? 1;
-      final weight = (line.weight ?? 0).toStringAsFixed(1);
+      final net = line.effectiveNetWeight;
+      final total = line.effectiveTotalWeight;
+
       return ReceiptLineItem(
         name: inv.name ?? 'Item',
-        detail: '${weight}g × $qty',
+        detail: '${GoldCalc.trimWeight(total)}g × $qty',
         price: line.price ?? 0,
+        purity: line.purity ?? inv.purity,
+        netWeight: net,
+        wastageGrams: line.wastageGrams ?? 0,
+        totalWeight: total,
+        ratePerGram: line.ratePerGram,
+        goldValue: line.goldValue,
+        makingCharge: line.makingCharge,
+        stonePrice: line.stonePrice,
+        quantity: qty,
       );
     }).toList();
 
@@ -72,6 +87,11 @@ class ReceiptBuilder {
       taxAmount: taxAmount,
       showShopLogo: settings?.showShopLogo ?? true,
       shopLogoPath: settings?.shopLogoPath,
+      goldRate24k: sale.goldRate24k,
+      goldRateUsed: sale.goldRateUsed,
+      goldRatePurity: saleItems
+          .map((l) => l.purity)
+          .firstWhere((p) => p != null && p.isNotEmpty, orElse: () => null),
     );
   }
 

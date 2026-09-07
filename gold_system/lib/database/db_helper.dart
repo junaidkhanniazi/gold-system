@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -22,6 +23,16 @@ class DatabaseService {
     return _database!;
   }
 
+  /// Absolute path of the SQLite file the app actually opened. Exposed so
+  /// support/diagnostics can tell an operator where their data really lives
+  /// when the installer-chosen folder had to be abandoned.
+  static String? resolvedDbPath;
+
+  /// True when the installer-chosen folder was unusable and we silently fell
+  /// back to the platform default, so the UI can warn instead of pretending
+  /// everything is fine.
+  static bool usedFallbackDbDir = false;
+
   Future<Database> _initDB() async {
     final dbName = kReleaseMode ? databaseName : devDatabaseName;
 
@@ -30,31 +41,55 @@ class DatabaseService {
       // Desktop: honour the database folder chosen during installation, if
       // present. The NSIS installer writes the chosen path to a sibling
       // file called `database_config.txt` next to gold_system.exe. If the
-      // file is missing (dev / `flutter run`) or unreadable, we fall back
-      // to the platform default at getApplicationSupportDirectory().
+      // file is missing (dev / `flutter run`), unreadable, or *not writable*
+      // by the account actually running the app, we fall back to the
+      // platform default at getApplicationSupportDirectory().
+      //
+      // The writability probe is the important part. The installer runs
+      // elevated (`RequestExecutionLevel admin`), so the folder it recorded
+      // can easily belong to a different profile — the admin who approved
+      // the UAC prompt — or sit somewhere read-only like Program Files. The
+      // app itself then runs unelevated, sqlite returns SQLITE_CANTOPEN
+      // (code 14), and login fails before the user can do anything about it.
+      // Merely creating the directory does not prove we can write into it.
       final installerChoice = await _readInstallerDbDir();
-      final baseDir = installerChoice ??
-          (await getApplicationSupportDirectory()).path;
-      // Make sure the directory actually exists — the installer creates it,
-      // but a user who later picked their own path manually may not have.
-      try {
-        await Directory(baseDir).create(recursive: true);
-      } catch (e) {
-        debugPrint("⚠️ Could not create DB dir '$baseDir': $e — falling back to app support dir.");
+      final fallbackDir = (await getApplicationSupportDirectory()).path;
+
+      String? baseDir;
+      for (final candidate in <String?>[installerChoice, fallbackDir]) {
+        if (candidate == null || candidate.trim().isEmpty) continue;
+        if (await isUsableDbDir(candidate)) {
+          baseDir = candidate;
+          break;
+        }
+        debugPrint("⚠️ DB dir '$candidate' is not writable — trying next candidate.");
+      }
+
+      // Nothing was usable. Fall through to the platform default anyway so
+      // the error sqlite throws names a path the user can act on.
+      baseDir ??= fallbackDir;
+      usedFallbackDbDir = installerChoice != null && baseDir != installerChoice;
+      if (usedFallbackDbDir) {
+        debugPrint(
+          "❗ Installer DB folder '$installerChoice' was unusable — "
+          "using '$baseDir' instead.",
+        );
       }
       path = join(baseDir, dbName);
     } else {
       path = join(await getDatabasesPath(), dbName);
     }
 
+    resolvedDbPath = path;
     debugPrint("🔥 DB PATH: $path");
 
     return openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: (db, version) async {
         debugPrint("🔥 Creating tables...");
         await buildBaseSchema(db);
+        await applyGoldCalcColumns(db); // wastage / purity / per-line rate
         await applySyncColumns(db); // uuid / isDeleted / deletedAt / updatedAt
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -78,8 +113,71 @@ class DatabaseService {
           debugPrint("🔄 Migrating DB: adding hasMobileApp to subscription/plan tables...");
           await _addMobileAppColumn(db);
         }
+        if (oldVersion < 7) {
+          debugPrint("🔄 Migrating DB: adding gold-rate / wastage / purity columns...");
+          await applyGoldCalcColumns(db);
+        }
       },
     );
+  }
+
+  /// Decodes `database_config.txt` defensively: strips a UTF-8 or UTF-16LE
+  /// BOM, handles UTF-16LE written without one, and falls back to a lenient
+  /// Latin-1 read if the bytes are not valid UTF-8.
+  @visibleForTesting
+  static String decodeConfigBytes(List<int> bytes) {
+    var b = List<int>.from(bytes);
+
+    // UTF-8 BOM
+    if (b.length >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) {
+      b = b.sublist(3);
+    } else if (b.length >= 2 && b[0] == 0xFF && b[1] == 0xFE) {
+      // UTF-16LE BOM
+      return String.fromCharCodes(_toUtf16(b.sublist(2)));
+    }
+
+    // UTF-16LE without a BOM shows up as ASCII bytes interleaved with NULs.
+    if (b.length >= 4 && b[1] == 0x00 && b[3] == 0x00) {
+      return String.fromCharCodes(_toUtf16(b));
+    }
+
+    try {
+      return utf8.decode(b);
+    } catch (_) {
+      // Legacy ANSI codepage we cannot identify — keep the ASCII subset
+      // rather than failing outright.
+      return latin1.decode(b, allowInvalid: true);
+    }
+  }
+
+  static List<int> _toUtf16(List<int> b) {
+    final out = <int>[];
+    for (var i = 0; i + 1 < b.length; i += 2) {
+      out.add(b[i] | (b[i + 1] << 8));
+    }
+    return out;
+  }
+
+  /// True when [dir] exists (or can be created) *and* this process can
+  /// actually write into it. On Windows, being able to create the folder is
+  /// not enough: an elevated installer can leave behind a directory the
+  /// unelevated app may only read, which surfaces later as the opaque
+  /// SQLITE_CANTOPEN (code 14) at `openDatabase`. Probing with a real file
+  /// turns that into a recoverable condition at startup.
+  @visibleForTesting
+  Future<bool> isUsableDbDir(String dir) async {
+    try {
+      await Directory(dir).create(recursive: true);
+      final probe = File(
+        join(dir, '.assanjewel_write_probe_${DateTime.now().microsecondsSinceEpoch}'),
+      );
+      await probe.writeAsString('ok', flush: true);
+      await probe.delete();
+      return true;
+    } catch (e) {
+      debugPrint("⚠️ DB dir probe failed for '$dir': $e");
+      return false;
+    }
   }
 
   /// Reads the installer-chosen database directory from
@@ -93,7 +191,15 @@ class DatabaseService {
       final exeDir = Directory(exePath).parent.path;
       final cfg = File(join(exeDir, 'database_config.txt'));
       if (!await cfg.exists()) return null;
-      final raw = (await cfg.readAsString()).trim();
+
+      // Read bytes rather than readAsString(): the file is written by the
+      // NSIS installer, whose encoding we do not fully control (ANSI in a
+      // Unicode build, and UTF-16LE if anyone ever switches the write to
+      // FileWriteUTF16LE). Strict UTF-8 decoding would either throw on a
+      // non-ASCII Windows username or silently yield a NUL-riddled path —
+      // both of which end as an unopenable database.
+      final bytes = await cfg.readAsBytes();
+      final raw = decodeConfigBytes(bytes).trim();
       if (raw.isEmpty) return null;
       return raw;
     } catch (e) {
@@ -148,6 +254,92 @@ class DatabaseService {
 
     await tryAdd('local_subscription');
     await tryAdd('local_plans');
+  }
+
+  /// v6 → v7 additive migration (also run on fresh installs).
+  ///
+  /// Three related gaps closed at once, all driven by pricing gold off the
+  /// live rate instead of a hand-typed number:
+  ///
+  /// * `jewellery_items.wastageGrams` — polish/wastage per piece, in grams.
+  /// * `sale_items.*` — the per-line breakdown a receipt has to print
+  ///   (purity, rate applied, net/wastage/total weight, metal value). These
+  ///   used to be recomputed at print time from the *current* rate, so an
+  ///   old invoice re-printed at today's rate no longer matched what the
+  ///   customer had paid. They are now frozen onto the row at sale time.
+  /// * `old_gold_purchases.purity` / `.weightUnit` — karat-based valuation
+  ///   and tola/masha/ratti entry.
+  ///
+  /// Idempotent: every ALTER swallows "duplicate column".
+  static Future<void> applyGoldCalcColumns(Database db) async {
+    Future<void> tryAdd(String table, String column, String def) async {
+      try {
+        await db.execute('ALTER TABLE $table ADD COLUMN $column $def');
+      } catch (_) {/* column already exists */}
+    }
+
+    await tryAdd('jewellery_items', 'wastageGrams', 'REAL DEFAULT 0');
+
+    await tryAdd('sale_items', 'purity', 'TEXT');
+    await tryAdd('sale_items', 'ratePerGram', 'REAL DEFAULT 0');
+    await tryAdd('sale_items', 'netWeight', 'REAL DEFAULT 0');
+    await tryAdd('sale_items', 'wastageGrams', 'REAL DEFAULT 0');
+    await tryAdd('sale_items', 'totalWeight', 'REAL DEFAULT 0');
+    await tryAdd('sale_items', 'goldValue', 'REAL DEFAULT 0');
+
+    await tryAdd('sales', 'goldRate24k', 'REAL DEFAULT 0');
+    await tryAdd('sales', 'goldRateUsed', 'REAL DEFAULT 0');
+
+    await tryAdd('old_gold_purchases', 'purity', 'TEXT');
+    await tryAdd('old_gold_purchases', 'weightUnit', 'TEXT');
+
+    // Historic sale lines predate the breakdown columns. Backfill the two
+    // that can be recovered without guessing a rate, so old invoices still
+    // render a sensible weight column instead of "0 g".
+    try {
+      await db.execute(
+        'UPDATE sale_items SET netWeight = weight '
+        'WHERE (netWeight IS NULL OR netWeight = 0) AND weight IS NOT NULL',
+      );
+      await db.execute(
+        'UPDATE sale_items SET totalWeight = weight '
+        'WHERE (totalWeight IS NULL OR totalWeight = 0) AND weight IS NOT NULL',
+      );
+    } catch (_) {}
+
+    // Recover sale dates. Until now nothing set `sales.createdOn`, so every
+    // historic sale carries NULL and is invisible to anything that groups by
+    // date — today's dashboard figures, monthly totals and the customer
+    // ledger all skip undated rows. The sale's own payments *are* dated, so
+    // the earliest payment is a faithful stand-in; sales with no payment at
+    // all stay NULL rather than being invented.
+    try {
+      await db.execute(
+        'UPDATE sales SET createdOn = ('
+        '  SELECT MIN(p.paymentDate) FROM payments p'
+        '   WHERE p.saleId = sales.id AND p.paymentDate IS NOT NULL'
+        ') '
+        "WHERE (createdOn IS NULL OR createdOn = '') "
+        'AND EXISTS ('
+        '  SELECT 1 FROM payments p'
+        '   WHERE p.saleId = sales.id AND p.paymentDate IS NOT NULL'
+        ')',
+      );
+      // Undated payments and sale lines inherit their sale's date so a
+      // ledger row and its receipt agree.
+      await db.execute(
+        'UPDATE payments SET paymentDate = ('
+        '  SELECT s.createdOn FROM sales s WHERE s.id = payments.saleId'
+        ') '
+        "WHERE (paymentDate IS NULL OR paymentDate = '')",
+      );
+      await db.execute(
+        'UPDATE sale_items SET createdOn = ('
+        '  SELECT s.createdOn FROM sales s WHERE s.id = sale_items.saleId'
+        ') '
+        "WHERE (createdOn IS NULL OR createdOn = '')",
+      );
+    } catch (_) {}
   }
 
   /// Syncable tables that carry uuid / tombstone / updatedAt sync metadata.
@@ -247,7 +439,8 @@ serverId INTEGER, name TEXT, categoryId INTEGER,
 metalType TEXT, purity TEXT, grossWeight REAL,
 stoneWeight REAL, netWeight REAL, makingChargeType TEXT,
 makingCharge REAL, stonePrice REAL, purchasePrice REAL,
-salePrice REAL, barcode TEXT, tagNumber TEXT, quantity INTEGER,
+salePrice REAL, wastageGrams REAL DEFAULT 0,
+barcode TEXT, tagNumber TEXT, quantity INTEGER,
 createdOn TEXT, userId INTEGER, isSynced INTEGER DEFAULT 0
 )''');
 

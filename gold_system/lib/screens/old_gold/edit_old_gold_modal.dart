@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/gold_calc.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/old_gold_purchase_model.dart';
 import '../../providers/customer_provider.dart';
+import '../../providers/gold_rate_provider.dart';
 import '../../providers/old_gold_provider.dart';
 import '../widgets/modal_helpers.dart';
 
@@ -31,12 +33,14 @@ class _EditOldGoldPurchaseModalState extends State<EditOldGoldPurchaseModal> {
   late final TextEditingController _rate;
   late final TextEditingController _total;
 
+  String _purity = '22k';
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     _customerId = widget.purchase.customerId;
+    _purity = widget.purchase.purity ?? '22k';
     _gross = TextEditingController(
         text: widget.purchase.grossWeight?.toString() ?? '');
     _stone = TextEditingController(
@@ -68,14 +72,14 @@ class _EditOldGoldPurchaseModalState extends State<EditOldGoldPurchaseModal> {
   void _calcNet() {
     final gross = double.tryParse(_gross.text) ?? 0;
     final stone = double.tryParse(_stone.text) ?? 0;
-    _net.text = (gross - stone).toStringAsFixed(3);
+    _net.text = GoldCalc.trimWeight(gross - stone);
     _calcFinal();
   }
 
   void _calcFinal() {
     final net = double.tryParse(_net.text) ?? 0;
     final ded = double.tryParse(_deduction.text) ?? 0;
-    _final.text = (net - net * ded / 100).toStringAsFixed(3);
+    _final.text = GoldCalc.trimWeight(net - net * ded / 100);
     _calcTotal();
   }
 
@@ -106,12 +110,13 @@ class _EditOldGoldPurchaseModalState extends State<EditOldGoldPurchaseModal> {
               deductionPercent: double.tryParse(_deduction.text),
               finalWeight: double.tryParse(_final.text),
               rateUsed: double.tryParse(_rate.text),
+              purity: _purity,
               totalPaid: double.tryParse(_total.text),
               isSynced: 0,
             ),
           );
       if (!mounted) return;
-      navigator.pop();
+      navigator.pop(true);
       messenger.showSnackBar(
         const SnackBar(content: Text('Purchase updated.')),
       );
@@ -162,6 +167,38 @@ class _EditOldGoldPurchaseModalState extends State<EditOldGoldPurchaseModal> {
               ),
             ),
             AppFormSection(
+              title: 'Metal',
+              description: widget.purchase.weightUnit == null ||
+                      widget.purchase.weightUnit == 'gram'
+                  ? 'Weights are shown in grams.'
+                  : 'Originally entered in '
+                      '${GoldCalc.weightUnitLabels[widget.purchase.weightUnit] ?? widget.purchase.weightUnit}; '
+                      'shown here in grams.',
+              padding: const EdgeInsets.only(bottom: DsSpacing.lg),
+              child: AppFormRow(
+                children: [
+                  ModalChoiceField<String>(
+                    label: 'Karat / purity',
+                    value: _purity,
+                    icon: Icons.verified_outlined,
+                    items: [
+                      for (final code in GoldCalc.purityCodes)
+                        (value: code, label: GoldCalc.purityLabel(code)),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _purity = v ?? '22k');
+                      final rate =
+                          context.read<GoldRateProvider>().rateFor(_purity);
+                      if (rate > 0) {
+                        _rate.text = rate.toStringAsFixed(0);
+                        _calcTotal();
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            AppFormSection(
               title: 'Weight breakdown',
               padding: const EdgeInsets.only(bottom: DsSpacing.lg),
               child: AppFormRow(
@@ -206,7 +243,7 @@ class _EditOldGoldPurchaseModalState extends State<EditOldGoldPurchaseModal> {
                         icon: Icons.balance_outlined,
                       ),
                       ModalNumField(
-                        label: 'Gold rate (per g)',
+                        label: '${GoldCalc.purityLabel(_purity)} rate (per g)',
                         controller: _rate,
                         icon: Icons.attach_money_rounded,
                         required: true,

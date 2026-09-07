@@ -11,8 +11,11 @@ import 'package:provider/provider.dart';
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../../models/setting_model.dart';
+import '../../../models/receipt_data.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../services/receipt_pdf_service.dart';
 import '../../widgets/permission_guard.dart';
+import '../../widgets/receipt_preview_dialog.dart';
 
 /// Receipt customization tab — header/footer notes, tax line, logo toggle,
 /// plus a live preview that updates as you type.
@@ -158,10 +161,17 @@ class _ReceiptTabState extends State<ReceiptTab> {
           shopLogoPath: _logoCleared ? null : _logoPath,
           clearShopLogoPath: _logoCleared,
         );
-        await provider.saveSettings(updated);
+        final ok = await provider.saveSettings(updated);
         if (!mounted) return;
         messenger.showSnackBar(
-          const SnackBar(content: Text('Receipt settings saved')),
+          SnackBar(
+            content: Text(
+              ok
+                  ? 'Receipt settings saved'
+                  : provider.errorMessage ??
+                      'Could not save the receipt settings.',
+            ),
+          ),
         );
       },
     );
@@ -410,9 +420,48 @@ class _ReceiptTabState extends State<ReceiptTab> {
             ),
             const SizedBox(height: DsSpacing.lg),
 
+            _Label('Paper size'),
+            Text(
+              'Every receipt — printed, saved or shared — is rendered at '
+              'this size. Stored on this computer, so a counter with a '
+              'thermal roll and an office with an A4 printer can differ.',
+              style: DsType.small(color: DsColors.textSecondary),
+            ),
+            const SizedBox(height: DsSpacing.sm),
+            Wrap(
+              spacing: DsSpacing.sm,
+              runSpacing: DsSpacing.sm,
+              children: [
+                for (final f in ReceiptPdfService.formats)
+                  ChoiceChip(
+                    label: Text(ReceiptPdfService.formatLabels[f] ?? f),
+                    selected: provider.receiptFormat == f,
+                    onSelected: (_) => provider.setReceiptFormat(f),
+                    selectedColor: DsColors.gold50,
+                    labelStyle: provider.receiptFormat == f
+                        ? DsType.bodyStrong(color: DsColors.gold800)
+                        : DsType.body(color: DsColors.textSecondary),
+                    side: BorderSide(
+                      color: provider.receiptFormat == f
+                          ? DsColors.gold500
+                          : DsColors.border,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: DsSpacing.lg),
+
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                AppButton.secondary(
+                  label: 'Preview receipt',
+                  icon: Icons.visibility_outlined,
+                  size: AppButtonSize.md,
+                  tooltip: 'Render a sample receipt exactly as it will print',
+                  onPressed: () => _openPreview(provider),
+                ),
+                const SizedBox(width: DsSpacing.sm),
                 PermissionGuard(
                   module: 'Settings',
                   action: PermissionAction.update,
@@ -429,6 +478,87 @@ class _ReceiptTabState extends State<ReceiptTab> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Renders a sample receipt through the real PDF pipeline using the
+  /// values currently typed into the form — including unsaved edits — so
+  /// what the operator sees is exactly what the printer will produce.
+  void _openPreview(SettingsProvider provider) {
+    final shop = provider.settings;
+    final taxRate = double.tryParse(_taxRateCtrl.text.trim());
+    const subTotal = 633000.0;
+    const discount = 8000.0;
+    final taxAmount =
+        taxRate == null ? 0.0 : (subTotal - discount) * taxRate / 100;
+    final grandTotal = subTotal - discount + taxAmount;
+
+    final sample = ReceiptData(
+      shopName: shop?.shopName ?? 'Your shop name',
+      shopPhone: shop?.shopPhone,
+      shopAddress: shop?.shopAddress,
+      currency: shop?.currency ?? 'Rs',
+      invoiceNumber: 'SAMPLE-001',
+      date: DateFormat('dd MMM yyyy · HH:mm').format(DateTime.now()),
+      customerName: 'Sample customer',
+      customerPhone: '0300 0000000',
+      receiptTitle: 'INVOICE',
+      paymentStatus: 'partial',
+      items: const [
+        ReceiptLineItem(
+          name: 'Gold chain',
+          detail: '8.5g × 1',
+          price: 488000,
+          purity: '22k',
+          netWeight: 8.2,
+          wastageGrams: 0.3,
+          totalWeight: 8.5,
+          ratePerGram: 52000,
+          goldValue: 442000,
+          makingCharge: 41000,
+          stonePrice: 5000,
+        ),
+        ReceiptLineItem(
+          name: 'Diamond ring',
+          detail: '2.4g × 2',
+          price: 145000,
+          purity: '18k',
+          netWeight: 2.4,
+          wastageGrams: 0,
+          totalWeight: 2.4,
+          ratePerGram: 42500,
+          goldValue: 102000,
+          makingCharge: 18000,
+          stonePrice: 25000,
+          quantity: 2,
+        ),
+      ],
+      subTotal: subTotal,
+      discount: discount,
+      grandTotal: grandTotal,
+      paidAmount: 400000,
+      remaining: grandTotal - 400000,
+      headerNote: _headerCtrl.text.trim().isEmpty
+          ? null
+          : _headerCtrl.text.trim(),
+      footerMessage:
+          _footerCtrl.text.trim().isEmpty ? null : _footerCtrl.text.trim(),
+      terms: _termsCtrl.text.trim().isEmpty ? null : _termsCtrl.text.trim(),
+      taxRate: taxRate,
+      taxLabel:
+          _taxLabelCtrl.text.trim().isEmpty ? 'Tax' : _taxLabelCtrl.text.trim(),
+      taxAmount: taxAmount,
+      showShopLogo: _showLogo,
+      shopLogoPath: _logoCleared ? null : _logoPath,
+      goldRate24k: 56000,
+      goldRateUsed: 52000,
+      goldRatePurity: '22k',
+    );
+
+    ReceiptPreviewDialog.show(
+      context,
+      sample,
+      title: 'Sample receipt',
     );
   }
 

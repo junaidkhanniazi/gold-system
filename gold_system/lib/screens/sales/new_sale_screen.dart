@@ -1,4 +1,5 @@
 import 'package:assan_jewel/core/app_colors.dart';
+import 'package:assan_jewel/core/gold_calc.dart';
 import 'package:assan_jewel/core/receipt_builder.dart';
 import 'package:assan_jewel/design_system/tokens/tokens.dart';
 import 'package:assan_jewel/screens/widgets/item_image_view.dart';
@@ -15,6 +16,7 @@ import 'package:assan_jewel/providers/gold_rate_provider.dart';
 import 'package:assan_jewel/providers/customer_provider.dart';
 
 import 'package:assan_jewel/models/jewellery_item_model.dart';
+import 'package:assan_jewel/models/sale_item_model.dart';
 import 'package:assan_jewel/models/sale_model.dart';
 import 'package:assan_jewel/models/payment_model.dart';
 import 'package:assan_jewel/models/customer_model.dart';
@@ -46,7 +48,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   bool isLoading = true;
   String paymentMethod = "cash";
   CustomerModel? selectedCustomer;
-  String selectedPurity = "22k";
+  /// The POS opens on 24K; the operator can switch at any time and every
+  /// line in the cart is re-priced at the new karat's rate.
+  String selectedPurity = GoldCalc.defaultPurity;
 
   /// Product Selection State
   int? selectedProductIndex;
@@ -72,10 +76,14 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       await goldRateProvider.loadRates();
       await customerProvider.loadCustomers();
 
-      if (goldRateProvider.rates.isNotEmpty) {
-        final rate = goldRateProvider.rates.first.rate22k;
-        saleProvider.setGoldRate(rate);
-      }
+      // Price off today's rate automatically. `rateFor` falls back to the
+      // most recent rate when today's has not been entered yet, and derives
+      // any karat that has no dedicated column from 24K.
+      saleProvider.setPurity(
+        selectedPurity,
+        goldRateProvider.rateFor(selectedPurity),
+        rate24k: goldRateProvider.effectiveRate?.rate24k ?? 0,
+      );
 
       if (mounted) {
         setState(() {
@@ -118,15 +126,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   void _switchPurity(String purity) {
     setState(() => selectedPurity = purity);
     final rateProvider = context.read<GoldRateProvider>();
-    final sp = context.read<SaleProvider>();
-    if (rateProvider.rates.isNotEmpty) {
-      final rate = purity == "24k"
-          ? rateProvider.rates.first.rate24k
-          : purity == "21k"
-          ? rateProvider.rates.first.rate21k
-          : rateProvider.rates.first.rate22k;
-      sp.setGoldRate(rate);
-    }
+    context.read<SaleProvider>().setPurity(
+          purity,
+          rateProvider.rateFor(purity),
+          rate24k: rateProvider.effectiveRate?.rate24k ?? 0,
+        );
   }
 
   void _selectFirstProduct() {
@@ -209,9 +213,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       ).showSnackBar(const SnackBar(content: Text("Cart is empty")));
       return;
     }
-    final lastIndex = sp.cartItems.length - 1;
-    final lastItem = sp.cartItems[lastIndex];
-    _editWeightPopup(context, lastIndex, lastItem.weight ?? 0);
+    _editWeightPopup(context, sp.cartItems.length - 1);
   }
 
   void _clearProductSelection() {
@@ -403,6 +405,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
       paymentMethod: paymentMethod,
       paymentStatus: paymentAmount >= finalAmount ? "paid" : "partial",
       remainingAmount: remaining > 0 ? remaining : 0,
+      // Stamped here (not only inside createSale) so the receipt built
+      // from this object right after the save carries the date and the
+      // rates the sale was priced at.
+      createdOn: DateTime.now().toIso8601String(),
+      goldRate24k: saleProvider.rate24k,
+      goldRateUsed: saleProvider.goldRate,
     );
     final payment = PaymentModel(
       amount: paymentAmount,
@@ -517,9 +525,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
     final finalAmount = total - discount;
 
     final goldRateProvider = context.watch<GoldRateProvider>();
-    final latestRate = goldRateProvider.rates.isNotEmpty
-        ? goldRateProvider.rates.first
-        : null;
+    final latestRate = goldRateProvider.effectiveRate;
 
     return Shortcuts(
       shortcuts: GoldPosShortcuts.getShortcuts(),
@@ -527,9 +533,9 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         actions: GoldPosActions.build(
           onFocusSearch: _focusSearch,
           onOpenBarcodeScanner: _scanBarcode,
-          onSwitch24K: () => _switchPurity("24k"),
-          onSwitch22K: () => _switchPurity("22k"),
-          onSwitch21K: () => _switchPurity("21k"),
+          onSwitch24K: () => _switchPurity('24k'),
+          onSwitch22K: () => _switchPurity('22k'),
+          onSwitch21K: () => _switchPurity('21k'),
           onProductSelect: _selectFirstProduct,
           onProductNavigateLeft: _navigateProductLeft,
           onProductNavigateRight: _navigateProductRight,
@@ -662,8 +668,8 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
                               },
                               onDiscountChanged: (_) => setState(() {}),
                               onPayFull: _payFull,
-                              onEditCartItem: (index, weight) =>
-                                  _editWeightPopup(context, index, weight),
+                              onEditCartItem: (index, _) =>
+                                  _editWeightPopup(context, index),
                               onCompleteSale: _completeSale,
                             ),
                           ),
@@ -817,278 +823,21 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   }
 
   void _weightPopup(JewelleryItemModel item) {
-    final controller = TextEditingController(text: item.netWeight.toString());
-    bool addButtonFocused = true;
-
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return Dialog(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              child: Container(
-                width: 340,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.12),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    /// HEADER
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(16),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.scale_outlined,
-                            color: Colors.white,
-                            size: 17,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              "Enter Weight — ${item.name ?? ''}",
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: controller,
-                            keyboardType: TextInputType.number,
-                            autofocus: true,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            onSubmitted: (_) {
-                              if (addButtonFocused) {
-                                final weight =
-                                    double.tryParse(controller.text) ??
-                                    item.netWeight;
-                                context.read<SaleProvider>().addItemToCart(
-                                  itemId: item.id!,
-                                  weight: weight,
-                                  makingCharge: item.makingCharge,
-                                  stonePrice: item.stonePrice,
-                                );
-                                Navigator.pop(context);
-                              }
-                            },
-                            decoration: InputDecoration(
-                              labelText: "Weight (g)",
-                              labelStyle: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13,
-                              ),
-                              suffixText: "g",
-                              suffixStyle: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              filled: true,
-                              fillColor: DsColors.surface1,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: AppColors.border,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: AppColors.border,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: AppColors.primary,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    backgroundColor: !addButtonFocused
-                                        ? AppColors.border.withOpacity(0.1)
-                                        : Colors.transparent,
-                                  ),
-                                  child: const Text(
-                                    "Cancel",
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: addButtonFocused
-                                        ? AppColors.primary
-                                        : AppColors.primary.withOpacity(0.6),
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  onPressed: () {
-                                    final weight =
-                                        double.tryParse(controller.text) ??
-                                        item.netWeight;
-                                    context.read<SaleProvider>().addItemToCart(
-                                      itemId: item.id!,
-                                      weight: weight,
-                                      makingCharge: item.makingCharge,
-                                      stonePrice: item.stonePrice,
-                                    );
-                                    Navigator.pop(context);
-                                  },
-                                  child: const Text(
-                                    "Add to Cart",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _AddToCartDialog(item: item, purity: selectedPurity),
     );
   }
 
-  void _editWeightPopup(BuildContext context, int index, double weight) {
-    final controller = TextEditingController(text: weight.toString());
-    bool updateButtonFocused = true;
-
+  void _editWeightPopup(BuildContext context, int index) {
+    final cart = context.read<SaleProvider>().cartItems;
+    if (index < 0 || index >= cart.length) return;
+    final line = cart[index];
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              title: const Text("Edit Weight"),
-              content: TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                onSubmitted: (_) {
-                  if (updateButtonFocused) {
-                    final newWeight =
-                        double.tryParse(controller.text) ?? weight;
-                    context.read<SaleProvider>().updateCartItem(
-                      index,
-                      newWeight,
-                    );
-                    Navigator.pop(context);
-                  }
-                },
-                decoration: InputDecoration(
-                  labelText: "Weight (g)",
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  suffixText: "g",
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text("Cancel"),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: updateButtonFocused
-                        ? AppColors.primary
-                        : AppColors.primary.withOpacity(0.6),
-                  ),
-                  onPressed: () {
-                    final newWeight =
-                        double.tryParse(controller.text) ?? weight;
-                    context.read<SaleProvider>().updateCartItem(
-                      index,
-                      newWeight,
-                    );
-                    Navigator.pop(context);
-                  },
-                  child: const Text(
-                    "Update",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _EditCartLineDialog(index: index, line: line),
     );
   }
 }
@@ -1375,10 +1124,12 @@ class _ProductPanel extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
-                  items: const [
-                    DropdownMenuItem(value: "24k", child: Text("24K Gold")),
-                    DropdownMenuItem(value: "22k", child: Text("22K Gold")),
-                    DropdownMenuItem(value: "21k", child: Text("21K Gold")),
+                  items: [
+                    for (final code in GoldCalc.purityCodes)
+                      DropdownMenuItem(
+                        value: code,
+                        child: Text('${GoldCalc.purityLabel(code)} Gold'),
+                      ),
                   ],
                   onChanged: onPurityChanged,
                 ),
@@ -1439,7 +1190,8 @@ class _ProductPanel extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                "Active rate: ${selectedPurity.toUpperCase()} @ Rs ${saleProvider.goldRate}/g",
+                'Active rate: ${GoldCalc.purityLabel(selectedPurity)} '
+                '@ Rs ${saleProvider.goldRate.toStringAsFixed(0)}/g',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -2391,7 +2143,7 @@ class _CartPanel extends StatelessWidget {
 
 class _CartItemTile extends StatelessWidget {
   final JewelleryItemModel item;
-  final dynamic cartItem;
+  final SaleItemModel cartItem;
   final dynamic goldRate;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -2459,9 +2211,23 @@ class _CartItemTile extends StatelessWidget {
                       spacing: 5,
                       runSpacing: 4,
                       children: [
-                        _miniChip("${cartItem.weight}g"),
-                        _miniChip("Mkng: ${cartItem.makingCharge ?? 0}"),
-                        _miniChip("Stn: ${cartItem.stonePrice ?? 0}"),
+                        _miniChip(
+                          'Net ${GoldCalc.trimWeight(cartItem.effectiveNetWeight)}g',
+                        ),
+                        if ((cartItem.wastageGrams ?? 0) > 0)
+                          _miniChip(
+                            'Polish ${GoldCalc.trimWeight(cartItem.wastageGrams ?? 0)}g',
+                          ),
+                        _miniChip(
+                          'Total ${GoldCalc.trimWeight(cartItem.effectiveTotalWeight)}g',
+                        ),
+                        _miniChip(
+                          'Mkng ${(cartItem.makingCharge ?? 0).toStringAsFixed(0)}',
+                        ),
+                        if ((cartItem.stonePrice ?? 0) > 0)
+                          _miniChip(
+                            'Stn ${(cartItem.stonePrice ?? 0).toStringAsFixed(0)}',
+                          ),
                       ],
                     ),
                   ],
@@ -2648,6 +2414,413 @@ class _HintKey extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ADD TO CART / EDIT LINE DIALOGS
+//
+// Both show the same live breakdown the receipt prints — net weight,
+// polish/wastage, chargeable total weight, metal value, making charge and
+// line total — so the operator can see how the number was reached before
+// committing it, and correct a wastage figure on the spot.
+// ══════════════════════════════════════════════════════════════════════════════
+
+class _AddToCartDialog extends StatefulWidget {
+  const _AddToCartDialog({required this.item, required this.purity});
+
+  final JewelleryItemModel item;
+  final String purity;
+
+  @override
+  State<_AddToCartDialog> createState() => _AddToCartDialogState();
+}
+
+class _AddToCartDialogState extends State<_AddToCartDialog> {
+  late final TextEditingController _net = TextEditingController(
+    text: GoldCalc.trimWeight(widget.item.netWeight),
+  );
+  late final TextEditingController _wastage = TextEditingController(
+    text: GoldCalc.trimWeight(widget.item.wastageGrams),
+  );
+
+  @override
+  void dispose() {
+    _net.dispose();
+    _wastage.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final sp = context.read<SaleProvider>();
+    sp.addItemToCart(
+      item: widget.item,
+      netWeight: double.tryParse(_net.text) ?? widget.item.netWeight,
+      wastageGrams: double.tryParse(_wastage.text) ?? widget.item.wastageGrams,
+    );
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = context.watch<SaleProvider>();
+    final priced = sp.priceLine(
+      netWeight: double.tryParse(_net.text) ?? 0,
+      wastageGrams: double.tryParse(_wastage.text) ?? 0,
+      makingChargeType: widget.item.makingChargeType,
+      makingCharge: widget.item.makingCharge,
+      stonePrice: widget.item.stonePrice,
+    );
+
+    return _PosLineDialog(
+      title: 'Add — ${widget.item.name ?? ''}',
+      icon: Icons.add_shopping_cart_rounded,
+      netController: _net,
+      wastageController: _wastage,
+      onChanged: () => setState(() {}),
+      priced: priced,
+      purity: widget.item.purity ?? widget.purity,
+      makingChargeType: widget.item.makingChargeType,
+      unitMakingCharge: widget.item.makingCharge,
+      primaryLabel: 'Add to Cart',
+      onPrimary: _add,
+    );
+  }
+}
+
+class _EditCartLineDialog extends StatefulWidget {
+  const _EditCartLineDialog({required this.index, required this.line});
+
+  final int index;
+  final SaleItemModel line;
+
+  @override
+  State<_EditCartLineDialog> createState() => _EditCartLineDialogState();
+}
+
+class _EditCartLineDialogState extends State<_EditCartLineDialog> {
+  late final TextEditingController _net = TextEditingController(
+    text: GoldCalc.trimWeight(widget.line.effectiveNetWeight),
+  );
+  late final TextEditingController _wastage = TextEditingController(
+    text: GoldCalc.trimWeight(widget.line.wastageGrams ?? 0),
+  );
+
+  @override
+  void dispose() {
+    _net.dispose();
+    _wastage.dispose();
+    super.dispose();
+  }
+
+  void _update() {
+    context.read<SaleProvider>().updateCartItem(
+          widget.index,
+          double.tryParse(_net.text) ?? widget.line.effectiveNetWeight,
+          wastageGrams: double.tryParse(_wastage.text) ?? 0,
+        );
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sp = context.watch<SaleProvider>();
+    final priced = sp.priceLine(
+      netWeight: double.tryParse(_net.text) ?? 0,
+      wastageGrams: double.tryParse(_wastage.text) ?? 0,
+      makingChargeType: widget.line.makingChargeType,
+      makingCharge: widget.line.unitMakingCharge,
+      stonePrice: widget.line.unitStonePrice,
+      quantity: widget.line.quantity ?? 1,
+    );
+
+    return _PosLineDialog(
+      title: 'Edit line',
+      icon: Icons.edit_rounded,
+      netController: _net,
+      wastageController: _wastage,
+      onChanged: () => setState(() {}),
+      priced: priced,
+      purity: widget.line.purity ?? sp.purity,
+      makingChargeType: widget.line.makingChargeType,
+      unitMakingCharge: widget.line.unitMakingCharge,
+      primaryLabel: 'Update',
+      onPrimary: _update,
+    );
+  }
+}
+
+/// Shared chrome + breakdown table for the two dialogs above.
+class _PosLineDialog extends StatelessWidget {
+  const _PosLineDialog({
+    required this.title,
+    required this.icon,
+    required this.netController,
+    required this.wastageController,
+    required this.onChanged,
+    required this.priced,
+    required this.purity,
+    required this.makingChargeType,
+    required this.unitMakingCharge,
+    required this.primaryLabel,
+    required this.onPrimary,
+  });
+
+  final String title;
+  final IconData icon;
+  final TextEditingController netController;
+  final TextEditingController wastageController;
+  final VoidCallback onChanged;
+  final PricedLine priced;
+  final String purity;
+  final String? makingChargeType;
+  final double unitMakingCharge;
+  final String primaryLabel;
+  final VoidCallback onPrimary;
+
+  @override
+  Widget build(BuildContext context) {
+    final makingLabel = makingChargeType == 'fixed'
+        ? 'Making (fixed Rs ${unitMakingCharge.toStringAsFixed(0)})'
+        : 'Making (Rs ${unitMakingCharge.toStringAsFixed(0)}/g)';
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: DsSpacing.lg,
+                  vertical: DsSpacing.md,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(icon, color: Colors.white, size: 17),
+                    const SizedBox(width: DsSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .18),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        GoldCalc.purityLabel(purity),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(DsSpacing.lg),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _numField(
+                            controller: netController,
+                            label: 'Net weight (g)',
+                            autofocus: true,
+                            onSubmit: onPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: DsSpacing.sm),
+                        Expanded(
+                          child: _numField(
+                            controller: wastageController,
+                            label: 'Polish / wastage (g)',
+                            onSubmit: onPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: DsSpacing.md),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: DsSpacing.md,
+                        vertical: DsSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: DsColors.surface1,
+                        borderRadius: DsRadius.mdR,
+                        border: Border.all(color: DsColors.border),
+                      ),
+                      child: Column(
+                        children: [
+                          _row('Total weight',
+                              '${GoldCalc.trimWeight(priced.totalWeight)} g'),
+                          _row(
+                            'Gold @ Rs ${priced.ratePerGram.toStringAsFixed(0)}/g',
+                            'Rs ${priced.goldValue.toStringAsFixed(0)}',
+                          ),
+                          _row(makingLabel,
+                              'Rs ${priced.makingCharge.toStringAsFixed(0)}'),
+                          if (priced.stonePrice > 0)
+                            _row('Stone',
+                                'Rs ${priced.stonePrice.toStringAsFixed(0)}'),
+                          const Divider(height: DsSpacing.lg),
+                          _row(
+                            'Item total',
+                            'Rs ${priced.lineTotal.toStringAsFixed(0)}',
+                            strong: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: DsSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(context),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: AppColors.border),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: DsSpacing.sm),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            onPressed: onPrimary,
+                            child: Text(
+                              primaryLabel,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _numField({
+    required TextEditingController controller,
+    required String label,
+    required VoidCallback onSubmit,
+    bool autofocus = false,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      autofocus: autofocus,
+      onChanged: (_) => onChanged(),
+      onSubmitted: (_) => onSubmit(),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+      ],
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 12,
+        ),
+        isDense: true,
+        filled: true,
+        fillColor: DsColors.surface1,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(String label, String value, {bool strong = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: strong
+                  ? DsType.bodyStrong()
+                  : DsType.small(color: DsColors.textSecondary),
+            ),
+          ),
+          Text(
+            value,
+            style: strong
+                ? DsType.bodyStrong(color: DsColors.gold700)
+                : DsType.mono(size: 12),
+          ),
+        ],
+      ),
     );
   }
 }

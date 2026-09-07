@@ -285,9 +285,17 @@ class LocalSalesService {
   }) async {
     final db = await _dbService.database;
 
+    // Every row gets a timestamp, from one clock, here. Callers used to be
+    // trusted to set `createdOn` and none of them did, so sales landed with
+    // a NULL date: the dashboard's "today" and "this month" figures skip
+    // undated rows and therefore always read zero, receipts printed with no
+    // date, and any date-ordered report silently dropped the sale.
+    final now = DateTime.now().toIso8601String();
+
     return await db.transaction((txn) async {
       final saleMap = sale.toJson();
       saleMap.remove('id');
+      saleMap['createdOn'] ??= now;
 
       final saleId = await txn.insert(
         'sales',
@@ -299,6 +307,7 @@ class LocalSalesService {
         final map = item.toJson();
         map.remove('id');
         map['saleId'] = saleId;
+        map['createdOn'] ??= now;
 
         await txn.insert(
           'sale_items',
@@ -311,6 +320,8 @@ class LocalSalesService {
         final map = payment.toJson();
         map.remove('id');
         map['saleId'] = saleId;
+        map['createdOn'] ??= now;
+        map['paymentDate'] ??= now;
 
         await txn.insert(
           'payments',

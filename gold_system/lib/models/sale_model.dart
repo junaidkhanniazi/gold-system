@@ -11,6 +11,14 @@ class SaleModel {
   final String? paymentStatus;
   final String? paymentMethod;
   final double? remainingAmount;
+
+  /// 24K rate of the day the sale was made, per gram. Printed on the
+  /// receipt so a customer can verify the metal valuation later.
+  final double? goldRate24k;
+
+  /// The rate actually applied to the sale's items, per gram.
+  final double? goldRateUsed;
+
   final String? createdOn;
   final int? userId;
   final int? isSynced;
@@ -28,6 +36,8 @@ class SaleModel {
     this.createdOn,
     this.userId,
     this.remainingAmount,
+    this.goldRate24k,
+    this.goldRateUsed,
     this.isSynced = 0,
   });
 
@@ -45,6 +55,8 @@ class SaleModel {
       createdOn: parseString(json['createdOn']),
       userId: parseIntOrNull(json['userId']),
       remainingAmount: parseDouble(json['remainingAmount']),
+      goldRate24k: parseDouble(json['goldRate24k']),
+      goldRateUsed: parseDouble(json['goldRateUsed']),
       isSynced: parseIntOrNull(json['isSynced']),
     );
   }
@@ -60,6 +72,8 @@ class SaleModel {
       'finalAmount': finalAmount,
       'paymentStatus': paymentStatus,
       'remainingAmount': remainingAmount,
+      'goldRate24k': goldRate24k,
+      'goldRateUsed': goldRateUsed,
       'paymentMethod': paymentMethod,
       'createdOn': createdOn,
       'userId': userId,
@@ -79,6 +93,9 @@ class SaleModel {
     String? paymentMethod,
     String? createdOn,
     int? userId,
+    double? remainingAmount,
+    double? goldRate24k,
+    double? goldRateUsed,
     int? isSynced,
   }) {
     return SaleModel(
@@ -93,6 +110,9 @@ class SaleModel {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       createdOn: createdOn ?? this.createdOn,
       userId: userId ?? this.userId,
+      remainingAmount: remainingAmount ?? this.remainingAmount,
+      goldRate24k: goldRate24k ?? this.goldRate24k,
+      goldRateUsed: goldRateUsed ?? this.goldRateUsed,
       isSynced: isSynced ?? this.isSynced,
     );
   }

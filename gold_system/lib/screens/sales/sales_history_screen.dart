@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/receipt_builder.dart';
 import '../../core/report_export_service.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
@@ -26,6 +27,7 @@ import '../../providers/sale_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/receipt_pdf_service.dart';
 import '../widgets/permission_guard.dart';
+import '../widgets/receipt_preview_dialog.dart';
 
 /// Modern Atelier Sales History screen.
 ///
@@ -186,41 +188,29 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     );
   }
 
-  // ── RECEIPT / WHATSAPP / SAVE PDF (preserved) ─────────────────────
+  // ── RECEIPT / WHATSAPP / SAVE PDF ─────────────────────────────────
+
+  /// Assembles the receipt through [ReceiptBuilder].
+  ///
+  /// This screen used to hand-roll its own `ReceiptData`, which silently
+  /// dropped every field from Settings → Receipt (header note, footer,
+  /// terms, tax line, logo) and the per-line metal breakdown. That is why
+  /// receipt settings "did not reflect" on printed and shared receipts:
+  /// the post-sale dialog used the builder, everything reprinted from
+  /// history did not.
   ReceiptData _buildReceiptData(
     SaleReceiptViewModel receipt,
     CustomerModel? customer,
     SettingsProvider stp,
     InventoryProvider ip,
   ) {
-    return ReceiptData(
-      shopName: stp.settings?.shopName,
-      shopPhone: stp.settings?.shopPhone,
-      shopAddress: stp.settings?.shopAddress,
-      currency: stp.settings?.currency ?? 'Rs',
-      invoiceNumber: receipt.sale.invoiceNumber,
-      date: receipt.sale.createdOn?.split('T')[0] ?? '',
-      customerName: customer?.name,
-      customerPhone: customer?.phone,
-      receiptTitle: 'SALES INVOICE',
-      paymentStatus: receipt.sale.paymentStatus,
-      items: receipt.items.map((item) {
-        final inv = ip.items.firstWhere(
-          (i) => i.id == item.itemId,
-          orElse: () => JewelleryItemModel(name: 'Item'),
-        );
-        return ReceiptLineItem(
-          name: inv.name ?? 'Item',
-          detail:
-              '${(item.weight ?? 0).toStringAsFixed(1)}g × ${item.quantity ?? 1}',
-          price: item.price ?? 0,
-        );
-      }).toList(),
-      subTotal: receipt.sale.totalAmount ?? 0,
-      discount: receipt.sale.discount ?? 0,
-      grandTotal: receipt.sale.finalAmount ?? 0,
-      paidAmount: receipt.totalPaid,
-      remaining: receipt.remaining,
+    return ReceiptBuilder.fromSale(
+      sale: receipt.sale,
+      saleItems: receipt.items,
+      payments: receipt.payments,
+      inventory: ip.items,
+      customer: customer,
+      settings: stp.settings ?? receipt.shop,
     );
   }
 
@@ -242,7 +232,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: 'A4',
+        printerType: stp.receiptFormat,
       );
       await Printing.sharePdf(
         bytes: bytes,
@@ -280,7 +270,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: 'A4',
+        printerType: stp.receiptFormat,
       );
 
       Directory dir;
@@ -1013,7 +1003,7 @@ class SaleReceiptDialog extends StatelessWidget {
                 onPressed: () => _printReceipt(context),
                 icon: const Icon(Icons.print, color: Colors.white),
                 label: const Text(
-                  'Print Receipt',
+                  'Preview & Print',
                   style: TextStyle(color: Colors.white),
                 ),
               ),
@@ -1024,42 +1014,29 @@ class SaleReceiptDialog extends StatelessWidget {
     );
   }
 
+  /// Opens the print preview for this sale.
+  ///
+  /// The preview renders the real PDF at the shop's paper size, so what
+  /// the operator approves is byte-for-byte what the printer receives.
   Future<void> _printReceipt(BuildContext context) async {
     final ip = context.read<InventoryProvider>();
+    final stp = context.read<SettingsProvider>();
 
-    final receiptData = ReceiptData(
-      shopName: receipt.shop?.shopName,
-      shopPhone: receipt.shop?.shopPhone,
-      shopAddress: receipt.shop?.shopAddress,
-      currency: receipt.shop?.currency ?? 'Rs',
-      invoiceNumber: receipt.sale.invoiceNumber,
-      date: receipt.sale.createdOn?.split('T')[0] ?? '',
-      customerName: customer?.name ?? 'Walk-in',
-      customerPhone: customer?.phone,
-      items: receipt.items.map((item) {
-        final inv = ip.items.firstWhere(
-          (i) => i.id == item.itemId,
-          orElse: () => JewelleryItemModel(name: 'Item'),
-        );
-        return ReceiptLineItem(
-          name: inv.name ?? 'Item ${item.itemId}',
-          detail: '${item.weight}g × ${item.quantity}',
-          price: item.price ?? 0,
-        );
-      }).toList(),
-      subTotal: receipt.sale.totalAmount ?? 0,
-      discount: receipt.sale.discount ?? 0,
-      grandTotal: receipt.sale.finalAmount ?? 0,
-      paidAmount: receipt.totalPaid,
-      remaining: receipt.remaining,
-      paymentStatus: receipt.sale.paymentStatus,
+    final receiptData = ReceiptBuilder.fromSale(
+      sale: receipt.sale,
+      saleItems: receipt.items,
+      payments: receipt.payments,
+      inventory: ip.items,
+      customer: customer,
+      settings: stp.settings ?? receipt.shop,
     );
 
-    final bytes = await ReceiptPdfService.generateWithPrinterType(
+    if (!context.mounted) return;
+    await ReceiptPreviewDialog.show(
+      context,
       receiptData,
-      printerType: 'A4',
+      title: 'Invoice ${receipt.sale.invoiceNumber ?? ""}'.trim(),
     );
-    await ReceiptPdfService.printReceiptPdf(bytes);
   }
 }
 

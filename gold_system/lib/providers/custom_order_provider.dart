@@ -81,73 +81,98 @@ class CustomOrderProvider extends ChangeNotifier {
   }
 
   /// ADD
+  ///
+  /// Local write happens first and unconditionally. The previous version
+  /// resolved the customer's and karigar's *server* ids up front and threw
+  /// "not synced yet" when either was missing — which is the normal state
+  /// of an offline-first desktop install and of every order with no
+  /// karigar assigned, so nothing was ever saved. Server mirroring is now
+  /// strictly best-effort: when it cannot run the row simply stays
+  /// `isSynced = 0` for [syncUnsyncedOrders] to push later.
   Future<bool> addOrder(CustomOrderModel order) async {
     try {
       final userId = await _getUserId();
 
       if (PlatformHelper.isDesktop) {
-        /// 🔥 STEP 1: FETCH LOCAL CUSTOMER
-        final localCustomer = await _localCustomerService.getCustomerById(
-          order.customerId!,
+        final insertedId = await _localService.createOrder(
+          order.copyWith(userId: userId),
         );
 
-        if (localCustomer?.serverId == null) {
-          throw Exception("Customer not synced yet");
-        }
-
-        /// 🔥 STEP 2: FETCH LOCAL KARIGAR
-        final localKarigar = await _localKarigarService.getKarigarById(
-          order.karigarId!,
-        );
-
-        if (localKarigar?.serverId == null) {
-          throw Exception("Karigar not synced yet");
-        }
-
-        /// 🔥 LOCAL SAVE
-        final localOrder = order.copyWith(
-          userId: userId,
-          customerId: order.customerId,
-          karigarId: order.karigarId,
-        );
-
-        final insertedId = await _localService.createOrder(localOrder);
-
-        /// 🔥 SERVER SAVE
         if (await _canSync()) {
-          final serverPayload = order.copyWith(
-            userId: userId,
-            customerId: localCustomer!.serverId,
-            karigarId: localKarigar!.serverId,
-          );
-
-          final response = await _remoteService.createOrder(
-            serverPayload.toJson(),
-          );
-
-          final serverOrder = response['order'];
-
-          if (serverOrder != null) {
-            await _localService.updateServerId(insertedId, serverOrder['id']);
-            await _localService.updateSyncStatus(insertedId, 1);
-          }
+          await _mirrorToServer(localId: insertedId, order: order, userId: userId);
         }
       } else {
         /// MOBILE
-        final orderWithUserId = order.copyWith(userId: userId);
-        await _remoteService.createOrder(orderWithUserId.toJson());
+        await _remoteService.createOrder(order.copyWith(userId: userId).toJson());
       }
 
       await loadOrders();
       return true;
-    } catch (e) {
+    } catch (e, stack) {
+      debugPrint("❌ ADD ORDER FAILED: $e");
+      debugPrint('$stack');
       _errorMessage = e.toString();
       notifyListeners();
       return false;
     }
   }
 
+  /// Pushes a locally-saved order to the server, translating local FK ids
+  /// to their server counterparts. Returns silently when a referenced
+  /// customer/karigar has not been synced yet — the order stays pending
+  /// rather than failing the user's save.
+  Future<void> _mirrorToServer({
+    required int localId,
+    required CustomOrderModel order,
+    required int userId,
+  }) async {
+    try {
+      int? customerServerId;
+      if (order.customerId != null) {
+        customerServerId =
+            (await _localCustomerService.getCustomerById(order.customerId!))
+                ?.serverId;
+        if (customerServerId == null) {
+          debugPrint("⏸ Order $localId held back: customer not synced yet.");
+          return;
+        }
+      }
+
+      int? karigarServerId;
+      if (order.karigarId != null) {
+        karigarServerId =
+            (await _localKarigarService.getKarigarById(order.karigarId!))
+                ?.serverId;
+        if (karigarServerId == null) {
+          debugPrint("⏸ Order $localId held back: karigar not synced yet.");
+          return;
+        }
+      }
+
+      final response = await _remoteService.createOrder(
+        order
+            .copyWith(
+              userId: userId,
+              customerId: customerServerId,
+              karigarId: karigarServerId,
+            )
+            .toJson(),
+      );
+
+      final serverOrder = response['order'];
+      if (serverOrder != null) {
+        await _localService.updateServerId(localId, serverOrder['id']);
+        await _localService.updateSyncStatus(localId, 1);
+      }
+    } catch (e) {
+      // Never fail the local save because the network did.
+      debugPrint("⚠️ Custom order server mirror failed: $e");
+    }
+  }
+
   /// UPDATE
+  ///
+  /// Same shape as [addOrder]: local first, server best-effort.
   Future<bool> updateOrder(CustomOrderModel order) async {
     try {
       final userId = await _getUserId();
@@ -155,55 +180,68 @@ class CustomOrderProvider extends ChangeNotifier {
       if (PlatformHelper.isDesktop) {
         final existing = await _localService.getOrderById(order.id!);
 
-        /// LOCAL UPDATE
         final updatedLocal = order.copyWith(
           createdOn: existing?.createdOn,
           userId: userId,
-          customerId: order.customerId,
-          karigarId: order.karigarId,
         );
 
         await _localService.updateOrder(updatedLocal);
 
-        /// 🔥 MAP IDS
-        final localCustomer = await _localCustomerService.getCustomerById(
-          order.customerId!,
-        );
-
-        final localKarigar = await _localKarigarService.getKarigarById(
-          order.karigarId!,
-        );
-
-        if (localCustomer?.serverId == null || localKarigar?.serverId == null) {
-          throw Exception("Customer/Karigar not synced yet");
-        }
-
-        /// SERVER UPDATE
         if (await _canSync()) {
-          final serverPayload = updatedLocal.copyWith(
-            customerId: localCustomer!.serverId,
-            karigarId: localKarigar!.serverId,
-          );
+          try {
+            final fresh = await _localService.getOrderById(order.id!);
+            if (fresh?.serverId == null) {
+              // Never reached the server on create — push it now instead.
+              await _mirrorToServer(
+                localId: order.id!,
+                order: updatedLocal,
+                userId: userId,
+              );
+            } else {
+              final customerServerId = order.customerId == null
+                  ? null
+                  : (await _localCustomerService
+                          .getCustomerById(order.customerId!))
+                      ?.serverId;
+              final karigarServerId = order.karigarId == null
+                  ? null
+                  : (await _localKarigarService
+                          .getKarigarById(order.karigarId!))
+                      ?.serverId;
 
-          final fresh = await _localService.getOrderById(order.id!);
-
-          if (fresh?.serverId != null) {
-            await _remoteService.updateOrder(
-              fresh!.serverId!,
-              serverPayload.toJson(),
-            );
-
-            await _localService.updateSyncStatus(order.id!, 1);
+              if ((order.customerId != null && customerServerId == null) ||
+                  (order.karigarId != null && karigarServerId == null)) {
+                debugPrint("⏸ Order update held back: FK not synced yet.");
+              } else {
+                await _remoteService.updateOrder(
+                  fresh!.serverId!,
+                  updatedLocal
+                      .copyWith(
+                        customerId: customerServerId,
+                        karigarId: karigarServerId,
+                      )
+                      .toJson(),
+                );
+                await _localService.updateSyncStatus(order.id!, 1);
+              }
+            }
+          } catch (e) {
+            debugPrint("⚠️ Custom order server update failed: $e");
           }
         }
       } else {
         /// MOBILE
-        await _remoteService.updateOrder((order.serverId ?? order.id)!, order.toJson());
+        await _remoteService.updateOrder(
+          (order.serverId ?? order.id)!,
+          order.toJson(),
+        );
       }
 
       await loadOrders();
       return true;
-    } catch (e) {
+    } catch (e, stack) {
+      debugPrint("❌ UPDATE ORDER FAILED: $e");
+      debugPrint('$stack');
       _errorMessage = e.toString();
       notifyListeners();
       return false;

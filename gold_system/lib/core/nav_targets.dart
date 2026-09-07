@@ -114,6 +114,17 @@ const List<NavTarget> kNavTargets = [
     keywords: ['audit', 'changes'],
   ),
   NavTarget(
+    index: 16,
+    title: 'Gold Lab',
+    icon: Icons.biotech_rounded,
+    module: 'Inventory',
+    group: 'Inventory',
+    keywords: [
+      'purity', 'karat', 'density', 'test', 'specific gravity', 'assay',
+      'check gold',
+    ],
+  ),
+  NavTarget(
     index: 10,
     title: 'Gold Rates',
     icon: Icons.attach_money_rounded,
@@ -130,6 +141,17 @@ const List<NavTarget> kNavTargets = [
     module: 'Customers',
     group: 'Customers',
     keywords: ['clients', 'buyers'],
+  ),
+  NavTarget(
+    index: 22,
+    title: 'Customer Ledger',
+    icon: Icons.account_balance_wallet_rounded,
+    module: 'Customers',
+    group: 'Customers',
+    keywords: [
+      'account', 'statement', 'balance', 'khata', 'debit', 'credit',
+      'outstanding', 'due',
+    ],
   ),
 
   // ── Work ───────────────────────────────────────────────────────────

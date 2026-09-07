@@ -14,12 +14,14 @@ import '../categroy/category_screen.dart';
 import '../custom-order/add_custom_order_modal.dart';
 import '../custom-order/custom_orders_screen.dart';
 import '../customer/add_customer_modal.dart';
+import '../customer/customer_ledger_screen.dart';
 import '../customer/customers_screen.dart';
 import '../dashboard/dashboard.dart';
 import '../exchange/add_exchange_modal.dart';
 import '../exchange/exchange_screen.dart';
 import '../expenses/add_expense_modal.dart';
 import '../expenses/expenses_screen.dart';
+import '../gold_lab/gold_lab_screen.dart';
 import '../gold_rates/add_gold_rate_modal.dart';
 import '../gold_rates/gold_rates_screen.dart';
 import '../inventory/add_item_modal.dart';
@@ -121,6 +123,8 @@ class _MainLayoutState extends State<MainLayout> {
         return const CustomOrdersScreen();
       case 15:
         return const KarigarsScreen();
+      case 16:
+        return const GoldLabScreen();
       case 17:
         return const ExpensesScreen();
       case 18:
@@ -133,6 +137,8 @@ class _MainLayoutState extends State<MainLayout> {
         return const ShopSettingsScreen(
           initialTab: ShopSettingsTab.subscription,
         );
+      case 22:
+        return const CustomerLedgerScreen();
       default:
         return const Center(child: Text('Page Not Found'));
     }

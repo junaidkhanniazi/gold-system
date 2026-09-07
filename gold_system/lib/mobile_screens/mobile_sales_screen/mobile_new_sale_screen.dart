@@ -1,3 +1,4 @@
+import 'package:assan_jewel/core/gold_calc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -39,7 +40,7 @@ class _MobileNewSaleScreenState extends State<MobileNewSaleScreen> {
 
   String _paymentMethod = 'cash';
   CustomerModel? _selectedCustomer;
-  String _selectedPurity = '22k';
+  String _selectedPurity = GoldCalc.defaultPurity;
   bool _isLoading = true;
 
   @override
@@ -59,9 +60,11 @@ class _MobileNewSaleScreenState extends State<MobileNewSaleScreen> {
       ]);
       if (!mounted) return;
 
-      if (goldRateProvider.rates.isNotEmpty) {
-        saleProvider.setGoldRate(goldRateProvider.rates.first.rate22k);
-      }
+      saleProvider.setPurity(
+        _selectedPurity,
+        goldRateProvider.rateFor(_selectedPurity),
+        rate24k: goldRateProvider.effectiveRate?.rate24k ?? 0,
+      );
       setState(() => _isLoading = false);
     });
   }
@@ -184,12 +187,15 @@ class _MobileNewSaleScreenState extends State<MobileNewSaleScreen> {
                 isExpanded: true,
                 style: DsType.bodyStrong(),
                 icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-                items: const [
-                  DropdownMenuItem(value: '24k', child: Text('24K')),
-                  DropdownMenuItem(value: '22k', child: Text('22K')),
-                  DropdownMenuItem(value: '21k', child: Text('21K')),
+                items: [
+                  for (final code in GoldCalc.purityCodes)
+                    DropdownMenuItem(
+                      value: code,
+                      child: Text(GoldCalc.purityLabel(code)),
+                    ),
                 ],
-                onChanged: (v) => _changePurity(v ?? '22k'),
+                onChanged: (v) =>
+                    _changePurity(v ?? GoldCalc.defaultPurity),
               ),
             ),
           ),
@@ -493,14 +499,11 @@ class _MobileNewSaleScreenState extends State<MobileNewSaleScreen> {
   void _changePurity(String purity) {
     setState(() => _selectedPurity = purity);
     final rateProvider = context.read<GoldRateProvider>();
-    if (rateProvider.rates.isNotEmpty) {
-      final rate = purity == '24k'
-          ? rateProvider.rates.first.rate24k
-          : purity == '21k'
-              ? rateProvider.rates.first.rate21k
-              : rateProvider.rates.first.rate22k;
-      context.read<SaleProvider>().setGoldRate(rate);
-    }
+    context.read<SaleProvider>().setPurity(
+          purity,
+          rateProvider.rateFor(purity),
+          rate24k: rateProvider.effectiveRate?.rate24k ?? 0,
+        );
   }
 
   Future<void> _completeSale(SaleProvider saleProvider) async {
@@ -537,6 +540,12 @@ class _MobileNewSaleScreenState extends State<MobileNewSaleScreen> {
       paymentMethod: _paymentMethod,
       paymentStatus: paymentAmount >= finalAmount ? 'paid' : 'partial',
       remainingAmount: remaining > 0 ? remaining : 0,
+      // Stamped here (not only inside createSale) so the receipt built
+      // from this object right after the save carries the date and the
+      // rates the sale was priced at.
+      createdOn: DateTime.now().toIso8601String(),
+      goldRate24k: saleProvider.rate24k,
+      goldRateUsed: saleProvider.goldRate,
     );
     final payment = PaymentModel(
       amount: paymentAmount,
@@ -670,11 +679,9 @@ class _MobileNewSaleScreenState extends State<MobileNewSaleScreen> {
         primaryIcon: Icons.add_rounded,
         onPrimary: () {
           context.read<SaleProvider>().addItemToCart(
-                itemId: item.id!,
-                weight:
+                item: item,
+                netWeight:
                     double.tryParse(controller.text) ?? item.netWeight,
-                makingCharge: item.makingCharge,
-                stonePrice: item.stonePrice,
               );
           Navigator.of(sheetCtx).pop();
           _toast('Added to cart.');

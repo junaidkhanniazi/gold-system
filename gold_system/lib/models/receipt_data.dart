@@ -1,16 +1,68 @@
+/// One printed line on a receipt.
+///
+/// Sales carry a full metal breakdown (net / polish / total weight, the
+/// rate applied, making charge). Other transaction types — repair,
+/// exchange, custom order — only fill [name], [detail] and [price], and
+/// the renderers collapse to the simple two-column layout for them.
 class ReceiptLineItem {
-  final String name;
-  final String detail; // e.g. "20g × 1"
-  final double price;
-
   const ReceiptLineItem({
     required this.name,
     required this.detail,
     required this.price,
+    this.purity,
+    this.netWeight,
+    this.wastageGrams,
+    this.totalWeight,
+    this.ratePerGram,
+    this.goldValue,
+    this.makingCharge,
+    this.stonePrice,
+    this.quantity = 1,
   });
+
+  final String name;
+
+  /// Short free-text descriptor, e.g. `12.5g × 1`. Used as the fallback
+  /// when there is no metal breakdown.
+  final String detail;
+
+  /// Line total — what the customer pays for this row.
+  final double price;
+
+  // ── Metal breakdown (sales only; null elsewhere) ─────────────────
+
+  /// Karat the line was priced at, e.g. `22k`.
+  final String? purity;
+
+  /// Metal weight excluding stones and polish/wastage.
+  final double? netWeight;
+
+  /// Polish / wastage in grams.
+  final double? wastageGrams;
+
+  /// `netWeight + wastageGrams` — the weight gold was priced on.
+  final double? totalWeight;
+
+  /// Rate applied to this line, per gram.
+  final double? ratePerGram;
+
+  /// `totalWeight × ratePerGram`.
+  final double? goldValue;
+
+  /// Making charge in currency for the whole line.
+  final double? makingCharge;
+
+  /// Stone price in currency for the whole line.
+  final double? stonePrice;
+
+  final int quantity;
+
+  /// True when this line has enough detail to print the full weight
+  /// breakdown rather than the plain name/detail/amount row.
+  bool get hasMetalBreakdown => totalWeight != null && totalWeight! > 0;
 }
 
-/// Payload for the receipt PDF renderer. Everything except items + totals is
+/// Payload for the receipt renderers. Everything except items + totals is
 /// optional, so the same struct is reused by every transaction type (sale,
 /// repair, exchange, old gold, custom order) — they each pass what's
 /// meaningful and leave the rest null.
@@ -59,6 +111,27 @@ class ReceiptData {
   /// the "A" wordmark fallback.
   final String? shopLogoPath;
 
+  // ── Rate footer ───────────────────────────────────────────────────
+
+  /// 24K rate per gram on the day of the transaction. Printed so the
+  /// customer can verify the metal valuation.
+  final double? goldRate24k;
+
+  /// The rate per gram actually applied to the items.
+  final double? goldRateUsed;
+
+  /// Purity the [goldRateUsed] belongs to, e.g. `22k`.
+  final String? goldRatePurity;
+
+  /// True when at least one rate is known, so the renderers can skip the
+  /// whole rate strip rather than printing "Rs 0".
+  bool get hasRateInfo =>
+      (goldRate24k ?? 0) > 0 || (goldRateUsed ?? 0) > 0;
+
+  /// True when any line carries a metal breakdown, which switches the
+  /// items table to the detailed column layout.
+  bool get hasMetalBreakdown => items.any((i) => i.hasMetalBreakdown);
+
   const ReceiptData({
     this.shopName,
     this.shopPhone,
@@ -85,5 +158,8 @@ class ReceiptData {
     this.taxAmount = 0,
     this.showShopLogo = true,
     this.shopLogoPath,
+    this.goldRate24k,
+    this.goldRateUsed,
+    this.goldRatePurity,
   });
 }

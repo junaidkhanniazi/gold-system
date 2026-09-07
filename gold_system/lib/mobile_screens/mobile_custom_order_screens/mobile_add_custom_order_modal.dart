@@ -86,11 +86,25 @@ class _MobileAddCustomOrderModalState extends State<MobileAddCustomOrderModal> {
         status: _status,
         createdOn: DateTime.now().toIso8601String(),
       );
-      await context.read<CustomOrderProvider>().addOrder(order);
+      final provider = context.read<CustomOrderProvider>();
+      final ok = await provider.addOrder(order);
       if (!mounted) return;
-      navigator.pop();
+
+      if (!ok) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              provider.errorMessage ?? 'Could not save the custom order.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      navigator.pop(true);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Custom order created.')),
+        const SnackBar(content: Text('Custom order saved.')),
       );
     } catch (e) {
       if (!mounted) return;

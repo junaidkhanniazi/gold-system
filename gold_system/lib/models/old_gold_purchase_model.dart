@@ -10,6 +10,13 @@ class OldGoldPurchaseModel {
   final double? deductionPercent;
   final double? finalWeight;
   final double? rateUsed;
+
+  /// Karat the piece was valued at, e.g. `21k`. Drives the rate applied.
+  final String? purity;
+
+  /// Unit the operator typed the weights in (`gram`/`tola`/`masha`/`ratti`).
+  /// Weights are always *stored* in grams; this is only how they were entered.
+  final String? weightUnit;
   final double? totalPaid;
   final String? createdOn;
   final int? userId;
@@ -25,6 +32,8 @@ class OldGoldPurchaseModel {
     this.deductionPercent,
     this.finalWeight,
     this.rateUsed,
+    this.purity,
+    this.weightUnit,
     this.totalPaid,
     this.createdOn,
     this.userId,
@@ -42,6 +51,8 @@ class OldGoldPurchaseModel {
       deductionPercent: parseDouble(json['deductionPercent']),
       finalWeight: parseDouble(json['finalWeight']),
       rateUsed: parseDouble(json['rateUsed']),
+      purity: parseString(json['purity']),
+      weightUnit: parseString(json['weightUnit']),
       totalPaid: parseDouble(json['totalPaid']),
       createdOn: parseString(json['createdOn']),
       userId: parseIntOrNull(json['userId']),
@@ -60,6 +71,8 @@ class OldGoldPurchaseModel {
       'deductionPercent': deductionPercent,
       'finalWeight': finalWeight,
       'rateUsed': rateUsed,
+      'purity': purity,
+      'weightUnit': weightUnit,
       'totalPaid': totalPaid,
       'createdOn': createdOn,
       'userId': userId,
@@ -77,6 +90,8 @@ class OldGoldPurchaseModel {
     double? deductionPercent,
     double? finalWeight,
     double? rateUsed,
+    String? purity,
+    String? weightUnit,
     double? totalPaid,
     String? createdOn,
     int? userId,
@@ -92,6 +107,8 @@ class OldGoldPurchaseModel {
       deductionPercent: deductionPercent ?? this.deductionPercent,
       finalWeight: finalWeight ?? this.finalWeight,
       rateUsed: rateUsed ?? this.rateUsed,
+      purity: purity ?? this.purity,
+      weightUnit: weightUnit ?? this.weightUnit,
       totalPaid: totalPaid ?? this.totalPaid,
       createdOn: createdOn ?? this.createdOn,
       userId: userId ?? this.userId,

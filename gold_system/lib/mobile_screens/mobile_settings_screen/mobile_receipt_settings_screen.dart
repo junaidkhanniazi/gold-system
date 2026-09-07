@@ -11,6 +11,7 @@ import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../models/setting_model.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/receipt_pdf_service.dart';
 import '../../screens/widgets/permission_guard.dart';
 
 /// Mobile equivalent of desktop `ReceiptTab`. Logo upload + header/footer
@@ -157,12 +158,60 @@ class _MobileReceiptSettingsScreenState
           shopLogoPath: _logoCleared ? null : _logoPath,
           clearShopLogoPath: _logoCleared,
         );
-        await provider.saveSettings(updated);
+        final ok = await provider.saveSettings(updated);
         if (!mounted) return;
         messenger.showSnackBar(
-          const SnackBar(content: Text('Receipt settings saved.')),
+          SnackBar(
+            content: Text(
+              ok
+                  ? 'Receipt settings saved.'
+                  : provider.errorMessage ??
+                      'Could not save the receipt settings.',
+            ),
+          ),
         );
       },
+    );
+  }
+
+  /// Paper size the receipts are rendered and printed at. Device-local:
+  /// the phone's paired printer is not necessarily the shop counter's.
+  Widget _paperSizeCard(SettingsProvider provider) {
+    return AppCard(
+      padding: const EdgeInsets.all(DsSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Paper size', style: DsType.h3()),
+          const SizedBox(height: 2),
+          Text(
+            'Applied to every receipt printed or shared from this device.',
+            style: DsType.small(color: DsColors.textSecondary),
+          ),
+          const SizedBox(height: DsSpacing.md),
+          Wrap(
+            spacing: DsSpacing.sm,
+            runSpacing: DsSpacing.sm,
+            children: [
+              for (final f in ReceiptPdfService.formats)
+                ChoiceChip(
+                  label: Text(ReceiptPdfService.formatLabels[f] ?? f),
+                  selected: provider.receiptFormat == f,
+                  onSelected: (_) => provider.setReceiptFormat(f),
+                  selectedColor: DsColors.gold50,
+                  labelStyle: provider.receiptFormat == f
+                      ? DsType.bodyStrong(color: DsColors.gold800)
+                      : DsType.body(color: DsColors.textSecondary),
+                  side: BorderSide(
+                    color: provider.receiptFormat == f
+                        ? DsColors.gold500
+                        : DsColors.border,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -199,6 +248,8 @@ class _MobileReceiptSettingsScreenState
               _taxCard(),
               const SizedBox(height: DsSpacing.md),
               _previewCard(provider),
+              const SizedBox(height: DsSpacing.md),
+              _paperSizeCard(provider),
               const SizedBox(height: DsSpacing.lg),
               PermissionGuard(
                 module: 'Settings',

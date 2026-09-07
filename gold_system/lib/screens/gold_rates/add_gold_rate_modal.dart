@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/gold_calc.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
-import '../../models/gold_rate_model.dart';
 import '../../providers/gold_rate_provider.dart';
 
 /// Modern Atelier "Update gold rate" dialog.
@@ -21,7 +21,22 @@ class _AddGoldRateModalState extends State<AddGoldRateModal> {
   final _r22 = TextEditingController();
   final _r21 = TextEditingController();
   final _silver = TextEditingController();
+
+  /// Stops the 24K field from overwriting a hand-entered 22K/21K rate.
+  bool _derivedEdited = false;
   bool _busy = false;
+
+  /// Fills 22K and 21K from the 24K rate as it is typed. Shops normally
+  /// quote one number; both remain editable for those that do not.
+  void _onBaseChanged(String value) {
+    if (_derivedEdited) return;
+    final base = double.tryParse(value.trim()) ?? 0;
+    if (base <= 0) return;
+    final derived = GoldCalc.derivedFrom24k(base);
+    _r22.text = derived.rate22k.toStringAsFixed(0);
+    _r21.text = derived.rate21k.toStringAsFixed(0);
+    setState(() {});
+  }
 
   @override
   void dispose() {
@@ -38,17 +53,24 @@ class _AddGoldRateModalState extends State<AddGoldRateModal> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      await context.read<GoldRateProvider>().addRate(
-            GoldRateModel(
-              rate24k: double.tryParse(_r24.text.trim()) ?? 0,
-              rate22k: double.tryParse(_r22.text.trim()) ?? 0,
-              rate21k: double.tryParse(_r21.text.trim()) ?? 0,
-              silverRate: double.tryParse(_silver.text.trim()) ?? 0,
-              createdOn: DateTime.now().toIso8601String(),
-            ),
+      // Through saveTodayRate so a second entry on the same day updates
+      // today's row instead of stacking a duplicate, which is what made
+      // "yesterday's rate" ambiguous.
+      final ok = await context.read<GoldRateProvider>().saveTodayRate(
+            rate24k: double.tryParse(_r24.text.trim()) ?? 0,
+            rate22k: double.tryParse(_r22.text.trim()),
+            rate21k: double.tryParse(_r21.text.trim()),
+            silverRate: double.tryParse(_silver.text.trim()),
           );
       if (!mounted) return;
-      navigator.pop();
+      if (!ok) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Could not save the rate.')),
+        );
+        return;
+      }
+      navigator.pop(true);
       messenger.showSnackBar(
         const SnackBar(content: Text("Today's rates saved.")),
       );
@@ -65,8 +87,8 @@ class _AddGoldRateModalState extends State<AddGoldRateModal> {
   Widget build(BuildContext context) {
     return AppDialogShell(
       title: 'Update gold rate',
-      subtitle:
-          'Tagged with the current date and time — used by all new sales.',
+      subtitle: '22K and 21K are derived from 24K; override either if you '
+          'quote them separately. Applies to all new sales immediately.',
       icon: Icons.attach_money_rounded,
       primaryLabel: 'Save rates',
       primaryIcon: Icons.check_rounded,
@@ -84,11 +106,13 @@ class _AddGoldRateModalState extends State<AddGoldRateModal> {
                   controller: _r24,
                   required: true,
                   autofocus: true,
+                  onChanged: _onBaseChanged,
                 ),
                 _RateField(
                   label: '22K (per gram)',
                   controller: _r22,
                   required: true,
+                  onChanged: (_) => _derivedEdited = true,
                 ),
               ],
             ),
@@ -98,6 +122,7 @@ class _AddGoldRateModalState extends State<AddGoldRateModal> {
                 _RateField(
                   label: '21K (per gram)',
                   controller: _r21,
+                  onChanged: (_) => _derivedEdited = true,
                 ),
                 _RateField(
                   label: 'Silver (per gram)',
@@ -118,12 +143,14 @@ class _RateField extends StatelessWidget {
     required this.controller,
     this.required = false,
     this.autofocus = false,
+    this.onChanged,
   });
 
   final String label;
   final TextEditingController controller;
   final bool required;
   final bool autofocus;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +161,7 @@ class _RateField extends StatelessWidget {
       prefixIcon: Icons.attach_money_rounded,
       required: required,
       autofocus: autofocus,
+      onChanged: onChanged,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d{0,2})?')),

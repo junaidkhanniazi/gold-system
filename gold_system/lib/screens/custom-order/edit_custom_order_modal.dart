@@ -93,11 +93,25 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
         karigarId: _karigarId,
         status: _status,
       );
-      await context.read<CustomOrderProvider>().updateOrder(updated);
+      final provider = context.read<CustomOrderProvider>();
+      final ok = await provider.updateOrder(updated);
       if (!mounted) return;
-      navigator.pop();
+
+      if (!ok) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              provider.errorMessage ?? 'Could not update the custom order.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      navigator.pop(true);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Order updated.')),
+        const SnackBar(content: Text('Custom order updated.')),
       );
     } catch (e) {
       if (!mounted) return;

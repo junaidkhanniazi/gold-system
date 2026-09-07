@@ -34,7 +34,9 @@ import '../screens/exchange/exchange_screen.dart';
 import '../screens/gold_rates/gold_rates_screen.dart';
 import '../screens/expenses/expenses_screen.dart';
 import '../screens/reports/reports_screen.dart';
+import '../screens/customer/customer_ledger_screen.dart';
 import '../screens/customer/customers_screen.dart';
+import '../screens/gold_lab/gold_lab_screen.dart';
 import '../screens/settings/shop_settings_screen.dart';
 import '../screens/subcriptions/pricing_plans_screen.dart';
 import '../screens/subcriptions/subscription_management_screen.dart';
@@ -88,6 +90,8 @@ class AppRoutes {
   static const String reportsScreen = '/reportsScreen';
   static const String userScreen = '/userScreen';
   static const String customersScreen = '/customersScreen';
+  static const String customerLedgerScreen = '/customerLedgerScreen';
+  static const String goldLabScreen = '/goldLabScreen';
 
   // Work Module
   static const String customOrdersScreen = '/customOrdersScreen'; // ✅ NEW
@@ -177,6 +181,12 @@ class AppRoutes {
       customersScreen: (context) => PlatformHelper.isDesktop
           ? const CustomersScreen()
           : const MobileCustomerScreens(),
+
+      /// LEDGER & LAB
+      /// Both are desktop-shell screens; on mobile they are reached from
+      /// the customer detail / inventory sheets rather than the tab bar.
+      customerLedgerScreen: (context) => const CustomerLedgerScreen(),
+      goldLabScreen: (context) => const GoldLabScreen(),
 
       /// CONFIGURATION & BILLING
       shopSettingsScreen: (context) => PlatformHelper.isDesktop

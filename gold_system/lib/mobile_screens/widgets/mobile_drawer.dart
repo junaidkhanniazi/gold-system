@@ -186,18 +186,44 @@ class MobileDrawer extends StatelessWidget {
                         routeName: AppRoutes.goldRatesScreen,
                       ),
                     ),
+                    _SubMenuItem(
+                      title: 'Gold Lab',
+                      isActive: activeMenu == 'Gold Lab',
+                      onTap: () => _navigateWithPermission(
+                        context: context,
+                        module: 'Inventory',
+                        routeName: AppRoutes.goldLabScreen,
+                      ),
+                    ),
                   ],
                 ),
-                _MenuItem(
+                _ExpandableMenuItem(
                   icon: Icons.people_outline_rounded,
                   title: 'Customers',
-                  isActive: activeMenu == 'Customers',
-                  hidden: !_hasViewPermission(context, 'Customers'),
-                  onTap: () => _navigateWithPermission(
-                    context: context,
-                    module: 'Customers',
-                    routeName: AppRoutes.customersScreen,
-                  ),
+                  module: 'Customers',
+                  isActive: activeMenu == 'Customers' ||
+                      activeMenu == 'Customer Ledger',
+                  hasPermission: _hasViewPermission(context, 'Customers'),
+                  children: [
+                    _SubMenuItem(
+                      title: 'Customer List',
+                      isActive: activeMenu == 'Customers',
+                      onTap: () => _navigateWithPermission(
+                        context: context,
+                        module: 'Customers',
+                        routeName: AppRoutes.customersScreen,
+                      ),
+                    ),
+                    _SubMenuItem(
+                      title: 'Customer Ledger',
+                      isActive: activeMenu == 'Customer Ledger',
+                      onTap: () => _navigateWithPermission(
+                        context: context,
+                        module: 'Customers',
+                        routeName: AppRoutes.customerLedgerScreen,
+                      ),
+                    ),
+                  ],
                 ),
                 _ExpandableMenuItem(
                   icon: Icons.account_balance_wallet_outlined,
@@ -406,7 +432,6 @@ class _MenuItem extends StatelessWidget {
     required this.isActive,
     this.onTap,
     this.isDanger = false,
-    this.hidden = false,
   });
 
   final IconData icon;
@@ -414,11 +439,9 @@ class _MenuItem extends StatelessWidget {
   final bool isActive;
   final VoidCallback? onTap;
   final bool isDanger;
-  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
-    if (hidden) return const SizedBox.shrink();
     final Color fg = isDanger
         ? DsColors.danger
         : (isActive ? DsColors.gold700 : DsColors.textPrimary);

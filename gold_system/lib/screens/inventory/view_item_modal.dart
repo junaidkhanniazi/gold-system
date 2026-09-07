@@ -1,4 +1,5 @@
 import 'package:barcode_widget/barcode_widget.dart';
+import 'package:assan_jewel/core/gold_calc.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -73,7 +74,17 @@ class ViewItemModal extends StatelessWidget {
               DetailRow(label: 'Stone', value: '${item.stoneWeight} g'),
               DetailRow(
                 label: 'Net',
-                value: '${item.netWeight} g',
+                value: '${GoldCalc.trimWeight(item.netWeight)} g',
+                valueBold: true,
+              ),
+              DetailRow(
+                label: 'Polish / wastage',
+                value: '${GoldCalc.trimWeight(item.wastageGrams)} g',
+              ),
+              DetailRow(
+                label: 'Chargeable total',
+                value:
+                    '${GoldCalc.trimWeight(item.netWeight + item.wastageGrams)} g',
                 valueBold: true,
               ),
             ],
@@ -83,6 +94,12 @@ class ViewItemModal extends StatelessWidget {
             title: 'Pricing',
             icon: Icons.payments_outlined,
             children: [
+              DetailRow(
+                label: 'Making charge',
+                value: item.makingChargeType == 'fixed'
+                    ? 'Rs ${item.makingCharge} (fixed)'
+                    : 'Rs ${item.makingCharge} / g',
+              ),
               DetailRow(label: 'Stone price', value: 'Rs ${item.stonePrice}'),
               DetailRow(
                 label: 'Purchase price',

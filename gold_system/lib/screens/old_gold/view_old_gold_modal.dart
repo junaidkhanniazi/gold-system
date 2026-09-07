@@ -1,3 +1,4 @@
+import 'package:assan_jewel/core/gold_calc.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +48,10 @@ class ViewOldGoldPurchaseModal extends StatelessWidget {
             children: [
               DetailRow(label: 'Name', value: customerName),
               DetailRow(label: 'Purchased on', value: _fmt(purchase.createdOn)),
+              DetailRow(
+                label: 'Karat / purity',
+                value: GoldCalc.purityLabel(purchase.purity ?? '22k'),
+              ),
             ],
           ),
           const SizedBox(height: DsSpacing.md),
@@ -74,7 +79,10 @@ class ViewOldGoldPurchaseModal extends StatelessWidget {
               ),
               DetailRow(
                 label: 'Final weight',
-                value: '${purchase.finalWeight?.toStringAsFixed(3) ?? "0"} g',
+                value: GoldCalc.describeWeight(
+                  purchase.finalWeight ?? 0,
+                  purchase.weightUnit,
+                ),
                 valueBold: true,
               ),
             ],
@@ -85,7 +93,8 @@ class ViewOldGoldPurchaseModal extends StatelessWidget {
             icon: Icons.payments_outlined,
             children: [
               DetailRow(
-                label: 'Gold rate (per g)',
+                label:
+                    '${GoldCalc.purityLabel(purchase.purity ?? "22k")} rate (per g)',
                 value: 'Rs ${purchase.rateUsed?.toStringAsFixed(0) ?? "0"}',
               ),
               DetailRow(

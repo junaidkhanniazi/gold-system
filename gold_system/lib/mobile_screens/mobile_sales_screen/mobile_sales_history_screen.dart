@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:assan_jewel/core/receipt_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:assan_jewel/core/app_icons.dart';
@@ -306,7 +307,7 @@ class _MobileSalesHistoryScreenState extends State<MobileSalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: 'A4',
+        printerType: stp.receiptFormat,
       );
       final dir = await getTemporaryDirectory();
       final filePath = '${dir.path}/receipt_${receipt.sale.invoiceNumber}.pdf';
@@ -368,11 +369,11 @@ class _MobileSalesHistoryScreenState extends State<MobileSalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: 'A4',
+        printerType: stp.receiptFormat,
       );
-      await Printing.layoutPdf(
-        name: 'Receipt_${receipt.sale.invoiceNumber}',
-        onLayout: (_) async => bytes,
+      await ReceiptPdfService.printReceiptPdf(
+        bytes,
+        printerType: stp.receiptFormat,
       );
     } catch (e) {
       if (mounted) {
@@ -389,34 +390,16 @@ class _MobileSalesHistoryScreenState extends State<MobileSalesHistoryScreen> {
     SettingsProvider stp,
     InventoryProvider ip,
   ) {
-    return ReceiptData(
-      shopName: stp.settings?.shopName,
-      shopPhone: stp.settings?.shopPhone,
-      shopAddress: stp.settings?.shopAddress,
-      currency: stp.settings?.currency ?? 'Rs',
-      invoiceNumber: receipt.sale.invoiceNumber,
-      date: receipt.sale.createdOn?.split('T').first ?? '',
-      customerName: customer?.name,
-      customerPhone: customer?.phone,
-      receiptTitle: 'SALES INVOICE',
-      paymentStatus: receipt.sale.paymentStatus,
-      items: receipt.items.map((item) {
-        final inv = ip.items.firstWhere(
-          (i) => i.id == item.itemId,
-          orElse: () => JewelleryItemModel(name: 'Item'),
-        );
-        return ReceiptLineItem(
-          name: inv.name ?? 'Item',
-          detail:
-              '${(item.weight ?? 0).toStringAsFixed(1)}g × ${item.quantity ?? 1}',
-          price: item.price ?? 0,
-        );
-      }).toList(),
-      subTotal: receipt.sale.totalAmount ?? 0,
-      discount: receipt.sale.discount ?? 0,
-      grandTotal: receipt.sale.finalAmount ?? 0,
-      paidAmount: receipt.totalPaid,
-      remaining: receipt.remaining,
+    // Through the shared builder so the Receipt settings (header note,
+    // footer, terms, tax, logo) and the per-line metal breakdown reach
+    // the PDF. The hand-rolled payload this replaced dropped all of them.
+    return ReceiptBuilder.fromSale(
+      sale: receipt.sale,
+      saleItems: receipt.items,
+      payments: receipt.payments,
+      inventory: ip.items,
+      customer: customer,
+      settings: stp.settings ?? receipt.shop,
     );
   }
 
@@ -841,40 +824,19 @@ class MobileSaleReceiptDialog extends StatelessWidget {
       );
     } catch (_) {}
 
-    final receiptData = ReceiptData(
-      shopName: stp.settings?.shopName,
-      shopPhone: stp.settings?.shopPhone,
-      shopAddress: stp.settings?.shopAddress,
-      currency: stp.settings?.currency ?? 'Rs',
-      invoiceNumber: receipt.sale.invoiceNumber,
-      date: receipt.sale.createdOn?.split('T').first ?? '',
-      customerName: customer?.name,
-      customerPhone: customer?.phone,
-      receiptTitle: 'SALES INVOICE',
-      paymentStatus: receipt.sale.paymentStatus,
-      items: receipt.items.map((item) {
-        final inv = ip.items.firstWhere(
-          (i) => i.id == item.itemId,
-          orElse: () => JewelleryItemModel(name: 'Item'),
-        );
-        return ReceiptLineItem(
-          name: inv.name ?? 'Item',
-          detail:
-              '${(item.weight ?? 0).toStringAsFixed(1)}g × ${item.quantity ?? 1}',
-          price: item.price ?? 0,
-        );
-      }).toList(),
-      subTotal: receipt.sale.totalAmount ?? 0,
-      discount: receipt.sale.discount ?? 0,
-      grandTotal: receipt.sale.finalAmount ?? 0,
-      paidAmount: receipt.totalPaid,
-      remaining: receipt.remaining,
+    final receiptData = ReceiptBuilder.fromSale(
+      sale: receipt.sale,
+      saleItems: receipt.items,
+      payments: receipt.payments,
+      inventory: ip.items,
+      customer: customer,
+      settings: stp.settings ?? receipt.shop,
     );
 
     try {
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: 'A4',
+        printerType: stp.receiptFormat,
       );
       await Printing.layoutPdf(
         name: 'Receipt_${receipt.sale.invoiceNumber}',

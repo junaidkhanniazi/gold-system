@@ -32,6 +32,7 @@ class _EditItemModalState extends State<EditItemModal> {
   late final TextEditingController _stone;
   late final TextEditingController _net;
   late final TextEditingController _makingCharge;
+  late final TextEditingController _wastage;
   late final TextEditingController _stonePrice;
   late final TextEditingController _purchasePrice;
   late final TextEditingController _salePrice;
@@ -56,6 +57,7 @@ class _EditItemModalState extends State<EditItemModal> {
     _stone = TextEditingController(text: item.stoneWeight.toString());
     _net = TextEditingController(text: item.netWeight.toString());
     _makingCharge = TextEditingController(text: item.makingCharge.toString());
+    _wastage = TextEditingController(text: item.wastageGrams.toString());
     _stonePrice = TextEditingController(text: item.stonePrice.toString());
     _purchasePrice = TextEditingController(text: item.purchasePrice.toString());
     _salePrice = TextEditingController(text: item.salePrice.toString());
@@ -92,6 +94,7 @@ class _EditItemModalState extends State<EditItemModal> {
     _stone.dispose();
     _net.dispose();
     _makingCharge.dispose();
+    _wastage.dispose();
     _stonePrice.dispose();
     _purchasePrice.dispose();
     _salePrice.dispose();
@@ -145,6 +148,7 @@ class _EditItemModalState extends State<EditItemModal> {
         netWeight: double.tryParse(_net.text) ?? 0,
         makingChargeType: _makingChargeType,
         makingCharge: double.tryParse(_makingCharge.text) ?? 0,
+        wastageGrams: double.tryParse(_wastage.text) ?? 0,
         stonePrice: double.tryParse(_stonePrice.text) ?? 0,
         purchasePrice: double.tryParse(_purchasePrice.text) ?? 0,
         salePrice: double.tryParse(_salePrice.text) ?? 0,
@@ -278,6 +282,10 @@ class _EditItemModalState extends State<EditItemModal> {
             ),
             AppFormSection(
               title: 'Pricing',
+              description:
+                  'A per-gram making charge is applied to net weight. '
+                  'Polish/wastage is charged as metal: gold is priced on '
+                  'net + wastage.',
               padding: const EdgeInsets.only(bottom: DsSpacing.lg),
               child: Column(
                 children: [
@@ -289,21 +297,33 @@ class _EditItemModalState extends State<EditItemModal> {
                         icon: Icons.build_outlined,
                         items: const [
                           (value: 'perGram', label: 'Per gram'),
-                          (value: 'fixed', label: 'Fixed'),
+                          (value: 'fixed', label: 'Fixed amount'),
                         ],
                         onChanged: (v) => setState(
                           () => _makingChargeType = v ?? 'perGram',
                         ),
                       ),
                       ModalNumField(
-                        label: 'Making charge',
+                        label: _makingChargeType == 'fixed'
+                            ? 'Making charge (Rs, fixed)'
+                            : 'Making charge (Rs per gram)',
                         controller: _makingCharge,
                         icon: Icons.attach_money_rounded,
                       ),
                       ModalNumField(
+                        label: 'Polish / wastage (g)',
+                        controller: _wastage,
+                        icon: Icons.auto_awesome_outlined,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: DsSpacing.md),
+                  AppFormRow(
+                    children: [
+                      ModalNumField(
                         label: 'Stone price',
                         controller: _stonePrice,
-                        icon: Icons.attach_money_rounded,
+                        icon: Icons.diamond_outlined,
                       ),
                     ],
                   ),

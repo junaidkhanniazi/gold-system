@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
+import '../../core/gold_calc.dart';
 import 'package:provider/provider.dart';
 
 import '../../design_system/components/components.dart';
@@ -17,6 +19,7 @@ import '../old_gold/add_old_gold_modal.dart';
 import '../repairs/add_repair_modal.dart';
 import '../sales/new_sale_screen.dart';
 import '../widgets/permission_guard.dart';
+import 'gold_rate_card.dart';
 
 /// Modern Atelier dashboard. Business behaviors preserved:
 /// • Loads via `DashboardProvider.loadDashboard(context)` on first frame.
@@ -84,7 +87,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
             title: _greeting(),
             subtitle: _dateFmt.format(DateTime.now()),
             padding: const EdgeInsets.only(bottom: DsSpacing.xl),
-            actions: const [ScreenGuides.dashboard],
+            actions: [
+              // The full-width "Start a new sale" hero gave way to the rate
+              // desk, so the POS keeps a one-click entry point here (and
+              // Ctrl+N still works from anywhere in the shell).
+              PermissionGuard(
+                module: 'Sales',
+                action: PermissionAction.create,
+                child: AppButton.primary(
+                  label: 'New sale',
+                  icon: Icons.point_of_sale_rounded,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const NewSaleScreen()),
+                  ),
+                ),
+              ),
+              const SizedBox(width: DsSpacing.sm),
+              ScreenGuides.dashboard,
+            ],
           ),
 
           if (_shouldShowSetupBanner(settings)) ...[
@@ -95,16 +116,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: DsSpacing.xl),
           ],
 
-          // ── HERO ROW: New sale + Pending today ─────────────────────────
+          // ── HERO ROW: Gold rate desk + Pending today ───────────────────
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 980;
+              final rateDesk = GoldRateDeskCard(dashboard: dashboard);
               if (isWide) {
                 return IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(flex: 3, child: _NewSaleHero()),
+                      Expanded(flex: 3, child: rateDesk),
                       const SizedBox(width: DsSpacing.lg),
                       Expanded(flex: 2, child: _PendingTodayCard(dashboard)),
                     ],
@@ -113,7 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               }
               return Column(
                 children: [
-                  _NewSaleHero(),
+                  rateDesk,
                   const SizedBox(height: DsSpacing.lg),
                   _PendingTodayCard(dashboard),
                 ],
@@ -128,6 +150,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: _TodayStatsGrid(
               dashboard: dashboard,
               isLoading: dashboard.isLoading,
+            ),
+          ),
+
+          // ── CATEGORY BREAKDOWN ─────────────────────────────────────────
+          Section(
+            title: 'Stock by category',
+            child: _CategoryGrid(
+              stats: dashboard.categoryStats,
+              totalValue: dashboard.totalStockValue,
+              isLoading: dashboard.isLoading,
+              onOpenInventory: () => widget.onMenuTap(6),
             ),
           ),
 
@@ -174,7 +207,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 980;
               final cards = [
-                _GoldRatesCard(dashboard),
+                // The rate card that used to sit here is now the hero rate
+                // desk, so this slot shows what the stock itself is worth.
+                _InventoryValueCard(dashboard),
                 _CustomerInsightsCard(dashboard),
                 _OldGoldTodayCard(dashboard),
               ];
@@ -340,114 +375,6 @@ class _SetupBanner extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ════════════════════════════════════════════════════════════════════════
-//  HERO: NEW SALE CTA
-// ════════════════════════════════════════════════════════════════════════
-class _NewSaleHero extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      variant: AppCardVariant.inverted,
-      padding: const EdgeInsets.all(DsSpacing.xxl),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'READY TO SELL',
-                  style: DsType.label(color: DsColors.gold400),
-                ),
-                const SizedBox(height: DsSpacing.sm),
-                Text(
-                  'Start a new sale',
-                  style: DsType.display(color: DsColors.onInkHigh),
-                ),
-                const SizedBox(height: DsSpacing.xs),
-                Text(
-                  'Scan barcode, pick items, choose customer.',
-                  style: DsType.body(color: DsColors.onInkMedium),
-                ),
-                const SizedBox(height: DsSpacing.lg),
-                Row(
-                  children: [
-                    AppButton.primary(
-                      label: 'New Sale',
-                      icon: Icons.point_of_sale_rounded,
-                      size: AppButtonSize.lg,
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const NewSaleScreen()),
-                      ),
-                    ),
-                    const SizedBox(width: DsSpacing.md),
-                    _ShortcutHint(keys: const ['Ctrl', 'N']),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: DsSpacing.xl),
-          Container(
-            width: 96,
-            height: 96,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [DsColors.gold400, DsColors.gold700],
-              ),
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.diamond_outlined,
-              color: DsColors.ink900,
-              size: 48,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ShortcutHint extends StatelessWidget {
-  const _ShortcutHint({required this.keys});
-  final List<String> keys;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < keys.length; i++) ...[
-          if (i > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text('+', style: DsType.small(color: DsColors.onInkLow)),
-            ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: DsColors.ink800,
-              borderRadius: const BorderRadius.all(Radius.circular(4)),
-              border: Border.all(color: DsColors.onInkDivider, width: 1),
-            ),
-            child: Text(
-              keys[i],
-              style: DsType.small(color: DsColors.onInkMedium).copyWith(fontSize: 11),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }
@@ -868,8 +795,10 @@ class _LatestSalesCard extends StatelessWidget {
 // ════════════════════════════════════════════════════════════════════════
 //  INFO CARDS
 // ════════════════════════════════════════════════════════════════════════
-class _GoldRatesCard extends StatelessWidget {
-  const _GoldRatesCard(this.dashboard);
+/// What the stock on the shelves is worth right now. Took the slot the
+/// gold-rate card used to occupy, which the hero rate desk now covers.
+class _InventoryValueCard extends StatelessWidget {
+  const _InventoryValueCard(this.dashboard);
   final DashboardProvider dashboard;
 
   @override
@@ -878,46 +807,47 @@ class _GoldRatesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardHeader(title: 'Gold rates', subtitle: 'Per gram, latest'),
+          _CardHeader(title: 'Inventory', subtitle: 'On hand right now'),
           const SizedBox(height: DsSpacing.md),
-          _line('24K', dashboard.goldRate24k),
+          _line('Products', '${dashboard.totalInventoryItems}'),
           const Divider(height: DsSpacing.xl),
-          _line('22K', dashboard.goldRate22k),
+          _line(
+            'Metal weight',
+            '${GoldCalc.trimWeight(dashboard.totalGoldWeight)} g',
+          ),
           const Divider(height: DsSpacing.xl),
-          _line('21K', dashboard.goldRate21k),
+          _line(
+            'Stock value',
+            _DashboardScreenState._fmt(dashboard.totalStockValue),
+            tone: DsColors.gold700,
+          ),
           const Divider(height: DsSpacing.xl),
-          _line('Silver', dashboard.silverRate),
+          _line(
+            'Low stock',
+            '${dashboard.lowStockItems}',
+            tone: dashboard.lowStockItems > 0 ? DsColors.warning : null,
+          ),
         ],
       ),
     );
   }
 
-  Widget _line(String label, double value) {
+  Widget _line(String label, String value, {Color? tone}) {
     return Row(
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: DsSpacing.sm, vertical: 2,
-          ),
-          decoration: BoxDecoration(
-            color: DsColors.gold50,
-            borderRadius: DsRadius.smR,
-            border: Border.all(color: DsColors.gold100),
-          ),
-          child: Text(
-            label,
-            style: DsType.smallStrong(color: DsColors.gold800),
-          ),
+        Expanded(
+          child: Text(label, style: DsType.body(color: DsColors.textSecondary)),
         ),
-        const Spacer(),
         Text(
-          _DashboardScreenState._fmt(value),
-          style: DsType.mono(size: 15, weight: FontWeight.w600),
+          value,
+          style: DsType.mono(size: 15, weight: FontWeight.w600)
+              .copyWith(color: tone ?? DsColors.ink900),
         ),
       ],
     );
   }
 }
+
 
 class _CustomerInsightsCard extends StatelessWidget {
   const _CustomerInsightsCard(this.dashboard);
@@ -1075,6 +1005,222 @@ class _CardHeader extends StatelessWidget {
           ),
         ),
         ?badge,
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  CATEGORY BREAKDOWN
+// ════════════════════════════════════════════════════════════════════════
+
+/// One card per category: how many products it holds, how much metal and
+/// how much retail value is sitting in it, and whether any of it is
+/// running low. This is the "what am I actually holding" view the
+/// dashboard was missing — the numbers above it are all flow, not stock.
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({
+    required this.stats,
+    required this.totalValue,
+    required this.isLoading,
+    required this.onOpenInventory,
+  });
+
+  final List<CategoryStat> stats;
+  final double totalValue;
+  final bool isLoading;
+  final VoidCallback onOpenInventory;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const AppCard(
+        padding: EdgeInsets.all(DsSpacing.lg),
+        child: SkeletonRows(rowCount: 3),
+      );
+    }
+
+    if (stats.isEmpty) {
+      return AppCard(
+        padding: const EdgeInsets.all(DsSpacing.lg),
+        child: EmptyState.inline(
+          icon: Icons.category_outlined,
+          title: 'No stock to summarise yet',
+          body: 'Add categories and inventory items to see them broken '
+              'down here.',
+          action: AppButton.secondary(
+            label: 'Open inventory',
+            icon: Icons.diamond_outlined,
+            size: AppButtonSize.sm,
+            onPressed: onOpenInventory,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: DsSpacing.md),
+          child: Row(
+            children: [
+              Text(
+                '${stats.length} '
+                '${stats.length == 1 ? "category" : "categories"} · '
+                '${stats.fold<int>(0, (a, c) => a + c.totalQuantity)} pieces '
+                'on hand',
+                style: DsType.body(color: DsColors.textSecondary),
+              ),
+              const Spacer(),
+              Text(
+                'Total value ${_DashboardScreenState._fmt(totalValue)}',
+                style: DsType.bodyStrong(color: DsColors.gold700),
+              ),
+            ],
+          ),
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 1180
+                ? 4
+                : constraints.maxWidth >= 860
+                    ? 3
+                    : constraints.maxWidth >= 560
+                        ? 2
+                        : 1;
+            const gap = DsSpacing.lg;
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final stat in stats)
+                  SizedBox(
+                    width: width,
+                    child: _CategoryCard(
+                      stat: stat,
+                      onTap: onOpenInventory,
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.stat, required this.onTap});
+
+  final CategoryStat stat;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: DsRadius.lgR,
+        child: Padding(
+          padding: const EdgeInsets.all(DsSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: DsColors.gold50,
+                      borderRadius: DsRadius.smR,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.category_rounded,
+                      size: 16,
+                      color: DsColors.gold700,
+                    ),
+                  ),
+                  const SizedBox(width: DsSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      stat.name,
+                      style: DsType.h3(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (stat.lowStockCount > 0)
+                    AppChip(
+                      label: '${stat.lowStockCount} low',
+                      tone: AppChipTone.warning,
+                      dense: true,
+                    ),
+                ],
+              ),
+              const SizedBox(height: DsSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: _metric(
+                      '${stat.productCount}',
+                      stat.productCount == 1 ? 'product' : 'products',
+                    ),
+                  ),
+                  Expanded(
+                    child: _metric('${stat.totalQuantity}', 'pieces'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: DsSpacing.sm),
+              const Divider(height: DsSpacing.lg),
+              _line(
+                'Metal weight',
+                '${GoldCalc.trimWeight(stat.totalWeight)} g',
+              ),
+              const SizedBox(height: 4),
+              _line(
+                'Stock value',
+                _DashboardScreenState._fmt(stat.stockValue),
+                tone: DsColors.gold700,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _metric(String value, String label) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: DsType.mono(size: 20, weight: FontWeight.w700)),
+        Text(label, style: DsType.small(color: DsColors.textSecondary)),
+      ],
+    );
+  }
+
+  Widget _line(String label, String value, {Color? tone}) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(label, style: DsType.small(color: DsColors.textSecondary)),
+        ),
+        Text(
+          value,
+          style: DsType.mono(size: 13, weight: FontWeight.w600)
+              .copyWith(color: tone ?? DsColors.ink900),
+        ),
       ],
     );
   }

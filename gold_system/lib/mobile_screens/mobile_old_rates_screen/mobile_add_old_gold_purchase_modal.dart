@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
+import '../../core/gold_calc.dart';
 import '../../models/old_gold_purchase_model.dart';
 import '../../providers/customer_provider.dart';
+import '../../providers/gold_rate_provider.dart';
 import '../../providers/old_gold_provider.dart';
 import '../widgets/mobile_kit.dart';
 
@@ -30,6 +32,10 @@ class _MobileAddOldGoldPurchaseModalState
   final _final = TextEditingController();
   final _rate = TextEditingController();
   final _total = TextEditingController();
+
+  String _purity = '22k';
+  String _unit = 'gram';
+  bool _rateEdited = false;
   bool _busy = false;
 
   @override
@@ -38,6 +44,11 @@ class _MobileAddOldGoldPurchaseModalState
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await context.read<CustomerProvider>().loadCustomers();
+      if (!mounted) return;
+      final rates = context.read<GoldRateProvider>();
+      await rates.loadRates();
+      if (!mounted) return;
+      _applyRateForPurity();
     });
   }
 
@@ -51,6 +62,13 @@ class _MobileAddOldGoldPurchaseModalState
     _rate.dispose();
     _total.dispose();
     super.dispose();
+  }
+
+  void _applyRateForPurity() {
+    if (_rateEdited) return;
+    final rate = context.read<GoldRateProvider>().rateFor(_purity);
+    _rate.text = rate <= 0 ? '' : rate.toStringAsFixed(0);
+    _calcTotal();
   }
 
   void _calcNet() {
@@ -68,9 +86,11 @@ class _MobileAddOldGoldPurchaseModalState
   }
 
   void _calcTotal() {
-    final w = double.tryParse(_final.text) ?? 0;
+    // The rate is per gram, so convert whatever unit was typed first.
+    final grams = GoldCalc.toGrams(double.tryParse(_final.text) ?? 0, _unit);
     final r = double.tryParse(_rate.text) ?? 0;
-    _total.text = (w * r).toStringAsFixed(0);
+    _total.text = (grams * r).toStringAsFixed(0);
+    if (mounted) setState(() {});
   }
 
   Future<void> _save() async {
@@ -88,12 +108,19 @@ class _MobileAddOldGoldPurchaseModalState
       await context.read<OldGoldProvider>().createPurchase(
             OldGoldPurchaseModel(
               customerId: _customerId,
-              grossWeight: double.tryParse(_gross.text),
-              stoneWeight: double.tryParse(_stone.text),
-              netWeight: double.tryParse(_net.text),
+              // Always persisted in grams; `weightUnit` records the entry unit.
+              grossWeight:
+                  GoldCalc.toGrams(double.tryParse(_gross.text) ?? 0, _unit),
+              stoneWeight:
+                  GoldCalc.toGrams(double.tryParse(_stone.text) ?? 0, _unit),
+              netWeight:
+                  GoldCalc.toGrams(double.tryParse(_net.text) ?? 0, _unit),
               deductionPercent: double.tryParse(_deduction.text),
-              finalWeight: double.tryParse(_final.text),
+              finalWeight:
+                  GoldCalc.toGrams(double.tryParse(_final.text) ?? 0, _unit),
               rateUsed: double.tryParse(_rate.text),
+              purity: _purity,
+              weightUnit: _unit,
               totalPaid: double.tryParse(_total.text),
               createdOn: DateTime.now().toIso8601String(),
             ),
@@ -147,12 +174,55 @@ class _MobileAddOldGoldPurchaseModalState
               onChanged: (v) => setState(() => _customerId = v),
             ),
             const SizedBox(height: DsSpacing.lg),
+            _Section('Metal & unit'),
+            Row(
+              children: [
+                Expanded(
+                  child: _Dropdown<String>(
+                    label: 'Karat / purity',
+                    value: _purity,
+                    icon: Icons.verified_outlined,
+                    items: [
+                      for (final code in GoldCalc.purityCodes)
+                        DropdownMenuItem<String>(
+                          value: code,
+                          child: Text(GoldCalc.purityLabel(code)),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _purity = v ?? '22k');
+                      _applyRateForPurity();
+                    },
+                  ),
+                ),
+                const SizedBox(width: DsSpacing.sm),
+                Expanded(
+                  child: _Dropdown<String>(
+                    label: 'Weight unit',
+                    value: _unit,
+                    icon: Icons.straighten_outlined,
+                    items: [
+                      for (final e in GoldCalc.weightUnitLabels.entries)
+                        DropdownMenuItem<String>(
+                          value: e.key,
+                          child: Text(e.value),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _unit = v ?? 'gram');
+                      _calcTotal();
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: DsSpacing.lg),
             _Section('Weight breakdown'),
             Row(
               children: [
                 Expanded(
                   child: _NumField(
-                    label: 'Gross (g)',
+                    label: 'Gross (${_unit == "gram" ? "g" : _unit})',
                     controller: _gross,
                     icon: Icons.scale_outlined,
                     required: true,
@@ -162,7 +232,7 @@ class _MobileAddOldGoldPurchaseModalState
                 const SizedBox(width: DsSpacing.sm),
                 Expanded(
                   child: _NumField(
-                    label: 'Stone (g)',
+                    label: 'Stone (${_unit == "gram" ? "g" : _unit})',
                     controller: _stone,
                     icon: Icons.diamond_outlined,
                     onChanged: (_) => _calcNet(),
@@ -172,9 +242,10 @@ class _MobileAddOldGoldPurchaseModalState
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: 'Net (g)',
+              label: 'Net (${_unit == "gram" ? "g" : _unit})',
               controller: _net,
               icon: Icons.balance_outlined,
+              onChanged: (_) => _calcFinal(),
             ),
             const SizedBox(height: DsSpacing.lg),
             _Section('Pricing'),
@@ -200,11 +271,14 @@ class _MobileAddOldGoldPurchaseModalState
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: 'Gold rate (per g)',
+              label: '${GoldCalc.purityLabel(_purity)} rate (per g)',
               controller: _rate,
               icon: Icons.attach_money_rounded,
               required: true,
-              onChanged: (_) => _calcTotal(),
+              onChanged: (_) {
+                _rateEdited = true;
+                _calcTotal();
+              },
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
