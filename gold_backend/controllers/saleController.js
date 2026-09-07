@@ -90,11 +90,30 @@ exports.createSale = async (req, res) => {
         const w = weight(it.weight);
         const mc = money(it.makingCharge);
         const sp = money(it.stonePrice);
+
+        // Metal breakdown (receipt line detail). Derived values are recomputed
+        // here rather than trusted, and older clients that send only `weight`
+        // still get a sensible net/total instead of zeroes.
+        const nw = weight(it.netWeight);
+        const wg = weight(it.wastageGrams);
+        const rpg = money(it.ratePerGram);
+        const netWeight = Number.isNaN(nw) || nw === 0 ? (Number.isNaN(w) ? 0 : w) : nw;
+        const wastageGrams = Number.isNaN(wg) ? 0 : wg;
+        const ratePerGram = Number.isNaN(rpg) ? 0 : rpg;
+        const totalWeight = Math.round((netWeight + wastageGrams) * 1000) / 1000;
+        const gv = money(it.goldValue);
+        const goldValue =
+          ratePerGram > 0
+            ? round2(totalWeight * ratePerGram)
+            : (Number.isNaN(gv) ? 0 : gv);
+
         lines.push({
           id: im[0].id, qty, price,
           w: Number.isNaN(w) ? 0 : w,
           mc: Number.isNaN(mc) ? 0 : mc,
           sp: Number.isNaN(sp) ? 0 : sp,
+          purity: str(it.purity, { max: 20 }) || null,
+          ratePerGram, netWeight, wastageGrams, totalWeight, goldValue,
           uuid: it.uuid || newUuid(),
         });
         // `price` is the per-piece price; the line total is price × quantity.
@@ -131,14 +150,23 @@ exports.createSale = async (req, res) => {
         remainingAmount <= 0.01 ? "Paid" : paid <= 0.01 ? "Pending" : "Partial";
       const paymentMethod = str(req.body.paymentMethod, { max: 32 }) || null;
 
+      // Freeze the day's rate onto the invoice so a reprint months later shows
+      // what was actually charged, not today's rate.
+      const r24 = money(req.body.goldRate24k);
+      const rUsed = money(req.body.goldRateUsed);
+      const goldRate24k = Number.isNaN(r24) ? 0 : r24;
+      const goldRateUsed = Number.isNaN(rUsed) ? 0 : rUsed;
+
       // Insert the sale header.
       const [ins] = await conn.query(
         `INSERT INTO sales
           (uuid, ownerId, userId, invoiceNumber, customerId, totalAmount, discount,
-           taxAmount, finalAmount, remainingAmount, paymentStatus, paymentMethod)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+           taxAmount, finalAmount, remainingAmount, paymentStatus, paymentMethod,
+           goldRate24k, goldRateUsed)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [uuid, ownerId, userId, invoiceNumber, customerId, totalAmount, discount,
-         taxAmount, finalAmount, remainingAmount, paymentStatus, paymentMethod]
+         taxAmount, finalAmount, remainingAmount, paymentStatus, paymentMethod,
+         goldRate24k, goldRateUsed]
       );
       const saleId = ins.insertId;
 
@@ -153,9 +181,13 @@ exports.createSale = async (req, res) => {
 
         await conn.query(
           `INSERT INTO sale_items
-            (uuid, ownerId, userId, saleId, itemId, weight, makingCharge, stonePrice, price, quantity)
-           VALUES (?,?,?,?,?,?,?,?,?,?)`,
-          [ln.uuid, ownerId, userId, saleId, ln.id, ln.w, ln.mc, ln.sp, ln.price, ln.qty]
+            (uuid, ownerId, userId, saleId, itemId, weight, purity, ratePerGram,
+             netWeight, wastageGrams, totalWeight, goldValue,
+             makingCharge, stonePrice, price, quantity)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [ln.uuid, ownerId, userId, saleId, ln.id, ln.w, ln.purity, ln.ratePerGram,
+           ln.netWeight, ln.wastageGrams, ln.totalWeight, ln.goldValue,
+           ln.mc, ln.sp, ln.price, ln.qty]
         );
         await conn.query(
           `INSERT INTO inventory_logs

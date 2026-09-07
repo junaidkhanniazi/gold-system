@@ -54,13 +54,14 @@ async function parseItemFields(req) {
   const grossWeight = weight(req.body.grossWeight);
   const stoneWeight = weight(req.body.stoneWeight);
   const netWeight = weight(req.body.netWeight);
+  const wastageGrams = weight(req.body.wastageGrams);
   const makingCharge = money(req.body.makingCharge);
   const stonePrice = money(req.body.stonePrice);
   const purchasePrice = money(req.body.purchasePrice);
   const salePrice = money(req.body.salePrice);
   const quantity = num(req.body.quantity, { min: 0 });
   if (
-    [grossWeight, stoneWeight, netWeight, makingCharge, stonePrice, purchasePrice, salePrice, quantity].some(
+    [grossWeight, stoneWeight, netWeight, wastageGrams, makingCharge, stonePrice, purchasePrice, salePrice, quantity].some(
       Number.isNaN
     )
   ) {
@@ -75,6 +76,7 @@ async function parseItemFields(req) {
     grossWeight,
     stoneWeight,
     netWeight,
+    wastageGrams,
     makingChargeType: str(req.body.makingChargeType, { max: 20 }) || null,
     makingCharge,
     stonePrice,
@@ -93,8 +95,8 @@ exports.createItem = async (req, res) => {
     const uuid = req.body.uuid || newUuid();
 
     const cols = [f.name, f.categoryId, f.metalType, f.purity, f.grossWeight, f.stoneWeight,
-      f.netWeight, f.makingChargeType, f.makingCharge, f.stonePrice, f.purchasePrice,
-      f.salePrice, f.barcode, f.tagNumber, f.quantity];
+      f.netWeight, f.wastageGrams, f.makingChargeType, f.makingCharge, f.stonePrice,
+      f.purchasePrice, f.salePrice, f.barcode, f.tagNumber, f.quantity];
 
     // uuid is the ONLY idempotency key (safe for sync re-push). A barcode/tag
     // collision with a *different* row must NOT silently overwrite it — the
@@ -108,8 +110,8 @@ exports.createItem = async (req, res) => {
       await pool.query(
         `UPDATE jewellery_items SET
            name=?, categoryId=?, metalType=?, purity=?, grossWeight=?, stoneWeight=?, netWeight=?,
-           makingChargeType=?, makingCharge=?, stonePrice=?, purchasePrice=?, salePrice=?,
-           barcode=?, tagNumber=?, quantity=?, isDeleted=0, deletedAt=NULL
+           wastageGrams=?, makingChargeType=?, makingCharge=?, stonePrice=?, purchasePrice=?,
+           salePrice=?, barcode=?, tagNumber=?, quantity=?, isDeleted=0, deletedAt=NULL
          WHERE ownerId=? AND uuid=?`,
         [...cols, req.ownerId, uuid]
       );
@@ -117,8 +119,9 @@ exports.createItem = async (req, res) => {
       await pool.query(
         `INSERT INTO jewellery_items
           (uuid, ownerId, userId, name, categoryId, metalType, purity, grossWeight, stoneWeight, netWeight,
-           makingChargeType, makingCharge, stonePrice, purchasePrice, salePrice, barcode, tagNumber, quantity)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           wastageGrams, makingChargeType, makingCharge, stonePrice, purchasePrice, salePrice,
+           barcode, tagNumber, quantity)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [uuid, req.ownerId, req.userId, ...cols]
       );
     }
@@ -163,7 +166,7 @@ exports.updateItem = async (req, res) => {
       sets.push("categoryId=?"); vals.push(categoryId);
     }
     const numFields = {
-      grossWeight: weight, stoneWeight: weight, netWeight: weight,
+      grossWeight: weight, stoneWeight: weight, netWeight: weight, wastageGrams: weight,
       makingCharge: money, stonePrice: money, purchasePrice: money, salePrice: money,
       quantity: (v) => num(v, { min: 0 }),
     };

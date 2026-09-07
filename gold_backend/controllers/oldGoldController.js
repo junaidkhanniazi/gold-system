@@ -1,5 +1,5 @@
 const pool = require("../models/db");
-const { newUuid, badRequest, num, money, weight, round2 } = require("../utils/validate");
+const { newUuid, badRequest, num, money, weight, round2, str } = require("../utils/validate");
 
 // Tenant-scoped; soft-deleted excluded; idempotent on uuid.
 // netWeight / finalWeight / totalPaid are RECOMPUTED server-side from the inputs
@@ -62,7 +62,12 @@ function parsePurchase(req, customerId) {
   const netWeight = round2(grossWeight - stoneWeight);
   const finalWeight = Math.round(netWeight * (1 - deductionPercent / 100) * 1000) / 1000;
   const totalPaid = round2(finalWeight * rateUsed);
-  return { customerId, grossWeight, stoneWeight, netWeight, deductionPercent, finalWeight, rateUsed, totalPaid };
+  // Purity drives the rate the counter quoted; weightUnit is only how the
+  // metal was keyed in (tola/masha/ratti) — weights are always stored in grams.
+  const purity = str(req.body.purity, { max: 20 }) || null;
+  const weightUnit = str(req.body.weightUnit, { max: 20 }) || null;
+  return { customerId, grossWeight, stoneWeight, netWeight, deductionPercent,
+    finalWeight, purity, weightUnit, rateUsed, totalPaid };
 }
 
 exports.createOldGoldPurchase = async (req, res) => {
@@ -76,14 +81,15 @@ exports.createOldGoldPurchase = async (req, res) => {
     await pool.query(
       `INSERT INTO old_gold_purchases
         (uuid, ownerId, userId, customerId, grossWeight, stoneWeight, netWeight,
-         deductionPercent, finalWeight, rateUsed, totalPaid)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)
+         deductionPercent, finalWeight, purity, weightUnit, rateUsed, totalPaid)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE customerId=VALUES(customerId), grossWeight=VALUES(grossWeight),
          stoneWeight=VALUES(stoneWeight), netWeight=VALUES(netWeight),
          deductionPercent=VALUES(deductionPercent), finalWeight=VALUES(finalWeight),
+         purity=VALUES(purity), weightUnit=VALUES(weightUnit),
          rateUsed=VALUES(rateUsed), totalPaid=VALUES(totalPaid), isDeleted=0, deletedAt=NULL`,
       [uuid, req.ownerId, req.userId, f.customerId, f.grossWeight, f.stoneWeight, f.netWeight,
-       f.deductionPercent, f.finalWeight, f.rateUsed, f.totalPaid]
+       f.deductionPercent, f.finalWeight, f.purity, f.weightUnit, f.rateUsed, f.totalPaid]
     );
     const [rows] = await pool.query(
       `SELECT * FROM old_gold_purchases WHERE ownerId=? AND uuid=?`,
@@ -105,10 +111,10 @@ exports.updateOldGoldPurchase = async (req, res) => {
 
     const [result] = await pool.query(
       `UPDATE old_gold_purchases SET customerId=?, grossWeight=?, stoneWeight=?, netWeight=?,
-         deductionPercent=?, finalWeight=?, rateUsed=?, totalPaid=?
+         deductionPercent=?, finalWeight=?, purity=?, weightUnit=?, rateUsed=?, totalPaid=?
         WHERE id=? AND ownerId=? AND isDeleted=0`,
       [f.customerId, f.grossWeight, f.stoneWeight, f.netWeight, f.deductionPercent,
-       f.finalWeight, f.rateUsed, f.totalPaid, req.params.id, req.ownerId]
+       f.finalWeight, f.purity, f.weightUnit, f.rateUsed, f.totalPaid, req.params.id, req.ownerId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Purchase not found" });
