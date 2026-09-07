@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
   status       ENUM('active','suspended','inactive') NOT NULL DEFAULT 'active',
   tokenVersion INT NOT NULL DEFAULT 0,           -- bump to revoke all live tokens (AUTH-03)
   mustResetPassword TINYINT(1) NOT NULL DEFAULT 0,
+  trialEndsAt  DATETIME NULL,                     -- owner's 3-day free-trial deadline (NULL = no trial)
   createdOn    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -205,6 +206,7 @@ CREATE TABLE IF NOT EXISTS jewellery_items (
   grossWeight     DECIMAL(14,3) NOT NULL DEFAULT 0,
   stoneWeight     DECIMAL(14,3) NOT NULL DEFAULT 0,
   netWeight       DECIMAL(14,3) NOT NULL DEFAULT 0,
+  wastageGrams    DECIMAL(14,3) NOT NULL DEFAULT 0,   -- polish / wastage charged as metal
   makingChargeType VARCHAR(20) NULL,
   makingCharge    DECIMAL(14,2) NOT NULL DEFAULT 0,
   stonePrice      DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -262,6 +264,8 @@ CREATE TABLE IF NOT EXISTS sales (
   remainingAmount DECIMAL(14,2) NOT NULL DEFAULT 0,
   paymentStatus   VARCHAR(32) NOT NULL DEFAULT 'Pending',
   paymentMethod   VARCHAR(32) NULL,
+  goldRate24k     DECIMAL(14,2) NOT NULL DEFAULT 0,   -- 24K rate of the day, frozen on the invoice
+  goldRateUsed    DECIMAL(14,2) NOT NULL DEFAULT 0,   -- rate actually applied (per the sale's purity)
   isDeleted       TINYINT(1) NOT NULL DEFAULT 0,
   deletedAt       DATETIME NULL,
   createdOn       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -282,7 +286,13 @@ CREATE TABLE IF NOT EXISTS sale_items (
   userId       INT NOT NULL,
   saleId       INT NOT NULL,
   itemId       INT NULL,
-  weight       DECIMAL(14,3) NOT NULL DEFAULT 0,
+  weight       DECIMAL(14,3) NOT NULL DEFAULT 0,      -- legacy total weight (kept for old rows)
+  purity       VARCHAR(20) NULL,                      -- karat the line was priced at
+  ratePerGram  DECIMAL(14,2) NOT NULL DEFAULT 0,
+  netWeight    DECIMAL(14,3) NOT NULL DEFAULT 0,
+  wastageGrams DECIMAL(14,3) NOT NULL DEFAULT 0,
+  totalWeight  DECIMAL(14,3) NOT NULL DEFAULT 0,      -- netWeight + wastageGrams
+  goldValue    DECIMAL(14,2) NOT NULL DEFAULT 0,      -- totalWeight x ratePerGram
   makingCharge DECIMAL(14,2) NOT NULL DEFAULT 0,
   stonePrice   DECIMAL(14,2) NOT NULL DEFAULT 0,
   price        DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -334,6 +344,8 @@ CREATE TABLE IF NOT EXISTS old_gold_purchases (
   netWeight        DECIMAL(14,3) NOT NULL DEFAULT 0,
   deductionPercent DECIMAL(6,3) NOT NULL DEFAULT 0,
   finalWeight      DECIMAL(14,3) NOT NULL DEFAULT 0,
+  purity           VARCHAR(20) NULL,                  -- karat the metal was valued at
+  weightUnit       VARCHAR(20) NULL,                  -- gram / tola / masha / ratti (entry unit)
   rateUsed         DECIMAL(14,2) NOT NULL DEFAULT 0,
   totalPaid        DECIMAL(14,2) NOT NULL DEFAULT 0,
   isDeleted        TINYINT(1) NOT NULL DEFAULT 0,
