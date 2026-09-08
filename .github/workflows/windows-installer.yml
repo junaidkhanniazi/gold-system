@@ -1,0 +1,105 @@
+# Builds the Windows desktop app and compiles the NSIS installer on a
+# GitHub-hosted Windows runner, so releases don't need a local Windows box.
+#
+#   • Run manually:  Actions → "Windows installer" → Run workflow
+#     → downloads as a zipped artifact.
+#   • Push a tag:    git tag v1.1.2 && git push origin v1.1.2
+#     → also publishes a GitHub Release with the raw .exe attached
+#       (a direct download link, no zip).
+#
+# Upload the resulting installer through the admin panel
+# (Desktop releases → New release) with a matching version.
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # needed by `gh release create` on tag builds
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: gold_system
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to the version used locally so CI can't silently drift onto a
+      # newer stable and change the build out from under us.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.2
+          channel: stable
+          cache: true
+
+      # The version lives in three files that must agree: pubspec drives the
+      # .exe file properties, app_constants drives the in-app update check,
+      # and the NSI drives what Control Panel reports. A mismatch ships an
+      # installer that never prompts users to update, so fail before building.
+      - name: Verify version strings agree
+        id: version
+        shell: pwsh
+        run: |
+          $pub     = (Select-String -Path pubspec.yaml                 -Pattern '^version:\s*([\d.]+)\+').Matches[0].Groups[1].Value
+          $dart    = (Select-String -Path lib/core/app_constants.dart  -Pattern 'appVersion\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $nsi     = (Select-String -Path installer/script.nsi         -Pattern '!define VERSION\s+"([^"]+)"').Matches[0].Groups[1].Value
+          $nsiFull = (Select-String -Path installer/script.nsi         -Pattern '!define VERSION_FULL\s+"([^"]+)"').Matches[0].Groups[1].Value
+          Write-Host "pubspec.yaml       : $pub"
+          Write-Host "app_constants.dart : $dart"
+          Write-Host "script.nsi         : $nsi  (full: $nsiFull)"
+          if ($pub -ne $dart -or $pub -ne $nsi -or $nsiFull -ne "$pub.0") {
+            Write-Error "Version mismatch. Bump pubspec.yaml, app_constants.dart and script.nsi together."
+            exit 1
+          }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$pub"
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      # Chocolatey is preinstalled and its shim dir is already on PATH, so
+      # `makensis` resolves in later steps without a PATH refresh.
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+
+      - name: Compile installer
+        working-directory: gold_system/installer
+        run: makensis script.nsi
+
+      - name: Name the installer after its version
+        id: package
+        shell: pwsh
+        working-directory: gold_system/installer
+        run: |
+          $name = "JewelleryPOSSetup_${{ steps.version.outputs.version }}.exe"
+          Rename-Item JewelleryPOSSetup.exe $name
+          $mb = [math]::Round((Get-Item $name).Length / 1MB, 1)
+          Write-Host "Built $name ($mb MB)"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "name=$name"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JewelleryPOSSetup-${{ steps.version.outputs.version }}
+          path: gold_system/installer/${{ steps.package.outputs.name }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            "gold_system/installer/${{ steps.package.outputs.name }}" `
+            --title "Jewellery Manager ${{ steps.version.outputs.version }}" `
+            --notes "Windows installer for version ${{ steps.version.outputs.version }}. Upload this file via the admin panel under Desktop releases."
