@@ -65,14 +65,27 @@ jobs:
       - name: Build Windows release
         run: flutter build windows --release
 
-      # Chocolatey is preinstalled and its shim dir is already on PATH, so
-      # `makensis` resolves in later steps without a PATH refresh.
+      # Chocolatey deploys NSIS to Program Files and updates the *machine*
+      # PATH, which the already-running runner process never picks up — so
+      # export the directory through GITHUB_PATH for the following steps.
       - name: Install NSIS
-        run: choco install nsis --no-progress -y
+        shell: pwsh
+        run: |
+          choco install nsis --no-progress -y
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (-not (Test-Path "$nsis\makensis.exe")) { $nsis = "$env:ProgramFiles\NSIS" }
+          if (-not (Test-Path "$nsis\makensis.exe")) {
+            Write-Error "makensis.exe not found after install"
+            exit 1
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $nsis
+          Write-Host "Added $nsis to PATH"
 
       - name: Compile installer
         working-directory: gold_system/installer
-        run: makensis script.nsi
+        run: |
+          makensis /VERSION
+          makensis script.nsi
 
       - name: Name the installer after its version
         id: package
