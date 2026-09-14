@@ -3,12 +3,16 @@ const { invalidateUser } = require("../middleware/authMiddleware");
 
 exports.getSystemOwners = async (req, res) => {
   try {
-    // Query the users table specifically for owners
+    // Query the users table specifically for owners. The shop identity comes
+    // from the tenant's settings row (captured at signup) so the dashboard can
+    // show — and reach — a new owner on WhatsApp.
     const [rows] = await pool.query(
-      `SELECT id, name, email, status, role, createdOn 
-       FROM users 
-       WHERE parentId IS NULL AND role = 'owner' 
-       ORDER BY id DESC`,
+      `SELECT u.id, u.name, u.email, u.status, u.role, u.createdOn,
+              s.shopName, s.shopPhone, s.shopAddress
+       FROM users u
+       LEFT JOIN settings s ON s.ownerId = u.id AND s.isDeleted = 0
+       WHERE u.parentId IS NULL AND u.role = 'owner'
+       ORDER BY u.id DESC`,
     );
 
     return res.json({

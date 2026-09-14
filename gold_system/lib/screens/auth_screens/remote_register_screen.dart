@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/app_routes.dart';
+import '../../core/form_validators.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../providers/user_provider.dart';
@@ -24,6 +26,9 @@ class _RemoteRegisterScreenState extends State<RemoteRegisterScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _shopNameController = TextEditingController();
+  final _whatsappController = TextEditingController();
+  final _shopAddressController = TextEditingController();
 
   bool _agreeTerms = false;
   bool _showPassword = false;
@@ -36,6 +41,9 @@ class _RemoteRegisterScreenState extends State<RemoteRegisterScreen> {
     _usernameController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _shopNameController.dispose();
+    _whatsappController.dispose();
+    _shopAddressController.dispose();
     super.dispose();
   }
 
@@ -55,6 +63,9 @@ class _RemoteRegisterScreenState extends State<RemoteRegisterScreen> {
       email: _emailController.text.trim(),
       username: _usernameController.text.trim(),
       password: _passwordController.text,
+      shopName: _shopNameController.text.trim(),
+      whatsapp: _whatsappController.text.trim(),
+      shopAddress: _shopAddressController.text.trim(),
     );
     if (!mounted) return;
     if (success) {
@@ -249,7 +260,7 @@ class _RegisterForm extends StatelessWidget {
                   enableSuggestions: false,
                   style: DsType.body(),
                   decoration: InputDecoration(
-                    hintText: 'At least 6 characters',
+                    hintText: 'At least 8 characters',
                     prefixIcon:
                         const Icon(Icons.lock_outline_rounded, size: 18),
                     suffixIcon: IconButton(
@@ -265,7 +276,7 @@ class _RegisterForm extends StatelessWidget {
                   ),
                   validator: (v) {
                     if (v == null || v.isEmpty) return 'Password is required';
-                    if (v.length < 6) return 'At least 6 characters';
+                    if (v.length < 8) return 'At least 8 characters';
                     return null;
                   },
                 ),
@@ -300,6 +311,58 @@ class _RegisterForm extends StatelessWidget {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: DsSpacing.xxl),
+                Text('Your shop', style: DsType.h3()),
+                const SizedBox(height: DsSpacing.xs),
+                Text(
+                  'Goes on your receipts — you can change it later in Settings.',
+                  style: DsType.small(color: DsColors.textSecondary),
+                ),
+                const SizedBox(height: DsSpacing.lg),
+                _Label('Shop name'),
+                TextFormField(
+                  controller: state._shopNameController,
+                  style: DsType.body(),
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. Khan Jewellers',
+                    prefixIcon: Icon(Icons.storefront_outlined, size: 18),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Shop name is required'
+                      : null,
+                ),
+                const SizedBox(height: DsSpacing.md),
+                _Label('WhatsApp number'),
+                TextFormField(
+                  controller: state._whatsappController,
+                  keyboardType: TextInputType.phone,
+                  style: DsType.body(),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-() ]')),
+                  ],
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. 0300 1234567',
+                    prefixIcon: Icon(AppIcons.whatsapp, size: 18),
+                  ),
+                  validator: FormValidators.whatsapp,
+                ),
+                const SizedBox(height: DsSpacing.md),
+                _Label('Shop address'),
+                TextFormField(
+                  controller: state._shopAddressController,
+                  style: DsType.body(),
+                  textCapitalization: TextCapitalization.words,
+                  maxLines: 2,
+                  minLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'Street, area, city',
+                    prefixIcon: Icon(Icons.location_on_outlined, size: 18),
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Shop address is required'
+                      : null,
                 ),
                 const SizedBox(height: DsSpacing.lg),
                 Row(

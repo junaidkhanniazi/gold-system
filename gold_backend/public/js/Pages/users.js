@@ -14,7 +14,7 @@ const UsersPage = {
           <div class="table-toolbar">
             <div class="search">
               <i class="fas fa-magnifying-glass"></i>
-              <input id="ownersSearch" placeholder="Search by name or email…" oninput="UsersPage.applyFilter()"/>
+              <input id="ownersSearch" placeholder="Search by name, email, shop or number…" oninput="UsersPage.applyFilter()"/>
             </div>
             <select id="ownersStatus" onchange="UsersPage.applyFilter()">
               <option value="all">All statuses</option>
@@ -30,7 +30,9 @@ const UsersPage = {
               <tr>
                 <th style="width:50px;">#</th>
                 <th>Owner</th>
+                <th>Shop</th>
                 <th>Email</th>
+                <th>WhatsApp</th>
                 <th>Role</th>
                 <th>Status</th>
                 <th>Joined</th>
@@ -38,7 +40,7 @@ const UsersPage = {
               </tr>
             </thead>
             <tbody id="ownersBody">
-              <tr><td colspan="7" class="spinner-row"><i class="fas fa-spinner fa-spin"></i> Loading…</td></tr>
+              <tr><td colspan="9" class="spinner-row"><i class="fas fa-spinner fa-spin"></i> Loading…</td></tr>
             </tbody>
           </table>
         </div>
@@ -62,7 +64,7 @@ const UsersPage = {
         console.error(err);
         const tb = document.getElementById("ownersBody");
         if (tb)
-          tb.innerHTML = `<tr><td colspan="7" class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Failed to load owners.</p></td></tr>`;
+          tb.innerHTML = `<tr><td colspan="9" class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Failed to load owners.</p></td></tr>`;
       });
   },
 
@@ -75,7 +77,9 @@ const UsersPage = {
       const matchesQ =
         !q ||
         (r.name || "").toLowerCase().includes(q) ||
-        (r.email || "").toLowerCase().includes(q);
+        (r.email || "").toLowerCase().includes(q) ||
+        (r.shopName || "").toLowerCase().includes(q) ||
+        (r.shopPhone || "").toLowerCase().includes(q);
       const s = String(r.status || "").toLowerCase();
       const isActive = s === "active" || s === "1";
       const matchesStatus =
@@ -87,11 +91,26 @@ const UsersPage = {
     this.renderBody(list);
   },
 
+  // Renders the owner's WhatsApp number as a click-to-chat link. Local numbers
+  // ("0300 1234567") are dialled as Pakistani (+92) since that is where the
+  // tenants are; anything already carrying a country code is left alone.
+  whatsappLink(phone) {
+    const raw = String(phone || "").trim();
+    if (!raw) return "—";
+    let digits = raw.replace(/[^\d+]/g, "");
+    if (digits.startsWith("+")) digits = digits.slice(1);
+    else if (digits.startsWith("0")) digits = `92${digits.slice(1)}`;
+    if (digits.length < 7) return escapeHtml(raw);
+    return `<a href="https://wa.me/${digits}" target="_blank" rel="noopener">
+      <i class="fab fa-whatsapp" style="color:#25D366;"></i> ${escapeHtml(raw)}
+    </a>`;
+  },
+
   renderBody(list) {
     const tbody = document.getElementById("ownersBody");
     if (!tbody) return;
     if (!list.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="empty-state"><i class="fas fa-users"></i><p>No matching owners.</p></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="empty-state"><i class="fas fa-users"></i><p>No matching owners.</p></td></tr>`;
       return;
     }
     tbody.innerHTML = list
@@ -112,7 +131,12 @@ const UsersPage = {
                 <strong>${escapeHtml(u.name || "—")}</strong>
               </div>
             </td>
+            <td>
+              ${u.shopName ? `<strong>${escapeHtml(u.shopName)}</strong>` : "—"}
+              ${u.shopAddress ? `<div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(u.shopAddress)}</div>` : ""}
+            </td>
             <td>${escapeHtml(u.email || "—")}</td>
+            <td>${UsersPage.whatsappLink(u.shopPhone)}</td>
             <td><span class="badge gold">${escapeHtml(u.role || "owner")}</span></td>
             <td><span class="badge ${badgeClass}">${badgeLabel}</span></td>
             <td>${u.createdOn ? new Date(u.createdOn).toLocaleDateString() : "—"}</td>

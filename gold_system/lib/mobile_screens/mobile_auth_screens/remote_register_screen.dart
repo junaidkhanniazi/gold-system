@@ -1,9 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/app_constants.dart';
+import '../../../core/app_icons.dart';
 import '../../../core/app_routes.dart';
+import '../../../core/form_validators.dart';
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../../providers/user_provider.dart';
@@ -25,6 +28,9 @@ class _MobileRemoteRegisterScreenState
   final _passwordCtrl = TextEditingController();
   final _usernameCtrl = TextEditingController();
   final _confirmPasswordCtrl = TextEditingController();
+  final _shopNameCtrl = TextEditingController();
+  final _whatsappCtrl = TextEditingController();
+  final _shopAddressCtrl = TextEditingController();
 
   bool _agreeTerms = false;
   bool _showPassword = false;
@@ -37,6 +43,9 @@ class _MobileRemoteRegisterScreenState
     _passwordCtrl.dispose();
     _usernameCtrl.dispose();
     _confirmPasswordCtrl.dispose();
+    _shopNameCtrl.dispose();
+    _whatsappCtrl.dispose();
+    _shopAddressCtrl.dispose();
     super.dispose();
   }
 
@@ -57,6 +66,9 @@ class _MobileRemoteRegisterScreenState
       email: _emailCtrl.text.trim(),
       username: _usernameCtrl.text.trim(),
       password: _passwordCtrl.text,
+      shopName: _shopNameCtrl.text.trim(),
+      whatsapp: _whatsappCtrl.text.trim(),
+      shopAddress: _shopAddressCtrl.text.trim(),
     );
 
     if (!mounted) return;
@@ -166,8 +178,8 @@ class _MobileRemoteRegisterScreenState
                           ),
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Required';
-                            if (v.length < 6) {
-                              return 'At least 6 characters';
+                            if (v.length < 8) {
+                              return 'At least 8 characters';
                             }
                             return null;
                           },
@@ -195,6 +207,55 @@ class _MobileRemoteRegisterScreenState
                             if (v == null || v.isEmpty) return 'Required';
                             return null;
                           },
+                        ),
+                        const SizedBox(height: DsSpacing.xl),
+                        Text('Your shop', style: DsType.h3()),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Goes on your receipts — you can change it later in '
+                          'Settings.',
+                          style: DsType.small(color: DsColors.textSecondary),
+                        ),
+                        const SizedBox(height: DsSpacing.md),
+                        AppFormField(
+                          label: 'Shop name',
+                          controller: _shopNameCtrl,
+                          prefixIcon: Icons.storefront_outlined,
+                          required: true,
+                          textCapitalization: TextCapitalization.words,
+                          hint: 'e.g. Khan Jewellers',
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Shop name is required'
+                              : null,
+                        ),
+                        const SizedBox(height: DsSpacing.md),
+                        AppFormField(
+                          label: 'WhatsApp number',
+                          controller: _whatsappCtrl,
+                          prefixIcon: AppIcons.whatsapp,
+                          required: true,
+                          keyboardType: TextInputType.phone,
+                          hint: 'e.g. 0300 1234567',
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9+\-() ]'),
+                            ),
+                          ],
+                          validator: FormValidators.whatsapp,
+                        ),
+                        const SizedBox(height: DsSpacing.md),
+                        AppFormField(
+                          label: 'Shop address',
+                          controller: _shopAddressCtrl,
+                          prefixIcon: Icons.location_on_outlined,
+                          required: true,
+                          maxLines: 2,
+                          minLines: 2,
+                          textCapitalization: TextCapitalization.words,
+                          hint: 'Street, area, city',
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Shop address is required'
+                              : null,
                         ),
                         const SizedBox(height: DsSpacing.md),
                         Row(

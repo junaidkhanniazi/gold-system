@@ -23,12 +23,18 @@ class RemoteUserService {
   }
 
   // ================= REGISTER =================
+  /// Signup also carries the shop identity — [shopName], [whatsapp] and
+  /// [shopAddress] — which the server writes into the tenant's settings row,
+  /// so shop info and receipts are pre-filled on first sign-in.
   Future<Map<String, dynamic>> registerToServer({
     required String name,
     required String email,
     required String password,
     required String username,
     required String role,
+    required String shopName,
+    required String whatsapp,
+    required String shopAddress,
     int? parentId,
   }) async {
     try {
@@ -41,6 +47,9 @@ class RemoteUserService {
           'password': password,
           'username': username,
           'role': role,
+          'shopName': shopName,
+          'whatsapp': whatsapp,
+          'shopAddress': shopAddress,
           'parentId': parentId,
         }),
       );

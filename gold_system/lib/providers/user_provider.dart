@@ -224,11 +224,18 @@ class UserProvider extends ChangeNotifier {
   /// ==============================
   /// REGISTER (Server)
   /// ==============================
+  /// Registers a new shop owner. The shop identity captured on the signup form
+  /// ([shopName], [whatsapp], [shopAddress]) is sent along and stored by the
+  /// server in the tenant's settings row, so the shop-info screen and every
+  /// receipt are already filled in when the owner first signs in.
   Future<bool> goldShopOwnerRegister({
     required String name,
     required String email,
     required String username,
     required String password,
+    required String shopName,
+    required String whatsapp,
+    required String shopAddress,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -243,6 +250,9 @@ class UserProvider extends ChangeNotifier {
         password: password,
         username: username,
         role: 'owner',
+        shopName: shopName,
+        whatsapp: whatsapp,
+        shopAddress: shopAddress,
       );
 
       if (result['success'] == true) {

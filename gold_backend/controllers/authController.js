@@ -2,11 +2,17 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../models/db");
+const { newUuid, str } = require("../utils/validate");
 
 // ================= REGISTER =================
 exports.register = async (req, res) => {
   try {
-    const { name, username, email, password } = req.body;
+    const { name, username, email, password, shopName, shopAddress } = req.body;
+
+    // The WhatsApp number is how we actually reach a new signup, so it is
+    // required alongside the shop identity. `shopPhone` is accepted as an alias
+    // because that is what the settings screen calls the same column.
+    const whatsapp = req.body.whatsapp ?? req.body.shopPhone;
 
     // Public self-service signup creates an isolated OWNER tenant only.
     // `role` and `parentId` are NEVER taken from the request body — sub-users
@@ -16,7 +22,15 @@ exports.register = async (req, res) => {
     const role = "owner";
     const parentId = null;
 
-    if (!name || !username || !email || !password) {
+    if (
+      !name ||
+      !username ||
+      !email ||
+      !password ||
+      !shopName ||
+      !shopAddress ||
+      !whatsapp
+    ) {
       return res.status(400).json({ error: "All fields required" });
     }
 
@@ -24,6 +38,13 @@ exports.register = async (req, res) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return res.status(400).json({ error: "Invalid email format" });
+    }
+
+    const whatsappNumber = normalizeWhatsapp(whatsapp);
+    if (!whatsappNumber) {
+      return res
+        .status(400)
+        .json({ error: "Enter a valid WhatsApp number, e.g. 0300 1234567" });
     }
 
     if (password.length < 8) {
@@ -50,14 +71,46 @@ exports.register = async (req, res) => {
     // signup completes. No subscription row is created — the trial lives on
     // users.trialEndsAt. When it lapses the owner must buy a plan (see login
     // `mustPurchase` and checkSubscriptionAccess).
-    const [result] = await pool.query(
-      `INSERT INTO users
-      (parentId, name, username, email, password, role, status, trialEndsAt, createdOn)
-      VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 72 HOUR), NOW())`,
-      [parentId, name, username, email, hashedPassword, role, "active"],
-    );
+    //
+    // The shop identity from the form goes straight into the tenant's settings
+    // row (one row per owner, unique on ownerId) so the shop-info screen and
+    // every receipt are already filled in on first sign-in. Both writes share a
+    // transaction: an owner must never exist without the number we reach them
+    // on.
+    const shop = {
+      shopName: str(shopName, { max: 191 }).trim(),
+      shopPhone: whatsappNumber,
+      shopAddress: str(shopAddress, { max: 512 }).trim(),
+      currency: "PKR",
+    };
 
-    const userId = result.insertId;
+    const userId = await pool.withTransaction(async (conn) => {
+      const [result] = await conn.query(
+        `INSERT INTO users
+        (parentId, name, username, email, password, role, status, trialEndsAt, createdOn)
+        VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 72 HOUR), NOW())`,
+        [parentId, name, username, email, hashedPassword, role, "active"],
+      );
+
+      const newUserId = result.insertId;
+
+      await conn.query(
+        `INSERT INTO settings
+          (uuid, ownerId, userId, shopName, shopPhone, shopAddress, currency)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newUuid(),
+          newUserId,
+          newUserId,
+          shop.shopName,
+          shop.shopPhone,
+          shop.shopAddress,
+          shop.currency,
+        ],
+      );
+
+      return newUserId;
+    });
 
     // Read back the exact trial deadline so the client can start its countdown.
     const [trialRows] = await pool.query(
@@ -91,6 +144,7 @@ exports.register = async (req, res) => {
         role,
         trialEndsAt,
       },
+      shop,
       trialEndsAt,
       mustPurchase: false, // fresh trial is always active right after signup
     });
@@ -102,6 +156,14 @@ exports.register = async (req, res) => {
     });
   }
 };
+
+// Accepts the shapes people actually type — "0300 1234567", "+92 300-1234567",
+// "(0300) 1234567" — and returns the compact digits (keeping any leading "+"),
+// or null when the value cannot be a phone number.
+function normalizeWhatsapp(raw) {
+  const compact = String(raw).replace(/[\s\-().]/g, "");
+  return /^\+?\d{7,15}$/.test(compact) ? compact : null;
+}
 
 // ================= LOGIN =================
 exports.login = async (req, res) => {
