@@ -68,7 +68,7 @@ app.use(
 // browser origins must be on the allowlist (set CORS_ORIGINS in env).
 const allowedOrigins = (
   process.env.CORS_ORIGINS ||
-  "https://assan-jewel.com,https://pos.goftechsolutions.com"
+  "https://jewellery.goftechsolutions.com,https://pos.goftechsolutions.com"
 )
   .split(",")
   .map((o) => o.trim())

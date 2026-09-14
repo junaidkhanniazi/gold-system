@@ -4,4 +4,4 @@ Disallow: /admin.html
 Disallow: /admin_login.html
 Disallow: /api/
 
-Sitemap: https://assan-jewel.com/sitemap.xml
+Sitemap: https://jewellery.goftechsolutions.com/sitemap.xml

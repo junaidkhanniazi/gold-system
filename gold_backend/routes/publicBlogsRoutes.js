@@ -16,7 +16,7 @@ const {
   jsonLdSafe,
 } = require("../utils/blogRenderer");
 
-const SITE_ORIGIN = process.env.PUBLIC_ORIGIN || "https://assan-jewel.com";
+const SITE_ORIGIN = process.env.PUBLIC_ORIGIN || "https://jewellery.goftechsolutions.com";
 
 const LIST_TEMPLATE = path.join(
   __dirname,
