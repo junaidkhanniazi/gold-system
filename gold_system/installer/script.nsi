@@ -23,6 +23,16 @@ SetCompressor /SOLID lzma
 !define UNINST_KEY       "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
 !define APP_REG_KEY      "Software\${COMPANY}\${PRODUCT}"
 !define DB_CONFIG_FILE   "database_config.txt"
+; Microsoft Visual C++ 2015-2022 x64 runtime. gold_system.exe and several
+; plugin DLLs import VCRUNTIME140_1.dll / MSVCP140.dll, which ship with this
+; redistributable and NOT with the app, so a clean Windows cannot start the exe
+; until it is present. Fetch the file before compiling this script:
+;   Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile redist\vc_redist.x64.exe
+!define VCREDIST_FILE    "redist\vc_redist.x64.exe"
+; Oldest runtime that actually carries VCRUNTIME140_1.dll (it arrived in 2019);
+; a machine with only the 2015/2017 redist hits the same missing-DLL error.
+!define VCREDIST_MAJOR   14
+!define VCREDIST_MINOR   29
 
 ; Variable that holds the user-chosen database directory.
 Var DataDir
@@ -46,6 +56,13 @@ InstallDirRegKey HKLM "${APP_REG_KEY}" "Install_Dir"
 RequestExecutionLevel admin
 ShowInstDetails   show
 ShowUninstDetails show
+
+; Ship-blocker: without the redist bundled the installer would happily build and
+; then fail on every clean machine, so stop at compile time instead.
+!if /FileExists "${VCREDIST_FILE}"
+!else
+  !error "${VCREDIST_FILE} is missing. Run: Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile redist\vc_redist.x64.exe"
+!endif
 
 ; ---------- Includes ----------
 !include "MUI2.nsh"
@@ -205,12 +222,54 @@ Function DataDirPageLeave
   dataDirConfirmed:
 FunctionEnd
 
+; ----- Visual C++ runtime ---------------------------------------------------
+; Installs the bundled vc_redist.x64.exe unless the machine already carries a
+; runtime at least as new as ${VCREDIST_MAJOR}.${VCREDIST_MINOR}. The redist is
+; a no-op when something newer is installed, but checking first keeps the
+; common upgrade path quick and quiet.
+Function InstallVCRedist
+  ReadRegDWORD $R4 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Installed"
+  ReadRegDWORD $R5 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Major"
+  ReadRegDWORD $R6 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" "Minor"
+
+  ${If} $R4 == 1
+  ${AndIf} $R5 >= ${VCREDIST_MAJOR}
+  ${AndIf} $R6 >= ${VCREDIST_MINOR}
+    DetailPrint "Visual C++ runtime $R5.$R6 already installed - skipping."
+    Return
+  ${EndIf}
+
+  DetailPrint "Installing the Microsoft Visual C++ runtime..."
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\vc_redist.x64.exe" "${VCREDIST_FILE}"
+  ; This installer already runs elevated, so /quiet raises no second UAC prompt.
+  ExecWait '"$PLUGINSDIR\vc_redist.x64.exe" /install /quiet /norestart' $R7
+  Delete "$PLUGINSDIR\vc_redist.x64.exe"
+
+  ; 0 = installed, 1638 = a newer runtime is already there, 3010 = installed but
+  ; Windows wants a reboot (the app still runs, so carry on).
+  ${If} $R7 == 0
+  ${OrIf} $R7 == 1638
+    DetailPrint "Visual C++ runtime ready."
+  ${ElseIf} $R7 == 3010
+    DetailPrint "Visual C++ runtime installed - a restart is pending."
+    SetRebootFlag true
+  ${Else}
+    MessageBox MB_OK|MB_ICONEXCLAMATION \
+      "The Microsoft Visual C++ runtime could not be installed (code $R7).$\r$\n$\r$\n${PRODUCT} may fail to start with a missing VCRUNTIME140_1.dll error.$\r$\nInstall it manually from https://aka.ms/vs/17/release/vc_redist.x64.exe and run ${PRODUCT} again."
+  ${EndIf}
+FunctionEnd
+
 ; ============================================================================
 ;  Install
 ; ============================================================================
 Section "Install" SEC_MAIN
   SetShellVarContext all
   SetOutPath "$INSTDIR"
+
+  ; The app cannot start without the MSVC runtime, so put it in place before
+  ; anything else - see VCREDIST_FILE above.
+  Call InstallVCRedist
 
   ; Application files
   File /r "..\build\windows\x64\runner\Release\*"

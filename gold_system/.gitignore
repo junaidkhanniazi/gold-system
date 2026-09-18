@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Installer: the bundled MSVC redistributable is downloaded at build time.
+installer/redist/

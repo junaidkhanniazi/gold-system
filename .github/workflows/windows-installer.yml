@@ -81,6 +81,17 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value $nsis
           Write-Host "Added $nsis to PATH"
 
+      # The app imports VCRUNTIME140_1.dll / MSVCP140.dll, which Flutter does not
+      # copy into the build output, so the installer bundles the redistributable
+      # and installs it on machines that lack it. Kept out of git (25 MB binary).
+      - name: Fetch the Visual C++ redistributable
+        shell: pwsh
+        working-directory: gold_system/installer
+        run: |
+          New-Item -ItemType Directory -Force redist | Out-Null
+          Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile redist\vc_redist.x64.exe
+          Get-Item redist\vc_redist.x64.exe | Select-Object Name,Length
+
       - name: Compile installer
         working-directory: gold_system/installer
         run: |
