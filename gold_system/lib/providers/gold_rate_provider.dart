@@ -43,6 +43,7 @@ class GoldRateProvider extends ChangeNotifier {
 
     try {
       if (PlatformHelper.isDesktop) {
+        await init();
         _rates = await _localService.getRates();
       } else {
         final result = await _remoteService.getRates();

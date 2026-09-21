@@ -46,3 +46,6 @@ app.*.map.json
 
 # Installer: the bundled MSVC redistributable is downloaded at build time.
 installer/redist/
+
+# Widget Preview related
+.widget_preview/
