@@ -111,20 +111,27 @@ class LocalGoldRateService {
 
   LocalGoldRateService._internal();
 
-  late Database _db;
+  Database? _db;
+
+  Future<Database> get _database async {
+    if (_db != null) return _db!;
+    _db = await DatabaseService().database;
+    return _db!;
+  }
 
   Future<void> init() async {
-    _db = await DatabaseService().database;
+    await _database;
   }
 
   /// CREATE RATE
   Future<int> createRate(GoldRateModel rate) async {
+    final db = await _database;
     final data = rate.toJson();
 
     data.remove('userId');
     data['isSynced'] = 0;
 
-    return await _db.insert(
+    return await db.insert(
       'gold_rates',
       data,
       conflictAlgorithm: ConflictAlgorithm.replace,
@@ -133,7 +140,8 @@ class LocalGoldRateService {
 
   /// GET ALL (GLOBAL)
   Future<List<GoldRateModel>> getRates() async {
-    final result = await _db.query(
+    final db = await _database;
+    final result = await db.query(
       'gold_rates',
       orderBy: 'id DESC',
     );
@@ -143,7 +151,8 @@ class LocalGoldRateService {
 
   /// GET BY ID
   Future<GoldRateModel?> getRateById(int id) async {
-    final result = await _db.query(
+    final db = await _database;
+    final result = await db.query(
       'gold_rates',
       where: 'id = ?',
       whereArgs: [id],
@@ -156,13 +165,14 @@ class LocalGoldRateService {
 
   /// UPDATE
   Future<int> updateRate(GoldRateModel rate) async {
+    final db = await _database;
     final map = rate.toJson();
 
     map.remove('id');
     map.remove('userId');
     map['isSynced'] = 0;
 
-    return await _db.update(
+    return await db.update(
       'gold_rates',
       map,
       where: 'id = ?',
@@ -172,8 +182,9 @@ class LocalGoldRateService {
 
   /// DELETE
   Future<int> deleteRate(int id) async {
+    final db = await _database;
     await SyncRepository.recordTombstoneById('gold_rates', id);
-    return await _db.delete(
+    return await db.delete(
       'gold_rates',
       where: 'id = ?',
       whereArgs: [id],
@@ -182,7 +193,8 @@ class LocalGoldRateService {
 
   /// UNSYNCED (GLOBAL)
   Future<List<GoldRateModel>> getUnsyncedRates() async {
-    final result = await _db.query(
+    final db = await _database;
+    final result = await db.query(
       'gold_rates',
       where: 'isSynced = ? OR isSynced IS NULL',
       whereArgs: [0],
@@ -193,7 +205,8 @@ class LocalGoldRateService {
 
   /// UPDATE SERVER ID
   Future<void> updateServerId(int id, int serverId) async {
-    await _db.update(
+    final db = await _database;
+    await db.update(
       'gold_rates',
       {"serverId": serverId},
       where: 'id = ?',
@@ -203,7 +216,8 @@ class LocalGoldRateService {
 
   /// UPDATE SYNC STATUS
   Future<void> updateSyncStatus(int id, int status) async {
-    await _db.update(
+    final db = await _database;
+    await db.update(
       'gold_rates',
       {"isSynced": status},
       where: 'id = ?',
