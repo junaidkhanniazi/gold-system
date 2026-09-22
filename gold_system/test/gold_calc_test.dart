@@ -256,4 +256,46 @@ void main() {
       }
     });
   });
+
+  group('old-gold valuation (Pakistani market)', () {
+    test('matches the worked 22K example via 24K rate path', () {
+      // Gross 10g, stone 0.5g, 22K, 24K@40000 → 22K rate = 36666.67
+      // Net 9.5 → pure 8.7083 → value 348333 → final 313500
+      final rate22 = 40000 * 22 / 24;
+      final v = GoldCalc.valuateOldGold(
+        grossWeightGrams: 10,
+        nonGoldWeightGrams: 0.5,
+        purity: '22k',
+        ratePerGram: rate22,
+        deductionPercent: 10,
+      );
+      expect(v.netWeight, closeTo(9.5, 1e-6));
+      expect(v.pureGoldWeight, closeTo(9.5 * 22 / 24, 0.001));
+      expect(v.goldValue, closeTo(9.5 * rate22, 1));
+      expect(v.finalValue, closeTo(313500, 1));
+      expect(v.deductionAmount, closeTo(v.goldValue * 0.1, 1));
+    });
+
+    test('deduction is on value, not weight', () {
+      final v = GoldCalc.valuateOldGold(
+        grossWeightGrams: 10,
+        nonGoldWeightGrams: 0,
+        purity: '24k',
+        ratePerGram: 1000,
+        deductionPercent: 10,
+      );
+      expect(v.pureGoldWeight, 10);
+      expect(v.finalValue, closeTo(9000, 1e-6));
+    });
+
+    test('zero deduction leaves gold value intact', () {
+      final v = GoldCalc.valuateOldGold(
+        grossWeightGrams: 5,
+        purity: '24k',
+        ratePerGram: 2000,
+        deductionPercent: 0,
+      );
+      expect(v.finalValue, closeTo(10000, 1e-6));
+    });
+  });
 }

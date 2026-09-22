@@ -73,12 +73,12 @@ class ViewOldGoldPurchaseModal extends StatelessWidget {
                 valueBold: true,
               ),
               DetailRow(
-                label: 'Deduction',
+                label: 'Deduction / kat',
                 value:
                     '${purchase.deductionPercent?.toStringAsFixed(2) ?? "0"} %',
               ),
               DetailRow(
-                label: 'Final weight',
+                label: 'Pure gold',
                 value: GoldCalc.describeWeight(
                   purchase.finalWeight ?? 0,
                   purchase.weightUnit,
@@ -89,7 +89,7 @@ class ViewOldGoldPurchaseModal extends StatelessWidget {
           ),
           const SizedBox(height: DsSpacing.md),
           DetailGroup(
-            title: 'Pricing',
+            title: 'Payout',
             icon: Icons.payments_outlined,
             children: [
               DetailRow(
@@ -98,10 +98,27 @@ class ViewOldGoldPurchaseModal extends StatelessWidget {
                 value: 'Rs ${purchase.rateUsed?.toStringAsFixed(0) ?? "0"}',
               ),
               DetailRow(
-                label: 'Total paid',
+                label: 'Total due',
                 value: 'Rs ${purchase.totalPaid?.toStringAsFixed(0) ?? "0"}',
                 valueBold: true,
                 valueTone: DsColors.gold700,
+              ),
+              DetailRow(
+                label: 'Paid to customer',
+                value: 'Rs ${(purchase.amountPaid ?? 0).toStringAsFixed(0)}',
+              ),
+              DetailRow(
+                label: 'Still to pay',
+                value:
+                    'Rs ${(purchase.remainingAmount ?? 0).toStringAsFixed(0)}',
+                valueBold: true,
+                valueTone: (purchase.remainingAmount ?? 0) > 0
+                    ? DsColors.warning
+                    : DsColors.success,
+              ),
+              DetailRow(
+                label: 'Status',
+                value: (purchase.paymentStatus ?? 'unpaid').toUpperCase(),
               ),
             ],
           ),

@@ -8,6 +8,7 @@ enum LedgerEntryType {
   repair,
   customOrderAdvance,
   openingBalance,
+  manual,
 }
 
 extension LedgerEntryTypeLabel on LedgerEntryType {
@@ -19,6 +20,7 @@ extension LedgerEntryTypeLabel on LedgerEntryType {
         LedgerEntryType.repair => 'Repair',
         LedgerEntryType.customOrderAdvance => 'Custom order advance',
         LedgerEntryType.openingBalance => 'Opening balance',
+        LedgerEntryType.manual => 'Manual entry',
       };
 }
 

@@ -24,7 +24,8 @@ class StatCard extends StatelessWidget {
     this.tone,
     this.onTap,
     this.mono = false,
-    this.minHeight = 108,
+    this.minHeight,
+    this.compact = false,
   });
 
   final String label;
@@ -48,21 +49,26 @@ class StatCard extends StatelessWidget {
   /// Render the value in JetBrains Mono. Use for currency / numeric IDs.
   final bool mono;
 
-  final double minHeight;
+  /// Override default height. When null, uses compact/comfortable default.
+  final double? minHeight;
+
+  /// Tighter padding + smaller type for dense dashboard grids.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final pad = compact ? DsSpacing.md : DsSpacing.lg;
+    final height = minHeight ?? (compact ? 76.0 : 108.0);
+    final valueSize = compact ? 18.0 : 22.0;
+    final iconBox = compact ? 24.0 : 28.0;
+    final iconSize = compact ? 13.0 : 15.0;
+
     return AppCard(
       onTap: onTap,
       tone: tone,
-      padding: const EdgeInsets.fromLTRB(
-        DsSpacing.lg,
-        DsSpacing.lg,
-        DsSpacing.lg,
-        DsSpacing.lg,
-      ),
+      padding: EdgeInsets.all(pad),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight),
+        constraints: BoxConstraints(minHeight: height),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,31 +84,33 @@ class StatCard extends StatelessWidget {
                 ),
                 if (icon != null)
                   Container(
-                    width: 28,
-                    height: 28,
+                    width: iconBox,
+                    height: iconBox,
                     decoration: BoxDecoration(
                       color: DsColors.gold50,
                       borderRadius: DsRadius.smR,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(icon, size: 15, color: DsColors.gold700),
+                    child: Icon(icon, size: iconSize, color: DsColors.gold700),
                   ),
               ],
             ),
-            const SizedBox(height: DsSpacing.md),
+            SizedBox(height: compact ? DsSpacing.sm : DsSpacing.md),
             Text(
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: mono
-                  ? DsType.mono(size: 22, weight: FontWeight.w600).copyWith(
+                  ? DsType.mono(size: valueSize, weight: FontWeight.w600)
+                      .copyWith(
                       color: DsColors.ink900,
                       height: 1.2,
                     )
-                  : DsType.h1().copyWith(color: DsColors.ink900, fontSize: 22),
+                  : DsType.h1()
+                      .copyWith(color: DsColors.ink900, fontSize: valueSize),
             ),
             if (delta != null) ...[
-              const SizedBox(height: DsSpacing.sm),
+              SizedBox(height: compact ? 4 : DsSpacing.sm),
               _DeltaChip(
                 value: delta!,
                 trend: deltaTrend ?? StatTrend.flat,

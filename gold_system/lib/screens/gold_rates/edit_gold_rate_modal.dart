@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/gold_calc.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/gold_rate_model.dart';
 import '../../providers/gold_rate_provider.dart';
+import 'rate_unit_toggle.dart';
 
-/// Modern Atelier "Edit gold rate" dialog.
+/// "Edit gold rate" dialog — top Gram/Tola toggle, single set of fields.
 class EditGoldRateModal extends StatefulWidget {
   const EditGoldRateModal({super.key, required this.rate});
 
@@ -24,6 +26,9 @@ class _EditGoldRateModalState extends State<EditGoldRateModal> {
   late final TextEditingController _r21;
   late final TextEditingController _silver;
   bool _busy = false;
+  String _unit = 'gram';
+
+  List<TextEditingController> get _all => [_r24, _r22, _r21, _silver];
 
   @override
   void initState() {
@@ -45,6 +50,21 @@ class _EditGoldRateModalState extends State<EditGoldRateModal> {
     super.dispose();
   }
 
+  void _setUnit(String next) {
+    if (next == _unit) return;
+    convertRateControllers(
+      controllers: _all,
+      fromUnit: _unit,
+      toUnit: next,
+    );
+    setState(() => _unit = next);
+  }
+
+  double _parseToPerGram(TextEditingController c) {
+    final v = double.tryParse(c.text.trim()) ?? 0;
+    return GoldCalc.rateToPerGram(v, _unit);
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final navigator = Navigator.of(context);
@@ -53,10 +73,10 @@ class _EditGoldRateModalState extends State<EditGoldRateModal> {
     try {
       await context.read<GoldRateProvider>().updateRate(
             widget.rate.copyWith(
-              rate24k: double.tryParse(_r24.text.trim()) ?? 0,
-              rate22k: double.tryParse(_r22.text.trim()) ?? 0,
-              rate21k: double.tryParse(_r21.text.trim()) ?? 0,
-              silverRate: double.tryParse(_silver.text.trim()) ?? 0,
+              rate24k: _parseToPerGram(_r24),
+              rate22k: _parseToPerGram(_r22),
+              rate21k: _parseToPerGram(_r21),
+              silverRate: _parseToPerGram(_silver),
               isSynced: 0,
             ),
           );
@@ -90,23 +110,41 @@ class _EditGoldRateModalState extends State<EditGoldRateModal> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            GoldRateUnitToggle(unit: _unit, onChanged: _setUnit),
+            const SizedBox(height: DsSpacing.lg),
             AppFormRow(
               children: [
                 _RateField(
-                  label: '24K (per gram)',
+                  label: rateFieldLabel('24K', _unit),
                   controller: _r24,
                   autofocus: true,
                 ),
-                _RateField(label: '22K (per gram)', controller: _r22),
+                _RateField(
+                  label: rateFieldLabel('22K', _unit),
+                  controller: _r22,
+                ),
               ],
             ),
             const SizedBox(height: DsSpacing.md),
             AppFormRow(
               children: [
-                _RateField(label: '21K (per gram)', controller: _r21),
-                _RateField(label: 'Silver (per gram)', controller: _silver),
+                _RateField(
+                  label: rateFieldLabel('21K', _unit),
+                  controller: _r21,
+                ),
+                _RateField(
+                  label: rateFieldLabel('Silver', _unit),
+                  controller: _silver,
+                ),
               ],
             ),
+            if (_unit == 'tola') ...[
+              const SizedBox(height: DsSpacing.md),
+              Text(
+                '1 tola = ${GoldCalc.gramsPerTola.toStringAsFixed(3)} g',
+                style: DsType.small(color: DsColors.textSecondary),
+              ),
+            ],
           ],
         ),
       ),

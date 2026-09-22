@@ -85,11 +85,12 @@ class DatabaseService {
 
     return openDatabase(
       path,
-      version: 7,
+      version: 9,
       onCreate: (db, version) async {
         debugPrint("🔥 Creating tables...");
         await buildBaseSchema(db);
         await applyGoldCalcColumns(db); // wastage / purity / per-line rate
+        await applyOldGoldPaymentColumns(db);
         await applySyncColumns(db); // uuid / isDeleted / deletedAt / updatedAt
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -116,6 +117,15 @@ class DatabaseService {
         if (oldVersion < 7) {
           debugPrint("🔄 Migrating DB: adding gold-rate / wastage / purity columns...");
           await applyGoldCalcColumns(db);
+        }
+        if (oldVersion < 8) {
+          debugPrint("🔄 Migrating DB: adding customer_ledger_entries...");
+          await _createCustomerLedgerEntriesTable(db);
+          await applySyncColumns(db);
+        }
+        if (oldVersion < 9) {
+          debugPrint("🔄 Migrating DB: old gold payment status columns...");
+          await applyOldGoldPaymentColumns(db);
         }
       },
     );
@@ -342,13 +352,45 @@ class DatabaseService {
     } catch (_) {}
   }
 
+  /// v8 → v9: old-gold payout settlement (paid / partial / unpaid), same
+  /// shape as sales.paymentStatus + remainingAmount.
+  static Future<void> applyOldGoldPaymentColumns(Database db) async {
+    Future<void> tryAdd(String column, String def) async {
+      try {
+        await db.execute(
+          'ALTER TABLE old_gold_purchases ADD COLUMN $column $def',
+        );
+      } catch (_) {/* already exists */}
+    }
+
+    await tryAdd('amountPaid', 'REAL DEFAULT 0');
+    await tryAdd('remainingAmount', 'REAL DEFAULT 0');
+    await tryAdd('paymentStatus', "TEXT DEFAULT 'unpaid'");
+
+    // Legacy rows only had totalPaid (= obligation). Leave amountPaid at 0
+    // and set remaining = totalPaid so the ledger still shows a payable.
+    try {
+      await db.execute(
+        "UPDATE old_gold_purchases SET "
+        "remainingAmount = COALESCE(totalPaid, 0) - COALESCE(amountPaid, 0), "
+        "paymentStatus = CASE "
+        "  WHEN COALESCE(totalPaid, 0) <= 0 THEN 'paid' "
+        "  WHEN COALESCE(amountPaid, 0) <= 0 THEN 'unpaid' "
+        "  WHEN COALESCE(amountPaid, 0) >= COALESCE(totalPaid, 0) THEN 'paid' "
+        "  ELSE 'partial' END "
+        "WHERE paymentStatus IS NULL OR paymentStatus = '' "
+        "OR remainingAmount IS NULL",
+      );
+    } catch (_) {}
+  }
+
   /// Syncable tables that carry uuid / tombstone / updatedAt sync metadata.
   static const List<String> syncableTables = [
     'users', 'customers', 'suppliers', 'categories', 'jewellery_items',
     'jewellery_images', 'gold_rates', 'sales', 'sale_items', 'payments',
     'old_gold_purchases', 'exchanges', 'repairs', 'custom_orders', 'karigars',
     'karigar_work', 'expenses', 'installment_plans', 'installment_payments',
-    'inventory_logs', 'settings', 'permissions',
+    'inventory_logs', 'settings', 'permissions', 'customer_ledger_entries',
   ];
 
   /// v4 → v5 additive migration (also run on fresh installs). Adds the sync
@@ -546,6 +588,15 @@ createdOn TEXT, userId INTEGER, isSynced INTEGER DEFAULT 0
 )''');
 
     await db.execute('''
+CREATE TABLE customer_ledger_entries(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+serverId INTEGER, customerId INTEGER,
+entryDate TEXT, description TEXT,
+debit REAL DEFAULT 0, credit REAL DEFAULT 0,
+createdOn TEXT, userId INTEGER, isSynced INTEGER DEFAULT 0
+)''');
+
+    await db.execute('''
 CREATE TABLE installment_plans(
 id INTEGER PRIMARY KEY AUTOINCREMENT,
 serverId INTEGER, customerId INTEGER, totalAmount REAL,
@@ -633,6 +684,17 @@ CREATE TABLE IF NOT EXISTS subscription_sync_meta(
 )''');
 
     debugPrint("✅ Subscription tables created");
+  }
+
+  static Future<void> _createCustomerLedgerEntriesTable(Database db) async {
+    await db.execute('''
+CREATE TABLE IF NOT EXISTS customer_ledger_entries(
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+serverId INTEGER, customerId INTEGER,
+entryDate TEXT, description TEXT,
+debit REAL DEFAULT 0, credit REAL DEFAULT 0,
+createdOn TEXT, userId INTEGER, isSynced INTEGER DEFAULT 0
+)''');
   }
 
   // ─────────────────────────────────────────────────────

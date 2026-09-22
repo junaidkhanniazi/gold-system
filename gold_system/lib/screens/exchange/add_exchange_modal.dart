@@ -25,6 +25,9 @@ class _AddExchangeModalState extends State<AddExchangeModal> {
 
   final _oldWeight = TextEditingController();
   final _oldRate = TextEditingController();
+  final _deduction = TextEditingController(
+    text: GoldCalc.defaultOldGoldDeductionPercent.toString(),
+  );
   final _oldValue = TextEditingController();
   final _newPrice = TextEditingController();
   final _balance = TextEditingController();
@@ -54,6 +57,7 @@ class _AddExchangeModalState extends State<AddExchangeModal> {
   void dispose() {
     _oldWeight.dispose();
     _oldRate.dispose();
+    _deduction.dispose();
     _oldValue.dispose();
     _newPrice.dispose();
     _balance.dispose();
@@ -72,9 +76,14 @@ class _AddExchangeModalState extends State<AddExchangeModal> {
   }
 
   void _calcValue() {
-    final w = double.tryParse(_oldWeight.text) ?? 0;
-    final r = double.tryParse(_oldRate.text) ?? 0;
-    _oldValue.text = (w * r).toStringAsFixed(0);
+    final v = GoldCalc.valuateOldGold(
+      grossWeightGrams: double.tryParse(_oldWeight.text) ?? 0,
+      nonGoldWeightGrams: 0,
+      purity: _purity,
+      ratePerGram: double.tryParse(_oldRate.text) ?? 0,
+      deductionPercent: double.tryParse(_deduction.text) ?? 0,
+    );
+    _oldValue.text = v.finalValue.round().toString();
     _calcBalance();
   }
 
@@ -137,8 +146,6 @@ class _AddExchangeModalState extends State<AddExchangeModal> {
     final customers = context.watch<CustomerProvider>().customers;
     return AppDialogShell(
       title: 'Gold exchange',
-      subtitle:
-          'Old gold valuation, new piece price and balance — all in one flow.',
       icon: Icons.swap_horiz_rounded,
       maxWidth: 720,
       primaryLabel: 'Create exchange',
@@ -185,7 +192,10 @@ class _AddExchangeModalState extends State<AddExchangeModal> {
                           (value: '18K', label: '18K'),
                         ],
                         onChanged: (v) {
-                          setState(() => _purity = v ?? '22K');
+                          setState(() {
+                            _purity = v ?? '22K';
+                            _rateEdited = false;
+                          });
                           _applyRateForPurity();
                         },
                       ),
@@ -203,10 +213,22 @@ class _AddExchangeModalState extends State<AddExchangeModal> {
                     ],
                   ),
                   const SizedBox(height: DsSpacing.md),
-                  ModalNumField(
-                    label: 'Gold value (Rs)',
-                    controller: _oldValue,
-                    icon: Icons.calculate_outlined,
+                  AppFormRow(
+                    children: [
+                      ModalNumField(
+                        label: 'Deduction / kat (%)',
+                        controller: _deduction,
+                        icon: Icons.percent_rounded,
+                        onChanged: (_) => _calcValue(),
+                      ),
+                      ModalNumField(
+                        label: 'Gold value (Rs)',
+                        controller: _oldValue,
+                        icon: Icons.calculate_outlined,
+                        helper: 'After deduction — editable',
+                        onChanged: (_) => _calcBalance(),
+                      ),
+                    ],
                   ),
                 ],
               ),

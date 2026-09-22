@@ -57,14 +57,36 @@ class SubscriptionModel {
     );
   }
 
+  /// Calendar day only (no time). MySQL DATE values often arrive as UTC
+  /// midnights that shift one day when read with `.year/.month/.day` on the
+  /// UTC instant — convert to local first so endDate matches server
+  /// `today <= endDate` (Asia/Karachi) inclusive semantics.
   static DateTime _parseDate(dynamic value) {
-    if (value == null) return DateTime.now();
-    if (value is DateTime) return value;
-    final s = value.toString();
+    if (value == null) {
+      final n = DateTime.now();
+      return DateTime(n.year, n.month, n.day);
+    }
+    if (value is DateTime) {
+      final local = value.isUtc ? value.toLocal() : value;
+      return DateTime(local.year, local.month, local.day);
+    }
+    final s = value.toString().trim();
+    // Plain YYYY-MM-DD — trust the calendar digits (no TZ shift).
+    final dateOnly = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
+    if (dateOnly != null) {
+      return DateTime(
+        int.parse(dateOnly.group(1)!),
+        int.parse(dateOnly.group(2)!),
+        int.parse(dateOnly.group(3)!),
+      );
+    }
     try {
-      return DateTime.parse(s);
+      final parsed = DateTime.parse(s);
+      final local = parsed.isUtc ? parsed.toLocal() : parsed;
+      return DateTime(local.year, local.month, local.day);
     } catch (_) {
-      return DateTime.now();
+      final n = DateTime.now();
+      return DateTime(n.year, n.month, n.day);
     }
   }
 
@@ -111,6 +133,28 @@ class SubscriptionModel {
   // ─────────────────────────────────────────────────────
   // HELPERS
   // ─────────────────────────────────────────────────────
-  bool get isActive => status == "Active";
-  bool get isExpired => DateTime.now().isAfter(endDate);
+  bool get isActive => status.trim().toLowerCase() == 'active';
+
+  /// End date is inclusive — still valid for the whole of [endDate]'s calendar day.
+  bool get isExpired {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final endDay = DateTime(endDate.year, endDate.month, endDate.day);
+    return today.isAfter(endDay);
+  }
+
+  /// Paid access that should unlock the app (not pending / cancelled / expired).
+  bool get isUsablePaid {
+    if (isExpired) return false;
+    final s = status.trim().toLowerCase();
+    if (s == 'pending' ||
+        s == 'inactive' ||
+        s == 'expired' ||
+        s == 'cancelled' ||
+        s == 'canceled') {
+      return false;
+    }
+    // Active, Grace, or any other non-denied status with a future endDate.
+    return true;
+  }
 }

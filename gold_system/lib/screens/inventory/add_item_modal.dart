@@ -13,6 +13,7 @@ import '../../providers/category_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../widgets/modal_helpers.dart';
+import '../widgets/shop_stock_summary.dart';
 
 String generateTagNumber(String shopName) {
   final random = Random();
@@ -63,6 +64,7 @@ class _AddItemModalState extends State<AddItemModal> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      context.read<InventoryProvider>().loadItems();
       final shopName = context.read<SettingsProvider>().settings?.shopName ?? 'SHOP';
       setState(() {
         _tagNumber.text = generateTagNumber(shopName);
@@ -194,6 +196,8 @@ class _AddItemModalState extends State<AddItemModal> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ShopStockSummaryBanner(),
+            const SizedBox(height: DsSpacing.lg),
             AppFormSection(
               title: 'Identity',
               padding: const EdgeInsets.only(bottom: DsSpacing.lg),

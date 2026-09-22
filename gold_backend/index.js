@@ -48,6 +48,7 @@ const oldGoldRoutes = require("./routes/oldGoldRoutes");
 const expenseRoutes = require("./routes/expenseRoutes");
 const repairRoutes = require("./routes/repairRoutes");
 const customOrderRoutes = require("./routes/customOrderRoutes");
+const customerLedgerEntryRoutes = require("./routes/customerLedgerEntryRoutes");
 const karigarRoutes = require("./routes/karigarRoutes");
 
 const app = express();
@@ -197,6 +198,7 @@ app.use(`${API_PREFIX}/account`, verifyToken, accountRoutes);
 app.use(`${API_PREFIX}/settings`, ...tenantWrite, requirePermission("Settings"), settingsRoutes);
 app.use(`${API_PREFIX}/users`, ...tenantWrite, requirePermission("Settings"), userRoutes);
 app.use(`${API_PREFIX}/customers`, ...tenantWrite, requirePermission("Customers"), customerRoutes);
+app.use(`${API_PREFIX}/customer-ledger-entries`, ...tenantWrite, requirePermission("Customers"), customerLedgerEntryRoutes);
 app.use(`${API_PREFIX}/categories`, ...tenantWrite, requirePermission("Inventory"), categoryRoutes);
 app.use(`${API_PREFIX}/gold-rates`, ...tenantWrite, requirePermission("Inventory"), goldRateRoutes);
 app.use(`${API_PREFIX}/items`, ...tenantWrite, requirePermission("Inventory"), itemsRoutes);

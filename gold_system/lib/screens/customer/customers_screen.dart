@@ -204,7 +204,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
               ),
               AppTableColumn<CustomerModel>(
                 label: '',
-                width: 110,
+                width: 140,
                 align: TextAlign.right,
                 cell: (c) => _CustomerActions(customer: c, provider: provider),
               ),

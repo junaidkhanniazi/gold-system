@@ -26,6 +26,19 @@ class OldGoldProvider extends ChangeNotifier {
   List<OldGoldPurchaseModel> get purchases => _purchases;
   List<OldGoldPurchaseModel> get filteredPurchases => _filteredPurchases;
 
+  /// Net metal grams from all old-gold purchases still on record.
+  /// Uses finalWeight (after deduction); falls back to netWeight.
+  double get totalWeightOnHand => _purchases.fold<double>(
+        0,
+        (sum, p) => sum + (p.finalWeight ?? p.netWeight ?? 0),
+      );
+
+  /// What the shop paid for that old gold (cost basis).
+  double get totalPaidOnHand => _purchases.fold<double>(
+        0,
+        (sum, p) => sum + (p.totalPaid ?? 0),
+      );
+
   /// ================= GET USER ID =================
   Future<int> _getUserId() async {
     final prefs = await SharedPreferences.getInstance();
@@ -48,6 +61,7 @@ class OldGoldProvider extends ChangeNotifier {
       final userId = await _getUserId();
 
       if (PlatformHelper.isDesktop) {
+        await init();
         _purchases = await _localService.getPurchases();
       } else {
         final result = await _remoteService.getPurchases();

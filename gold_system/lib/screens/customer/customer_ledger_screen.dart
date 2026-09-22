@@ -9,6 +9,7 @@ import '../../design_system/tokens/tokens.dart';
 import '../../models/customer_model.dart';
 import '../../models/ledger_entry.dart';
 import '../../providers/custom_order_provider.dart';
+import '../../providers/customer_ledger_entry_provider.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/exchange_provider.dart';
 import '../../providers/old_gold_provider.dart';
@@ -17,6 +18,8 @@ import '../../providers/sale_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/customer_ledger_pdf_service.dart';
 import '../../services/customer_ledger_service.dart';
+import '../widgets/main_layout.dart';
+import 'add_ledger_entry_modal.dart';
 
 /// Customer ledger — a complete statement of account for one customer.
 ///
@@ -35,13 +38,18 @@ class CustomerLedgerScreen extends StatefulWidget {
   /// list). Otherwise the screen starts on its own picker.
   final int? customerId;
 
-  /// Shows a back arrow in the header. Set when the screen is pushed as a
-  /// route rather than hosted inside the desktop shell.
+  /// Shows a back arrow in the header. Only used by the no-shell fallback
+  /// (tests / missing [MainLayout] ancestor).
   final bool showBackButton;
 
-  /// Pushes the ledger for one customer over the current screen, keeping
-  /// the shell's own navigation index untouched.
+  /// Opens the ledger for one customer inside the desktop shell so the
+  /// sidebar stays visible. Falls back to a full-screen route only when
+  /// there is no [MainLayout] ancestor (e.g. widget tests).
   static Future<void> open(BuildContext context, int? customerId) {
+    if (context.findAncestorWidgetOfExactType<MainLayout>() != null) {
+      MainLayout.openCustomerLedger(context, customerId);
+      return Future.value();
+    }
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
@@ -107,6 +115,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     final repairs = context.read<RepairProvider>();
     final orders = context.read<CustomOrderProvider>();
     final settings = context.read<SettingsProvider>();
+    final manual = context.read<CustomerLedgerEntryProvider>();
 
     await Future.wait([
       customers.loadCustomers(),
@@ -117,6 +126,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       repairs.loadRepairs(),
       orders.loadOrders(),
       settings.loadSettings(),
+      manual.loadEntries(customerId: _customerId),
     ]);
 
     if (!mounted) return;
@@ -141,6 +151,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       exchanges: context.read<ExchangeProvider>().exchanges,
       repairs: context.read<RepairProvider>().repairs,
       customOrders: context.read<CustomOrderProvider>().orders,
+      manualEntries: context.read<CustomerLedgerEntryProvider>().entries,
       from: _range?.start,
       to: _range == null
           ? null
@@ -299,6 +310,15 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
               ),
               const SizedBox(width: DsSpacing.xs),
             ],
+            if (customer != null) ...[
+              AppButton.secondary(
+                label: 'Add entry',
+                icon: Icons.post_add_rounded,
+                size: AppButtonSize.sm,
+                onPressed: _exporting ? null : () => _addManualEntry(),
+              ),
+              const SizedBox(width: DsSpacing.xs),
+            ],
             AppButton.ghost(
               label: 'CSV',
               icon: Icons.table_chart_outlined,
@@ -330,7 +350,13 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         _Toolbar(
           customers: customers,
           customerId: _customerId,
-          onCustomerChanged: (v) => setState(() => _customerId = v),
+          onCustomerChanged: (v) async {
+            setState(() => _customerId = v);
+            await context
+                .read<CustomerLedgerEntryProvider>()
+                .loadEntries(customerId: v);
+            if (mounted) setState(() {});
+          },
           rangeLabel: _range == null ? 'All dates' : _periodLabel,
           onPickRange: _pickRange,
           onClearRange:
@@ -341,7 +367,10 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         ),
         const SizedBox(height: DsSpacing.lg),
         if (customer != null) ...[
-          _SummaryStrip(ledger: ledger),
+          _SummaryStrip(
+            ledger: ledger,
+            showOpening: _range != null,
+          ),
           const SizedBox(height: DsSpacing.lg),
         ],
         Expanded(
@@ -367,17 +396,78 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                                 ? 'No transactions in this period'
                                 : 'Nothing matches that search',
                             body: _search.text.isEmpty
-                                ? 'Sales, payments, old gold, exchanges, '
-                                    'repairs and custom order advances all '
-                                    'appear here as they happen.'
+                                ? 'Add a manual entry for prior khata, or '
+                                    'record sales, payments, old gold, '
+                                    'exchanges, repairs and custom order '
+                                    'advances — they all appear here.'
                                 : 'Try a different invoice number or '
                                     'description.',
                           ),
                         )
-                      : _LedgerTable(entries: rows),
+                      : _LedgerTable(
+                          entries: rows,
+                          onDeleteManual: _deleteManualEntry,
+                        ),
         ),
       ],
     );
+  }
+
+  Future<void> _addManualEntry() async {
+    final customerId = _customerId;
+    if (customerId == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AddLedgerEntryModal(customerId: customerId),
+    );
+    if (ok == true && mounted) {
+      await context.read<CustomerProvider>().loadCustomers();
+      await _loadAll();
+    }
+  }
+
+  Future<void> _deleteManualEntry(LedgerEntry entry) async {
+    final id = entry.sourceId;
+    if (id == null) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete manual entry?'),
+        content: Text(
+          'Remove “${entry.description}” from this customer’s khata? '
+          'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final ok = await context.read<CustomerLedgerEntryProvider>().deleteEntry(
+          id,
+          customerId: _customerId,
+        );
+    if (!mounted) return;
+    if (ok) {
+      await context.read<CustomerProvider>().loadCustomers();
+      await _loadAll();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.read<CustomerLedgerEntryProvider>().errorMessage ??
+                'Delete failed.',
+          ),
+        ),
+      );
+    }
   }
 
   static String fmt(double v) => _money.format(v.round());
@@ -486,8 +576,16 @@ class _Toolbar extends StatelessWidget {
 // ══════════════════════════════════════════════════════════════════════
 
 class _SummaryStrip extends StatelessWidget {
-  const _SummaryStrip({required this.ledger});
+  const _SummaryStrip({
+    required this.ledger,
+    this.showOpening = false,
+  });
   final CustomerLedger ledger;
+
+  /// Opening balance only means something when a date filter is on — then it
+  /// is "balance brought forward" from before the period. With All dates it
+  /// is always 0 and confuses users, so hide it.
+  final bool showOpening;
 
   @override
   Widget build(BuildContext context) {
@@ -496,15 +594,17 @@ class _SummaryStrip extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: StatCard(
-              label: 'Opening balance',
-              value: _CustomerLedgerScreenState.fmt(ledger.openingBalance),
-              mono: true,
-              icon: Icons.history_rounded,
+          if (showOpening) ...[
+            Expanded(
+              child: StatCard(
+                label: 'Opening balance',
+                value: _CustomerLedgerScreenState.fmt(ledger.openingBalance),
+                mono: true,
+                icon: Icons.history_rounded,
+              ),
             ),
-          ),
-          const SizedBox(width: DsSpacing.lg),
+            const SizedBox(width: DsSpacing.lg),
+          ],
           Expanded(
             child: StatCard(
               label: 'Total charged (debit)',
@@ -530,12 +630,12 @@ class _SummaryStrip extends StatelessWidget {
               label: ledger.isPayable ? 'We owe customer' : 'Balance due',
               value: _CustomerLedgerScreenState.fmt(closing.abs()),
               mono: true,
-              icon: Icons.account_balance_wallet_rounded,
-              tone: ledger.isReceivable
+              icon: Icons.account_balance_wallet_outlined,
+              tone: closing > 0
                   ? DsColors.danger
-                  : ledger.isPayable
-                      ? DsColors.warning
-                      : DsColors.success,
+                  : closing < 0
+                      ? DsColors.success
+                      : DsColors.textSecondary,
             ),
           ),
         ],
@@ -549,8 +649,9 @@ class _SummaryStrip extends StatelessWidget {
 // ══════════════════════════════════════════════════════════════════════
 
 class _LedgerTable extends StatelessWidget {
-  const _LedgerTable({required this.entries});
+  const _LedgerTable({required this.entries, required this.onDeleteManual});
   final List<LedgerEntry> entries;
+  final Future<void> Function(LedgerEntry entry) onDeleteManual;
 
   static final _dateFmt = DateFormat('dd MMM yyyy');
 
@@ -575,7 +676,13 @@ class _LedgerTable extends StatelessWidget {
                 height: 1,
                 color: DsColors.divider,
               ),
-              itemBuilder: (_, i) => _Row(entry: entries[i], fmt: _dateFmt),
+              itemBuilder: (_, i) => _Row(
+                entry: entries[i],
+                fmt: _dateFmt,
+                onDelete: entries[i].type == LedgerEntryType.manual
+                    ? () => onDeleteManual(entries[i])
+                    : null,
+              ),
             ),
           ),
         ],
@@ -607,16 +714,18 @@ class _HeaderRow extends StatelessWidget {
         cell('DEBIT', 3, right: true),
         cell('CREDIT', 3, right: true),
         cell('BALANCE', 3, right: true),
+        const SizedBox(width: 36),
       ],
     );
   }
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.entry, required this.fmt});
+  const _Row({required this.entry, required this.fmt, this.onDelete});
 
   final LedgerEntry entry;
   final DateFormat fmt;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -701,6 +810,25 @@ class _Row extends StatelessWidget {
               style: DsType.mono(size: 13, weight: FontWeight.w700),
             ),
           ),
+          SizedBox(
+            width: 36,
+            child: onDelete == null
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: 'Delete entry',
+                    iconSize: 16,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    onPressed: onDelete,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: DsColors.danger,
+                    ),
+                  ),
+          ),
         ],
       ),
     );
@@ -714,6 +842,7 @@ class _Row extends StatelessWidget {
         LedgerEntryType.repair => Icons.build_rounded,
         LedgerEntryType.customOrderAdvance => Icons.design_services_rounded,
         LedgerEntryType.openingBalance => Icons.flag_rounded,
+        LedgerEntryType.manual => Icons.edit_note_rounded,
       };
 
   Color _tone(LedgerEntryType type) => switch (type) {
@@ -721,7 +850,10 @@ class _Row extends StatelessWidget {
         LedgerEntryType.oldGold ||
         LedgerEntryType.customOrderAdvance =>
           DsColors.success,
-        LedgerEntryType.sale || LedgerEntryType.repair => DsColors.gold700,
+        LedgerEntryType.sale ||
+        LedgerEntryType.repair ||
+        LedgerEntryType.manual =>
+          DsColors.gold700,
         LedgerEntryType.exchange => DsColors.gold500,
         LedgerEntryType.openingBalance => DsColors.textSecondary,
       };

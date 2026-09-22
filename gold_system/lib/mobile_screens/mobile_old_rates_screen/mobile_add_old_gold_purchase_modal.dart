@@ -8,7 +8,9 @@ import '../../core/gold_calc.dart';
 import '../../models/old_gold_purchase_model.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/gold_rate_provider.dart';
+import '../../providers/inventory_provider.dart';
 import '../../providers/old_gold_provider.dart';
+import '../../screens/widgets/shop_stock_summary.dart';
 import '../widgets/mobile_kit.dart';
 
 /// Modern Atelier mobile "Old gold purchase" bottom sheet.
@@ -28,14 +30,19 @@ class _MobileAddOldGoldPurchaseModalState
   final _gross = TextEditingController();
   final _stone = TextEditingController();
   final _net = TextEditingController();
-  final _deduction = TextEditingController(text: '2');
+  final _deduction = TextEditingController(
+    text: GoldCalc.defaultOldGoldDeductionPercent.toString(),
+  );
   final _final = TextEditingController();
   final _rate = TextEditingController();
   final _total = TextEditingController();
+  final _paid = TextEditingController();
 
   String _purity = '22k';
   String _unit = 'gram';
   bool _rateEdited = false;
+  bool _deductionEdited = false;
+  bool _paidEdited = false;
   bool _busy = false;
 
   @override
@@ -61,6 +68,7 @@ class _MobileAddOldGoldPurchaseModalState
     _final.dispose();
     _rate.dispose();
     _total.dispose();
+    _paid.dispose();
     super.dispose();
   }
 
@@ -68,30 +76,48 @@ class _MobileAddOldGoldPurchaseModalState
     if (_rateEdited) return;
     final rate = context.read<GoldRateProvider>().rateFor(_purity);
     _rate.text = rate <= 0 ? '' : rate.toStringAsFixed(0);
-    _calcTotal();
+    _revalue();
   }
 
   void _calcNet() {
     final g = double.tryParse(_gross.text) ?? 0;
     final s = double.tryParse(_stone.text) ?? 0;
-    _net.text = (g - s).toStringAsFixed(3);
-    _calcFinal();
+    _net.text = GoldCalc.trimWeight(g - s);
+    if (!_deductionEdited) {
+      _deduction.text = GoldCalc.defaultOldGoldDeductionPercent.toString();
+    }
+    _revalue();
   }
 
-  void _calcFinal() {
-    final n = double.tryParse(_net.text) ?? 0;
-    final d = double.tryParse(_deduction.text) ?? 0;
-    _final.text = (n - n * d / 100).toStringAsFixed(3);
-    _calcTotal();
-  }
+  void _revalue({bool fromNetField = false}) {
+    final stoneG =
+        GoldCalc.toGrams(double.tryParse(_stone.text) ?? 0, _unit);
+    final grossG =
+        GoldCalc.toGrams(double.tryParse(_gross.text) ?? 0, _unit);
+    final netG = fromNetField
+        ? GoldCalc.toGrams(double.tryParse(_net.text) ?? 0, _unit)
+        : (grossG - stoneG).clamp(0.0, double.infinity);
 
-  void _calcTotal() {
-    // The rate is per gram, so convert whatever unit was typed first.
-    final grams = GoldCalc.toGrams(double.tryParse(_final.text) ?? 0, _unit);
-    final r = double.tryParse(_rate.text) ?? 0;
-    _total.text = (grams * r).toStringAsFixed(0);
+    final v = GoldCalc.valuateOldGold(
+      grossWeightGrams: netG,
+      nonGoldWeightGrams: 0,
+      purity: _purity,
+      ratePerGram: double.tryParse(_rate.text) ?? 0,
+      deductionPercent: double.tryParse(_deduction.text) ??
+          GoldCalc.defaultOldGoldDeductionPercent,
+    );
+    _final.text =
+        GoldCalc.trimWeight(GoldCalc.fromGrams(v.pureGoldWeight, _unit));
+    _total.text = v.finalValue.round().toString();
+    if (!_paidEdited) _paid.text = _total.text;
     if (mounted) setState(() {});
   }
+
+  ({double amountPaid, double remaining, String status}) get _settlement =>
+      OldGoldPurchaseModel.settle(
+        totalDue: double.tryParse(_total.text) ?? 0,
+        paidNow: double.tryParse(_paid.text) ?? 0,
+      );
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -105,6 +131,7 @@ class _MobileAddOldGoldPurchaseModalState
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
     try {
+      final settled = _settlement;
       await context.read<OldGoldProvider>().createPurchase(
             OldGoldPurchaseModel(
               customerId: _customerId,
@@ -122,6 +149,9 @@ class _MobileAddOldGoldPurchaseModalState
               purity: _purity,
               weightUnit: _unit,
               totalPaid: double.tryParse(_total.text),
+              amountPaid: settled.amountPaid,
+              remainingAmount: settled.remaining,
+              paymentStatus: settled.status,
               createdOn: DateTime.now().toIso8601String(),
             ),
           );
@@ -143,7 +173,6 @@ class _MobileAddOldGoldPurchaseModalState
 
     return MobileSheetShell(
       title: 'Old gold purchase',
-      subtitle: "Buy customer's old gold — auto-calculates net, final, total.",
       icon: Icons.account_balance_outlined,
       primaryLabel: 'Record purchase',
       primaryIcon: Icons.check_rounded,
@@ -154,6 +183,8 @@ class _MobileAddOldGoldPurchaseModalState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ShopStockSummaryBanner(dense: true),
+            const SizedBox(height: DsSpacing.lg),
             _Section('Customer'),
             _Dropdown<int>(
               label: 'Customer',
@@ -190,7 +221,10 @@ class _MobileAddOldGoldPurchaseModalState
                         ),
                     ],
                     onChanged: (v) {
-                      setState(() => _purity = v ?? '22k');
+                      setState(() {
+                        _purity = v ?? '22k';
+                        _rateEdited = false;
+                      });
                       _applyRateForPurity();
                     },
                   ),
@@ -210,7 +244,7 @@ class _MobileAddOldGoldPurchaseModalState
                     ],
                     onChanged: (v) {
                       setState(() => _unit = v ?? 'gram');
-                      _calcTotal();
+                      _revalue(fromNetField: true);
                     },
                   ),
                 ),
@@ -245,7 +279,7 @@ class _MobileAddOldGoldPurchaseModalState
               label: 'Net (${_unit == "gram" ? "g" : _unit})',
               controller: _net,
               icon: Icons.balance_outlined,
-              onChanged: (_) => _calcFinal(),
+              onChanged: (_) => _revalue(fromNetField: true),
             ),
             const SizedBox(height: DsSpacing.lg),
             _Section('Pricing'),
@@ -253,16 +287,19 @@ class _MobileAddOldGoldPurchaseModalState
               children: [
                 Expanded(
                   child: _NumField(
-                    label: 'Deduction (%)',
+                    label: 'Deduction / kat (%)',
                     controller: _deduction,
                     icon: Icons.percent_rounded,
-                    onChanged: (_) => _calcFinal(),
+                    onChanged: (_) {
+                      _deductionEdited = true;
+                      _revalue(fromNetField: true);
+                    },
                   ),
                 ),
                 const SizedBox(width: DsSpacing.sm),
                 Expanded(
                   child: _NumField(
-                    label: 'Final (g)',
+                    label: 'Pure gold',
                     controller: _final,
                     icon: Icons.balance_outlined,
                   ),
@@ -277,7 +314,7 @@ class _MobileAddOldGoldPurchaseModalState
               required: true,
               onChanged: (_) {
                 _rateEdited = true;
-                _calcTotal();
+                _revalue(fromNetField: true);
               },
             ),
             const SizedBox(height: DsSpacing.md),
@@ -286,6 +323,31 @@ class _MobileAddOldGoldPurchaseModalState
               controller: _total,
               icon: Icons.payments_outlined,
               required: true,
+              onChanged: (_) {
+                if (!_paidEdited) _paid.text = _total.text;
+                setState(() {});
+              },
+            ),
+            const SizedBox(height: DsSpacing.md),
+            _NumField(
+              label: 'Paid now (Rs)',
+              controller: _paid,
+              icon: Icons.money_rounded,
+              required: true,
+              onChanged: (_) {
+                _paidEdited = true;
+                setState(() {});
+              },
+            ),
+            const SizedBox(height: DsSpacing.sm),
+            Text(
+              '${_settlement.status.toUpperCase()}'
+              ' · Still to pay Rs ${_settlement.remaining.toStringAsFixed(0)}',
+              style: DsType.smallStrong(
+                color: _settlement.remaining > 0
+                    ? DsColors.warning
+                    : DsColors.success,
+              ),
             ),
           ],
         ),

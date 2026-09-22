@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
+import '../../core/gold_calc.dart';
 import '../../models/old_gold_purchase_model.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/old_gold_provider.dart';
@@ -24,6 +25,7 @@ class _MobileEditOldGoldPurchaseModalState
     extends State<MobileEditOldGoldPurchaseModal> {
   final _formKey = GlobalKey<FormState>();
   int? _customerId;
+  late String _purity;
 
   late final TextEditingController _gross;
   late final TextEditingController _stone;
@@ -38,6 +40,7 @@ class _MobileEditOldGoldPurchaseModalState
   void initState() {
     super.initState();
     _customerId = widget.purchase.customerId;
+    _purity = widget.purchase.purity ?? '22k';
     _gross = TextEditingController(
       text: widget.purchase.grossWeight?.toString() ?? '',
     );
@@ -48,7 +51,8 @@ class _MobileEditOldGoldPurchaseModalState
       text: widget.purchase.netWeight?.toString() ?? '',
     );
     _deduction = TextEditingController(
-      text: widget.purchase.deductionPercent?.toString() ?? '2',
+      text: widget.purchase.deductionPercent?.toString() ??
+          GoldCalc.defaultOldGoldDeductionPercent.toString(),
     );
     _final = TextEditingController(
       text: widget.purchase.finalWeight?.toString() ?? '',
@@ -81,21 +85,27 @@ class _MobileEditOldGoldPurchaseModalState
   void _calcNet() {
     final g = double.tryParse(_gross.text) ?? 0;
     final s = double.tryParse(_stone.text) ?? 0;
-    _net.text = (g - s).toStringAsFixed(3);
-    _calcFinal();
+    _net.text = GoldCalc.trimWeight(g - s);
+    _revalue();
   }
 
-  void _calcFinal() {
-    final n = double.tryParse(_net.text) ?? 0;
-    final d = double.tryParse(_deduction.text) ?? 0;
-    _final.text = (n - n * d / 100).toStringAsFixed(3);
-    _calcTotal();
-  }
+  void _revalue({bool fromNetField = false}) {
+    final gross = double.tryParse(_gross.text) ?? 0;
+    final stone = double.tryParse(_stone.text) ?? 0;
+    final net = fromNetField
+        ? (double.tryParse(_net.text) ?? 0)
+        : (gross - stone).clamp(0.0, double.infinity);
 
-  void _calcTotal() {
-    final w = double.tryParse(_final.text) ?? 0;
-    final r = double.tryParse(_rate.text) ?? 0;
-    _total.text = (w * r).toStringAsFixed(0);
+    final v = GoldCalc.valuateOldGold(
+      grossWeightGrams: net,
+      nonGoldWeightGrams: 0,
+      purity: _purity,
+      ratePerGram: double.tryParse(_rate.text) ?? 0,
+      deductionPercent: double.tryParse(_deduction.text) ?? 0,
+    );
+    _final.text = GoldCalc.trimWeight(v.pureGoldWeight);
+    _total.text = v.finalValue.round().toString();
+    setState(() {});
   }
 
   Future<void> _save() async {
@@ -113,6 +123,7 @@ class _MobileEditOldGoldPurchaseModalState
               deductionPercent: double.tryParse(_deduction.text),
               finalWeight: double.tryParse(_final.text),
               rateUsed: double.tryParse(_rate.text),
+              purity: _purity,
               totalPaid: double.tryParse(_total.text),
               isSynced: 0,
             ),
@@ -135,7 +146,6 @@ class _MobileEditOldGoldPurchaseModalState
 
     return MobileSheetShell(
       title: 'Edit old gold purchase',
-      subtitle: 'Adjust weights, rate or amount paid.',
       icon: Icons.edit_outlined,
       primaryLabel: 'Save changes',
       primaryIcon: Icons.check_rounded,
@@ -166,6 +176,24 @@ class _MobileEditOldGoldPurchaseModalState
               onChanged: (v) => setState(() => _customerId = v),
             ),
             const SizedBox(height: DsSpacing.lg),
+            _Section('Metal'),
+            _Dropdown<String>(
+              label: 'Karat / purity',
+              value: _purity,
+              icon: Icons.verified_outlined,
+              items: [
+                for (final code in GoldCalc.purityCodes)
+                  DropdownMenuItem<String>(
+                    value: code,
+                    child: Text(GoldCalc.purityLabel(code)),
+                  ),
+              ],
+              onChanged: (v) {
+                setState(() => _purity = v ?? '22k');
+                _revalue(fromNetField: true);
+              },
+            ),
+            const SizedBox(height: DsSpacing.lg),
             _Section('Weight breakdown'),
             Row(
               children: [
@@ -194,6 +222,7 @@ class _MobileEditOldGoldPurchaseModalState
               label: 'Net (g)',
               controller: _net,
               icon: Icons.balance_outlined,
+              onChanged: (_) => _revalue(fromNetField: true),
             ),
             const SizedBox(height: DsSpacing.lg),
             _Section('Pricing'),
@@ -201,16 +230,16 @@ class _MobileEditOldGoldPurchaseModalState
               children: [
                 Expanded(
                   child: _NumField(
-                    label: 'Deduction (%)',
+                    label: 'Deduction / kat (%)',
                     controller: _deduction,
                     icon: Icons.percent_rounded,
-                    onChanged: (_) => _calcFinal(),
+                    onChanged: (_) => _revalue(fromNetField: true),
                   ),
                 ),
                 const SizedBox(width: DsSpacing.sm),
                 Expanded(
                   child: _NumField(
-                    label: 'Final (g)',
+                    label: 'Pure gold (g)',
                     controller: _final,
                     icon: Icons.balance_outlined,
                   ),
@@ -219,11 +248,11 @@ class _MobileEditOldGoldPurchaseModalState
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: 'Gold rate (per g)',
+              label: '${GoldCalc.purityLabel(_purity)} rate (per g)',
               controller: _rate,
               icon: Icons.attach_money_rounded,
               required: true,
-              onChanged: (_) => _calcTotal(),
+              onChanged: (_) => _revalue(fromNetField: true),
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(

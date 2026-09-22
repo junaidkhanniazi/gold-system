@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:assan_jewel/core/app_icons.dart';
+import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -28,6 +29,7 @@ import '../../providers/settings_provider.dart';
 import '../../services/receipt_pdf_service.dart';
 import '../widgets/permission_guard.dart';
 import '../widgets/receipt_preview_dialog.dart';
+import '../widgets/screen_kpi_strip.dart';
 
 /// Modern Atelier Sales History screen.
 ///
@@ -50,6 +52,7 @@ class SalesHistoryScreen extends StatefulWidget {
 class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   final _exporter = ReportExportService();
   final _searchController = TextEditingController();
+  static final _moneyFmt = NumberFormat.decimalPattern();
 
   DateRangeValue _dateRange = DateRangeValue.all();
   String? _statusFilter; // 'paid' | 'partial' | 'unpaid' | null
@@ -344,6 +347,18 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     final unsynced = saleProvider.sales.where((s) => s.isSynced == 0).length;
     final total = saleProvider.sales.length;
 
+    var totalSales = 0.0;
+    var totalDiscount = 0.0;
+    var totalRemaining = 0.0;
+    var paidCount = 0;
+    for (final s in sales) {
+      totalSales += s.finalAmount ?? s.totalAmount ?? 0;
+      totalDiscount += s.discount ?? 0;
+      totalRemaining += s.remainingAmount ?? 0;
+      final st = (s.paymentStatus ?? '').toLowerCase();
+      if (st == 'paid') paidCount++;
+    }
+
     // Distinct payment methods present in the data (so we don't show
     // filter options that would always return 0 rows).
     final methods = saleProvider.sales
@@ -391,6 +406,38 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                         await saleProvider.loadSales();
                       },
               ),
+            ),
+          ],
+        ),
+        ScreenKpiStrip(
+          items: [
+            ScreenKpi(
+              label: 'Sales count',
+              value: '${sales.length}',
+              icon: Icons.receipt_long_rounded,
+              tone: DsColors.gold500,
+            ),
+            ScreenKpi(
+              label: 'Total sales',
+              value: 'Rs ${_moneyFmt.format(totalSales.round())}',
+              icon: Icons.shopping_bag_rounded,
+              tone: DsColors.gold500,
+            ),
+            ScreenKpi(
+              label: 'Discounts',
+              value: 'Rs ${_moneyFmt.format(totalDiscount.round())}',
+              icon: Icons.local_offer_outlined,
+            ),
+            ScreenKpi(
+              label: 'Pending dues',
+              value: 'Rs ${_moneyFmt.format(totalRemaining.round())}',
+              icon: Icons.account_balance_wallet_outlined,
+              tone: totalRemaining > 0 ? DsColors.warning : null,
+            ),
+            ScreenKpi(
+              label: 'Fully paid',
+              value: '$paidCount',
+              icon: Icons.check_circle_outline_rounded,
             ),
           ],
         ),

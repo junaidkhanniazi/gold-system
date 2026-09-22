@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/gold_calc.dart';
 import '../../core/report_export_service.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
@@ -10,6 +12,7 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/barcode_pdf_service.dart';
 import '../widgets/permission_guard.dart';
+import '../widgets/screen_kpi_strip.dart';
 import 'add_item_modal.dart';
 import 'edit_item_modal.dart';
 import 'view_item_modal.dart';
@@ -175,6 +178,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final items = _applyFilters(provider.filteredItems);
     final totalItems = provider.items.length;
     final unsynced = provider.items.where((i) => i.isSynced == 0).length;
+    final weightLabel = GoldCalc.trimWeight(provider.totalNetWeightOnHand);
+    final costLabel = NumberFormat.decimalPattern()
+        .format(provider.totalPurchaseValueOnHand.round());
+    final saleValue = provider.items.fold<double>(
+      0,
+      (sum, i) => sum + i.salePrice * i.quantity,
+    );
+    final inStock = provider.items.where((i) => i.quantity > 0).length;
+    final outOfStock = provider.items.where((i) => i.quantity <= 0).length;
+    final lowStock = provider.items
+        .where((i) => i.quantity > 0 && i.quantity < 3)
+        .length;
+    final saleValueLabel =
+        NumberFormat.decimalPattern().format(saleValue.round());
 
     // Available purities are derived from the data so we never show
     // dropdown options the operator hasn't actually used.
@@ -194,6 +211,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           subtitle: totalItems == 0
               ? 'No items yet'
               : '$totalItems item${totalItems == 1 ? '' : 's'}'
+                  ' · $weightLabel g · Rs $costLabel purchase'
                   '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
           actions: [
             ScreenGuides.inventory,
@@ -239,6 +257,43 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   builder: (_) => const AddItemModal(),
                 ),
               ),
+            ),
+          ],
+        ),
+        ScreenKpiStrip(
+          items: [
+            ScreenKpi(
+              label: 'Items',
+              value: '$totalItems',
+              icon: Icons.diamond_outlined,
+              tone: DsColors.gold500,
+            ),
+            ScreenKpi(
+              label: 'Gold weight',
+              value: '$weightLabel g',
+              icon: Icons.scale_rounded,
+              tone: DsColors.gold500,
+            ),
+            ScreenKpi(
+              label: 'Purchase value',
+              value: 'Rs $costLabel',
+              icon: Icons.account_balance_wallet_outlined,
+            ),
+            ScreenKpi(
+              label: 'Sale value',
+              value: 'Rs $saleValueLabel',
+              icon: Icons.sell_outlined,
+            ),
+            ScreenKpi(
+              label: 'In stock',
+              value: '$inStock',
+              icon: Icons.inventory_2_outlined,
+            ),
+            ScreenKpi(
+              label: 'Low / out',
+              value: '$lowStock / $outOfStock',
+              icon: Icons.warning_amber_rounded,
+              tone: (lowStock + outOfStock) > 0 ? DsColors.warning : null,
             ),
           ],
         ),

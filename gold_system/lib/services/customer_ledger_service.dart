@@ -1,5 +1,6 @@
 import '../core/gold_calc.dart';
 import '../models/custom_order.dart';
+import '../models/customer_ledger_entry_model.dart';
 import '../models/exchange_model.dart';
 import '../models/ledger_entry.dart';
 import '../models/old_gold_purchase_model.dart';
@@ -29,6 +30,7 @@ class CustomerLedgerService {
     required List<ExchangeModel> exchanges,
     required List<RepairModel> repairs,
     required List<CustomOrderModel> customOrders,
+    List<CustomerLedgerEntryModel> manualEntries = const [],
     DateTime? from,
     DateTime? to,
   }) {
@@ -59,11 +61,15 @@ class CustomerLedgerService {
     }
 
     // ── Payments received against those sales.
+    // Zero-amount rows are saved when a sale is created with "Cash" selected
+    // but nothing paid yet — they must not appear as "Payment received".
     for (final payment in payments) {
       final saleId = payment.saleId;
       if (saleId == null) continue;
       final sale = saleById[saleId];
       if (sale == null || sale.customerId != customerId) continue;
+      final amount = payment.amount ?? 0;
+      if (amount <= 0) continue;
       final date = _parse(payment.paymentDate ?? payment.createdOn);
       if (date == null) continue;
       all.add(
@@ -74,30 +80,48 @@ class CustomerLedgerService {
           description: payment.method == null || payment.method!.isEmpty
               ? 'Payment received'
               : 'Payment received · ${_titleCase(payment.method!)}',
-          credit: payment.amount ?? 0,
+          credit: amount,
           sourceId: payment.id,
         ),
       );
     }
 
-    // ── Old gold bought from the customer: the shop pays out, so it is a
-    //    credit against their account.
+    // ── Old gold bought from the customer.
+    //    Credit = agreed payout (shop owes). Debit = cash already paid out.
+    //    Net credit left is what the shop still owes (payable), mirroring a
+    //    sale's remaining receivable but with inverted signs.
     for (final purchase in oldGold) {
       if (purchase.customerId != customerId) continue;
       final date = _parse(purchase.createdOn);
       if (date == null) continue;
       final weight = purchase.finalWeight ?? purchase.netWeight ?? 0;
-      all.add(
-        LedgerEntry(
-          date: date,
-          type: LedgerEntryType.oldGold,
-          description: 'Old gold '
-              '${GoldCalc.trimWeight(weight)}g'
-              '${purchase.purity == null ? '' : ' · ${GoldCalc.purityLabel(purchase.purity)}'}',
-          credit: purchase.totalPaid ?? 0,
-          sourceId: purchase.id,
-        ),
-      );
+      final due = purchase.totalPaid ?? 0;
+      if (due > 0) {
+        all.add(
+          LedgerEntry(
+            date: date,
+            type: LedgerEntryType.oldGold,
+            description: 'Old gold '
+                '${GoldCalc.trimWeight(weight)}g'
+                '${purchase.purity == null ? '' : ' · ${GoldCalc.purityLabel(purchase.purity)}'}',
+            credit: due,
+            sourceId: purchase.id,
+          ),
+        );
+      }
+      final paidOut = purchase.amountPaid ?? 0;
+      if (paidOut > 0) {
+        all.add(
+          LedgerEntry(
+            date: date,
+            type: LedgerEntryType.oldGold,
+            description: 'Payout to customer'
+                '${(purchase.paymentStatus ?? '').isEmpty ? '' : ' · ${purchase.paymentStatus}'}',
+            debit: paidOut,
+            sourceId: purchase.id,
+          ),
+        );
+      }
     }
 
     // ── Exchange: two sides on one date. The new piece is charged, the
@@ -173,6 +197,26 @@ class CustomerLedgerService {
               : 'Custom order advance · ${_truncate(order.designDetails!)}',
           credit: advance,
           sourceId: order.id,
+        ),
+      );
+    }
+
+    // ── Manual prior-khata / adjustment lines.
+    for (final m in manualEntries) {
+      if (m.customerId != customerId) continue;
+      final date = _parse(m.entryDate ?? m.createdOn);
+      if (date == null) continue;
+      if (m.debit <= 0 && m.credit <= 0) continue;
+      all.add(
+        LedgerEntry(
+          date: date,
+          type: LedgerEntryType.manual,
+          description: (m.description ?? '').trim().isEmpty
+              ? 'Manual entry'
+              : m.description!.trim(),
+          debit: m.debit,
+          credit: m.credit,
+          sourceId: m.id,
         ),
       );
     }

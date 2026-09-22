@@ -78,10 +78,14 @@ class LocalSubscriptionService {
   // EXPIRY CHECK
   // ─────────────────────────────────────────────────────
 
-  /// Check karo ke subscription expire ho gayi hai ya nahi
+  /// Check karo ke subscription expire ho gayi hai ya nahi.
+  /// End date is inclusive (matches server `/status`: today <= endDate → Active).
   static bool isExpired(SubscriptionModel subscription) {
     final now = DateTime.now();
-    return subscription.endDate.isBefore(now);
+    final today = DateTime(now.year, now.month, now.day);
+    final end = subscription.endDate;
+    final endDay = DateTime(end.year, end.month, end.day);
+    return today.isAfter(endDay);
   }
 
   /// Kitne din bacha hai

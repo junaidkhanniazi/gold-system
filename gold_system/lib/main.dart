@@ -20,6 +20,7 @@ import 'package:assan_jewel/providers/inventory_provider.dart';
 import 'package:assan_jewel/providers/exchange_provider.dart';
 import 'package:assan_jewel/providers/old_gold_provider.dart';
 import 'package:assan_jewel/providers/expense_provider.dart';
+import 'package:assan_jewel/providers/customer_ledger_entry_provider.dart';
 import 'package:assan_jewel/providers/repair_provider.dart';
 import 'package:assan_jewel/providers/custom_order_provider.dart';
 import 'package:assan_jewel/providers/karigar_provider.dart';
@@ -111,6 +112,14 @@ class JewelleryApp extends StatelessWidget {
           create: (context) =>
               ExpenseProvider(context.read<SubscriptionProvider>()),
           update: (context, sub, previous) => previous ?? ExpenseProvider(sub),
+        ),
+
+        ChangeNotifierProxyProvider<SubscriptionProvider,
+            CustomerLedgerEntryProvider>(
+          create: (context) =>
+              CustomerLedgerEntryProvider(context.read<SubscriptionProvider>()),
+          update: (context, sub, previous) =>
+              previous ?? CustomerLedgerEntryProvider(sub),
         ),
 
         ChangeNotifierProxyProvider<SubscriptionProvider, RepairProvider>(

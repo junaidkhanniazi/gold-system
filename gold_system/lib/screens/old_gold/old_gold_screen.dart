@@ -72,6 +72,7 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
     SettingsProvider stp,
   ) {
     final gross = (purchase.grossWeight ?? 0).toDouble();
+    final stone = (purchase.stoneWeight ?? 0).toDouble();
     final finalW = (purchase.finalWeight ?? 0).toDouble();
     return OldGoldReceiptData(
       shopName: stp.settings?.shopName,
@@ -83,9 +84,9 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
       customerName: customer?.name,
       customerPhone: customer?.phone,
       grossWeight: gross,
-      deductions: gross - finalW,
+      deductions: stone,
       finalWeight: finalW,
-      purity: null,
+      purity: purchase.purity,
       rateUsed: (purchase.rateUsed ?? 0).toDouble(),
       totalPaid: (purchase.totalPaid ?? 0).toDouble(),
       notes: null,
@@ -182,7 +183,7 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
     List<CustomerModel> customers,
   ) {
     return [
-      const ['Customer', 'Final Weight', 'Rate', 'Total Paid', 'Date', 'Status'],
+      const ['Customer', 'Pure Gold', 'Rate', 'Total Paid', 'Date', 'Status'],
       ...rows.map((r) {
         final c = _findCustomer(customers, r.customerId);
         return [
@@ -324,7 +325,7 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
                 },
               ),
               AppTableColumn<OldGoldPurchaseModel>(
-                label: 'Final Weight',
+                label: 'Pure Gold',
                 width: 130,
                 align: TextAlign.right,
                 sortBy: (r) => r.finalWeight ?? 0,
@@ -344,13 +345,27 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
                 ),
               ),
               AppTableColumn<OldGoldPurchaseModel>(
-                label: 'Total Paid',
-                width: 140,
+                label: 'Total due',
+                width: 120,
                 align: TextAlign.right,
                 sortBy: (r) => r.totalPaid ?? 0,
                 cell: (r) => Text(
                   'Rs ${_numberFmt.format((r.totalPaid ?? 0).round())}',
                   style: DsType.mono(weight: FontWeight.w600),
+                ),
+              ),
+              AppTableColumn<OldGoldPurchaseModel>(
+                label: 'Still to pay',
+                width: 120,
+                align: TextAlign.right,
+                sortBy: (r) => r.remainingAmount ?? 0,
+                cell: (r) => Text(
+                  'Rs ${_numberFmt.format((r.remainingAmount ?? 0).round())}',
+                  style: DsType.mono(
+                    color: (r.remainingAmount ?? 0) > 0
+                        ? DsColors.warning
+                        : DsColors.textSecondary,
+                  ),
                 ),
               ),
               AppTableColumn<OldGoldPurchaseModel>(
@@ -363,14 +378,33 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
                 ),
               ),
               AppTableColumn<OldGoldPurchaseModel>(
-                label: 'Status',
-                width: 110,
+                label: 'Payout',
+                width: 100,
+                cell: (r) {
+                  final status = (r.paymentStatus ?? 'unpaid').toLowerCase();
+                  final tone = status == 'paid'
+                      ? AppChipTone.success
+                      : status == 'partial'
+                          ? AppChipTone.warning
+                          : AppChipTone.danger;
+                  return AppChip(
+                    label: status,
+                    tone: tone,
+                    dense: true,
+                    showDot: false,
+                  );
+                },
+              ),
+              AppTableColumn<OldGoldPurchaseModel>(
+                label: 'Sync',
+                width: 100,
                 cell: (r) => AppChip(
                   label: r.isSynced == 1 ? 'Synced' : 'Pending',
                   tone: r.isSynced == 1
                       ? AppChipTone.success
                       : AppChipTone.warning,
                   dense: true,
+                  showDot: false,
                 ),
               ),
               AppTableColumn<OldGoldPurchaseModel>(
@@ -445,51 +479,55 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        PermissionGuard(
-          module: 'Sales',
-          action: PermissionAction.read,
-          child: RowIconAction(
-            icon: Icons.visibility_outlined,
-            tooltip: 'View',
-            onTap: onView,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PermissionGuard(
+            module: 'Sales',
+            action: PermissionAction.read,
+            child: RowIconAction(
+              icon: Icons.visibility_outlined,
+              tooltip: 'View',
+              onTap: onView,
+            ),
           ),
-        ),
-        RowIconAction(
-          icon: AppIcons.whatsapp,
-          tooltip: 'Send via WhatsApp',
-          tone: const Color(0xFF25D366),
-          isFontAwesome: true,
-          onTap: onWhatsApp,
-        ),
-        RowIconAction(
-          icon: Icons.picture_as_pdf_outlined,
-          tooltip: 'Save PDF',
-          onTap: onSavePdf,
-        ),
-        PermissionGuard(
-          module: 'Sales',
-          action: PermissionAction.update,
-          child: RowIconAction(
-            icon: Icons.edit_outlined,
-            tooltip: 'Edit',
-            onTap: onEdit,
+          RowIconAction(
+            icon: AppIcons.whatsapp,
+            tooltip: 'Send via WhatsApp',
+            tone: const Color(0xFF25D366),
+            isFontAwesome: true,
+            onTap: onWhatsApp,
           ),
-        ),
-        PermissionGuard(
-          module: 'Sales',
-          action: PermissionAction.delete,
-          child: RowIconAction(
-            icon: Icons.delete_outline_rounded,
-            tooltip: 'Delete',
-            tone: DsColors.danger,
-            onTap: onDelete,
+          RowIconAction(
+            icon: Icons.picture_as_pdf_outlined,
+            tooltip: 'Save PDF',
+            onTap: onSavePdf,
           ),
-        ),
-      ],
+          PermissionGuard(
+            module: 'Sales',
+            action: PermissionAction.update,
+            child: RowIconAction(
+              icon: Icons.edit_outlined,
+              tooltip: 'Edit',
+              onTap: onEdit,
+            ),
+          ),
+          PermissionGuard(
+            module: 'Sales',
+            action: PermissionAction.delete,
+            child: RowIconAction(
+              icon: Icons.delete_outline_rounded,
+              tooltip: 'Delete',
+              tone: DsColors.danger,
+              onTap: onDelete,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../core/nav_targets.dart';
 import 'trial_gate.dart';
 import '../../design_system/components/command_palette.dart';
 import '../../design_system/tokens/tokens.dart';
+import '../../providers/dashboard_provider.dart';
 import '../../providers/user_provider.dart';
 import '../categroy/add_category_modal.dart';
 import '../categroy/category_screen.dart';
@@ -51,6 +52,14 @@ class MainLayout extends StatefulWidget {
 
   const MainLayout({super.key, required this.child});
 
+  /// Opens the in-shell Customer Ledger (index 22) for [customerId], keeping
+  /// the sidebar visible. No-op if this context is not under a [MainLayout].
+  static void openCustomerLedger(BuildContext context, int? customerId) {
+    context
+        .findAncestorStateOfType<_MainLayoutState>()
+        ?.openCustomerLedger(customerId);
+  }
+
   @override
   State<MainLayout> createState() => _MainLayoutState();
 }
@@ -60,6 +69,7 @@ class _MainLayoutState extends State<MainLayout> {
 
   int selectedIndex = 0;
   bool _restored = false;
+  int? _ledgerCustomerId;
 
   @override
   void initState() {
@@ -85,8 +95,28 @@ class _MainLayoutState extends State<MainLayout> {
   }
 
   void changeScreen(int index) {
-    setState(() => selectedIndex = index);
+    setState(() {
+      selectedIndex = index;
+      // Leaving the ledger via the sidebar clears the pinned customer so the
+      // next visit starts on the picker (unless opened again from Customers).
+      if (index != 22) _ledgerCustomerId = null;
+    });
     _persistSelectedIndex(index);
+    // Fresh KPIs whenever the operator returns to the dashboard.
+    if (index == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<DashboardProvider>().loadDashboard(context);
+      });
+    }
+  }
+
+  void openCustomerLedger(int? customerId) {
+    setState(() {
+      _ledgerCustomerId = customerId;
+      selectedIndex = 22;
+    });
+    _persistSelectedIndex(22);
   }
 
   Widget getScreen() {
@@ -138,7 +168,10 @@ class _MainLayoutState extends State<MainLayout> {
           initialTab: ShopSettingsTab.subscription,
         );
       case 22:
-        return const CustomerLedgerScreen();
+        return CustomerLedgerScreen(
+          key: ValueKey(_ledgerCustomerId),
+          customerId: _ledgerCustomerId,
+        );
       default:
         return const Center(child: Text('Page Not Found'));
     }

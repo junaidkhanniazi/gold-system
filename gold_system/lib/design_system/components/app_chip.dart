@@ -28,6 +28,36 @@ class AppChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final spec = _spec(tone);
 
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 12, color: spec.fg),
+          const SizedBox(width: 4),
+        ] else if (showDot) ...[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: spec.dot,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: DsSpacing.xs + 2),
+        ],
+        Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: DsType.smallStrong(color: spec.fg).copyWith(
+            fontSize: dense ? 11 : 12,
+            height: 1.0,
+          ),
+        ),
+      ],
+    );
+
     final pill = Container(
       padding: EdgeInsets.symmetric(
         horizontal: dense ? DsSpacing.sm : DsSpacing.md,
@@ -38,31 +68,11 @@ class AppChip extends StatelessWidget {
         borderRadius: DsRadius.pillR,
         border: Border.all(color: spec.border, width: 1),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: spec.fg),
-            const SizedBox(width: 4),
-          ] else if (showDot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: spec.dot,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: DsSpacing.xs + 2),
-          ],
-          Text(
-            label,
-            style: DsType.smallStrong(color: spec.fg).copyWith(
-              fontSize: dense ? 11 : 12,
-              height: 1.0,
-            ),
-          ),
-        ],
+      // Scale down in tight table cells instead of overflowing.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: content,
       ),
     );
 

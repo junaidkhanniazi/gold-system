@@ -96,6 +96,11 @@ class ApiConstants {
   static const String updateExpense = "$baseUrl/expenses";
   static const String deleteExpense = "$baseUrl/expenses";
 
+  // ================= CUSTOMER LEDGER ENTRIES (manual khata) =================
+  static const String customerLedgerEntries = "$baseUrl/customer-ledger-entries";
+  static const String createCustomerLedgerEntry = "$baseUrl/customer-ledger-entries";
+  static const String deleteCustomerLedgerEntry = "$baseUrl/customer-ledger-entries";
+
   // ================= REPAIRS =================
   static const String repairs = "$baseUrl/repairs";
   static const String createRepair = "$baseUrl/repairs";

@@ -44,13 +44,10 @@ class SubscriptionProvider extends ChangeNotifier {
 
   bool get isClockTampered => _clockTampered;
 
-  /// `true` once a [bootstrap] actually reached the subscription server and got
-  /// an authoritative answer. The splash uses this to avoid the
-  /// "valid paid session → wrongly forced to pricing" trap when the very first
-  /// status call after relaunch fails (offline/transient): if the server was
-  /// never reached we keep the user in the app instead of redirecting on a
-  /// possibly-stale `mustPurchase`. Always `true` on desktop (it has a trusted
-  /// local subscription cache to fall back on).
+  /// `true` once a [bootstrap] has a trustworthy answer for routing: a local
+  /// subscription row and/or a successful server round-trip. The splash uses
+  /// this to avoid the "valid paid session → wrongly forced to pricing" trap
+  /// when the cache is empty/untrusted and the first status call fails.
   bool _bootstrapReachedServer = false;
   bool get bootstrapReachedServer => _bootstrapReachedServer;
 
@@ -79,31 +76,50 @@ class SubscriptionProvider extends ChangeNotifier {
       _clockTampered ? Duration.zero : TrialService.remaining(_trialEndsAt);
 
   /// `true` when there is a genuinely usable, paid subscription backing access.
-  bool get _hasActivePaid =>
-      _state == SubscriptionState.active && _currentSubscription != null;
+  /// Prefer the resolved [_state] from `/subscriptions/status` (same path as
+  /// login's [checkSubscription]) so a cold start that already received
+  /// `state: Active` is not overridden by a quirky local endDate parse.
+  bool get _hasActivePaid {
+    if (_state == SubscriptionState.active ||
+        _state == SubscriptionState.grace) {
+      return true;
+    }
+    final sub = _currentSubscription;
+    if (sub == null) return false;
+    return sub.isUsablePaid;
+  }
 
   /// `true` when the user must buy a plan before they can use the app: no
-  /// active paid subscription, no live trial, and nothing pending. Drives the
-  /// post-login / splash redirect to the pricing screen and the trial
-  /// auto-logout. Computed locally so it is offline-safe. Note it does NOT
-  /// depend on [_state] being `locked` — that decoupling is what makes the
-  /// auto-logout fire reliably the instant the trial lapses.
+  /// subscription record at all, and no live trial. Expired / pending owners
+  /// keep their row and land on the dashboard in read-only instead.
   bool get mustPurchase =>
       !_hasActivePaid && !isTrialActive && _currentSubscription == null;
 
-  bool get _isPending => (_serverMessage ?? '').toLowerCase().contains('pending');
+  bool get _isPending {
+    final msg = (_serverMessage ?? '').toLowerCase();
+    if (msg.contains('pending')) return true;
+    final s = (_currentSubscription?.status ?? '').trim().toLowerCase();
+    return s == 'pending';
+  }
 
   /// Narrow trigger for the trial auto-logout. Fires ONLY for a session whose
   /// access basis is the free trial (a trial deadline is set and there is no
   /// subscription record), once that trial has lapsed or the clock was tampered
-  /// with. Deliberately conservative so it never kicks out a paying customer or
-  /// someone whose renewal payment is pending approval.
-  bool get shouldForceLogoutForTrial =>
-      _trialEndsAt != null &&
-      !isTrialActive &&
-      !_hasActivePaid &&
-      _currentSubscription == null &&
-      !_isPending;
+  /// with. Deliberately conservative so it never kicks out a paying customer —
+  /// owners keep an expired `users.trialEndsAt` forever after they buy a plan.
+  bool get shouldForceLogoutForTrial {
+    if (_hasActivePaid) return false;
+    if (_currentSubscription != null &&
+        !LocalSubscriptionService.isExpired(_currentSubscription!) &&
+        (_currentSubscription!.status.toLowerCase() == 'active' ||
+            _currentSubscription!.status.toLowerCase() == 'grace')) {
+      return false;
+    }
+    return _trialEndsAt != null &&
+        !isTrialActive &&
+        _currentSubscription == null &&
+        !_isPending;
+  }
 
   /// Set/refresh the trial deadline (called right after login/register with the
   /// server-issued value) and persist it for offline restarts. A successful
@@ -145,13 +161,56 @@ class SubscriptionProvider extends ChangeNotifier {
       final response =
           await RemoteSubscriptionService.checkSubscriptionStatus(token);
       await _applyTrialFromStatus(response);
-      if (response['state'] == 'Active') {
-        _state = SubscriptionState.active;
+      final serverState = response['state'];
+      if (serverState == 'Active' || serverState == 'Grace') {
+        _state = serverState == 'Grace'
+            ? SubscriptionState.grace
+            : SubscriptionState.active;
+        if (response['subscription'] != null) {
+          _currentSubscription =
+              SubscriptionModel.fromJson(response['subscription']);
+          // Paid / grace access supersedes any leftover expired trialEndsAt on
+          // the owner row — otherwise TrialGate can false-positive logout.
+          await _clearTrialBecausePaid();
+        }
+        if (serverState == 'Grace') {
+          _remainingGraceDays = response['remainingDays'] is int
+              ? response['remainingDays'] as int
+              : _remainingGraceDays;
+        }
       }
       notifyListeners();
     } catch (_) {
       // Offline — keep using the locally-persisted deadline.
     }
+  }
+
+  /// Drop a persisted trial deadline once a paid/grace subscription is known.
+  /// The server may still return historical `users.trialEndsAt`; it must not
+  /// drive force-logout for paying shops.
+  Future<void> _clearTrialBecausePaid() async {
+    if (_trialEndsAt == null) return;
+    _trialEndsAt = null;
+    await TrialService.clear();
+  }
+
+  /// Apply a subscription payload returned from login (or status) immediately
+  /// so TrialGate cannot race ahead of a later [checkSubscription] call.
+  Future<void> applyLoginSubscription(Map<String, dynamic>? raw) async {
+    if (raw == null) return;
+    final sub = SubscriptionModel.fromJson(raw);
+    _currentSubscription = sub;
+    if (!LocalSubscriptionService.isExpired(sub) &&
+        sub.status.toLowerCase() == 'active') {
+      _state = SubscriptionState.active;
+      _remainingGraceDays = 0;
+      await _clearTrialBecausePaid();
+      if (PlatformHelper.isDesktop) {
+        await LocalSubscriptionService.saveSubscription(sub);
+        await LocalSubscriptionService.saveLastSyncTime();
+      }
+    }
+    notifyListeners();
   }
 
   /// Drive the anti clock-rollback guard. Called every tick by [TrialGate].
@@ -184,12 +243,9 @@ class SubscriptionProvider extends ChangeNotifier {
 
   /// `true` when the app should run in **read-only mode**: existing data is
   /// still browsable, but Create/Update/Delete actions are blocked.
-  /// Mirrors the locked state but is named to convey UX intent — UI code
-  /// should read [isReadOnly] rather than [isLocked] when deciding whether
-  /// to disable write affordances. An active free trial grants full write
-  /// access even without a subscription.
-  bool get isReadOnly =>
-      _state == SubscriptionState.locked && !isTrialActive;
+  /// Active free trial OR a usable paid plan (Active/Grace, not expired) →
+  /// full write access. Banner must NOT show for those clients.
+  bool get isReadOnly => !isTrialActive && !_hasActivePaid;
 
   /// Inverse of [isReadOnly] — write actions are allowed.
   bool get canWrite => !isReadOnly;
@@ -199,12 +255,14 @@ class SubscriptionProvider extends ChangeNotifier {
   /// snackbar that fires when someone taps a blocked button.
   String? get readOnlyReason {
     if (!isReadOnly) return null;
-    final msg = (_serverMessage ?? '').toLowerCase();
-    if (msg.contains('pending')) {
+    if (_isPending) {
       return 'Your subscription request is pending approval. '
           'You can still browse data, but new entries are paused until it is approved.';
     }
-    if (msg.contains('expired')) {
+    final msg = (_serverMessage ?? '').toLowerCase();
+    if (msg.contains('expired') ||
+        (_currentSubscription != null &&
+            LocalSubscriptionService.isExpired(_currentSubscription!))) {
       return 'Your subscription has expired. '
           'You can still browse data, but new entries are paused until you renew.';
     }
@@ -214,10 +272,14 @@ class SubscriptionProvider extends ChangeNotifier {
 
   /// Short label suitable for chips / status pills (~12 chars).
   String get readOnlyLabel {
-    final msg = (_serverMessage ?? '').toLowerCase();
     if (!isReadOnly) return 'Active';
-    if (msg.contains('pending')) return 'Pending';
-    if (msg.contains('expired')) return 'Expired';
+    if (_isPending) return 'Pending';
+    final msg = (_serverMessage ?? '').toLowerCase();
+    if (msg.contains('expired') ||
+        (_currentSubscription != null &&
+            LocalSubscriptionService.isExpired(_currentSubscription!))) {
+      return 'Expired';
+    }
     return 'Inactive';
   }
 
@@ -236,10 +298,11 @@ class SubscriptionProvider extends ChangeNotifier {
 
   Future<void> bootstrap() async {
     _isLoading = true;
-    // Desktop has a trusted local cache, so its post-bootstrap state is always
-    // authoritative. Mobile must actually reach the server (set below) before
-    // we trust a `mustPurchase` redirect.
-    _bootstrapReachedServer = PlatformHelper.isDesktop;
+    // Do NOT pre-claim "reached server" on desktop. An empty/untrusted local
+    // cache + stale mustPurchase used to bounce paying owners to pricing on
+    // every cold start; we only flip this once we have a local record or a
+    // real server answer.
+    _bootstrapReachedServer = false;
     notifyListeners();
 
     // Restore the trial deadline first so isReadOnly/mustPurchase are correct
@@ -263,21 +326,52 @@ class SubscriptionProvider extends ChangeNotifier {
     final token = await getToken();
 
     if (PlatformHelper.isDesktop) {
-      /// DESKTOP — local first, then server refresh
-      await _loadFromLocal();
+      /// DESKTOP — local first, then always re-check /status (same as login).
+      // Load the row WITHOUT applying locked/expired yet — a timezone-shifted
+      // local endDate used to flash the Expired banner before /status answered.
+      await _loadFromLocal(applyState: false);
 
       if (token == null) {
-        _state = SubscriptionState.locked;
+        if (_currentSubscription != null) {
+          _applySubscriptionState(_currentSubscription!);
+        } else {
+          _state = SubscriptionState.locked;
+        }
         _isLoading = false;
         notifyListeners();
         return;
       }
 
-      final bool onlineSuccess = await _refreshFromServerSilently(token);
+      // Always re-verify with /status on cold start (same as login). The
+      // 30-min throttle left a stale local row that made isReadOnly true
+      // even when the server still considers the plan Active.
+      final bool onlineSuccess = await _refreshFromServerSilently(
+        token,
+        force: true,
+      );
       if (!onlineSuccess) {
         debugPrint("📴 Offline mode — using local subscription data");
         await _validateLocalSubscription();
       }
+
+      // If still locked but the local/remote row is usable, flip Active.
+      if (_state == SubscriptionState.locked &&
+          _currentSubscription != null &&
+          _currentSubscription!.isUsablePaid) {
+        _applySubscriptionState(_currentSubscription!);
+      }
+
+      debugPrint(
+        "🧾 Bootstrap done: state=$_state isReadOnly=$isReadOnly "
+        "plan=${_currentSubscription?.planName} "
+        "end=${_currentSubscription?.endDate} "
+        "status=${_currentSubscription?.status}",
+      );
+
+      // Paying / previously-paying owners keep a subscription row → safe.
+      // Genuinely empty + offline → don't force pricing (guard handles RO).
+      _bootstrapReachedServer =
+          _currentSubscription != null || onlineSuccess;
 
       await _loadPlans(token);
     } else {
@@ -300,28 +394,41 @@ class SubscriptionProvider extends ChangeNotifier {
   // ─────────────────────────────────────────────────────
   // DESKTOP: SQLite se load
   // ─────────────────────────────────────────────────────
-  Future<void> _loadFromLocal() async {
+  Future<void> _loadFromLocal({bool applyState = true}) async {
     try {
       final localSub = await LocalSubscriptionService.loadSubscription();
       if (localSub != null) {
         _currentSubscription = localSub;
-        debugPrint("📦 Loaded subscription from SQLite: ${localSub.planName}");
-        _applySubscriptionState(localSub);
+        debugPrint(
+          "📦 Loaded subscription from SQLite: ${localSub.planName} "
+          "end=${localSub.endDate} status=${localSub.status} "
+          "usable=${localSub.isUsablePaid}",
+        );
+        if (applyState) {
+          _applySubscriptionState(localSub);
+        }
       } else {
         debugPrint("⚠️ No local subscription found");
-        _state = SubscriptionState.locked;
+        if (applyState) {
+          _state = SubscriptionState.locked;
+        }
       }
     } catch (e) {
       debugPrint("❌ Failed to load local subscription: $e");
-      _state = SubscriptionState.locked;
+      if (applyState) {
+        _state = SubscriptionState.locked;
+      }
     }
   }
 
   // ─────────────────────────────────────────────────────
   // DESKTOP: Server se silently refresh
   // ─────────────────────────────────────────────────────
-  Future<bool> _refreshFromServerSilently(String token) async {
-    final shouldRefresh =
+  Future<bool> _refreshFromServerSilently(
+    String token, {
+    bool force = false,
+  }) async {
+    final shouldRefresh = force ||
         await LocalSubscriptionService.shouldRefreshFromServer();
 
     if (!shouldRefresh) {
@@ -330,6 +437,7 @@ class SubscriptionProvider extends ChangeNotifier {
     }
 
     try {
+      // Same authority as login → [checkSubscription]: trust /status first.
       final response = await RemoteSubscriptionService.checkSubscriptionStatus(
         token,
       );
@@ -337,23 +445,58 @@ class SubscriptionProvider extends ChangeNotifier {
       final serverState = response['state'];
       await _applyTrialFromStatus(response);
 
-      final remoteSub = await RemoteSubscriptionService.getMySubscription(
-        token,
-      );
+      if (serverState == 'Active' || serverState == 'Grace') {
+        _state = serverState == 'Grace'
+            ? SubscriptionState.grace
+            : SubscriptionState.active;
+        _remainingGraceDays = serverState == 'Grace' &&
+                response['remainingDays'] is int
+            ? response['remainingDays'] as int
+            : 0;
 
-      if (remoteSub != null) {
-        await LocalSubscriptionService.saveSubscription(remoteSub);
-        await LocalSubscriptionService.saveLastSyncTime();
-        _currentSubscription = remoteSub;
+        // Prefer the subscription embedded in /status (login path).
+        Map<String, dynamic>? raw;
+        final embedded = response['subscription'];
+        if (embedded is Map<String, dynamic>) {
+          raw = embedded;
+        } else if (embedded is Map) {
+          raw = Map<String, dynamic>.from(embedded);
+        }
 
-        _state = serverState == 'Active'
-            ? SubscriptionState.active
-            : SubscriptionState.locked;
-        _remainingGraceDays = 0;
-
-        debugPrint("🌐 Subscription refreshed from server: ${remoteSub.planName}");
+        if (raw != null) {
+          final sub = SubscriptionModel.fromJson(raw);
+          _currentSubscription = sub;
+          await _clearTrialBecausePaid();
+          await LocalSubscriptionService.saveSubscription(sub);
+          await LocalSubscriptionService.saveLastSyncTime();
+          debugPrint(
+            "🌐 Status=$serverState — saved plan=${sub.planName} end=${sub.endDate}",
+          );
+        } else {
+          // Fallback detail endpoint if status omitted the row.
+          try {
+            final remoteSub =
+                await RemoteSubscriptionService.getMySubscription(token);
+            if (remoteSub != null) {
+              _currentSubscription = remoteSub;
+              await _clearTrialBecausePaid();
+              await LocalSubscriptionService.saveSubscription(remoteSub);
+              await LocalSubscriptionService.saveLastSyncTime();
+            }
+          } catch (e) {
+            debugPrint("⚠️ getMySubscription fallback failed: $e");
+          }
+          debugPrint(
+            "🌐 Status=$serverState — keeping/updating local subscription",
+          );
+        }
+        return true;
       }
 
+      // Locked / Trial / no plan — mirror checkSubscription.
+      _state = SubscriptionState.locked;
+      _remainingGraceDays = 0;
+      debugPrint("🌐 Status=$serverState — read-only / locked");
       return true;
     } catch (e) {
       debugPrint("📴 Server refresh failed (offline?): $e");
@@ -417,51 +560,48 @@ class SubscriptionProvider extends ChangeNotifier {
   Future<void> _validateLocalSubscription() async {
     if (_currentSubscription == null) {
       debugPrint("❌ No local subscription — locking app");
-      _applyBasicPlan();
+      _state = SubscriptionState.locked;
       return;
     }
 
-    // Anti clock-tamper gate (SUB-04): if the device clock was rolled back
-    // before our last server sync, or we've been offline past the grace
-    // window, the cached subscription can't be trusted — lock read-only.
+    // Honour a non-expired local plan even if offline-trust meta is weak
+    // (missing last_sync, long offline). That used to force `_state=locked`
+    // and show the "subscription inactive" banner for paying owners.
     final trusted = await LocalSubscriptionService.offlineTrustValid();
     if (!trusted) {
-      debugPrint("🔒 Offline trust failed (clock rollback or grace expired) — locking");
-      _applyBasicPlan();
-      return;
-    }
-
-    final expired = LocalSubscriptionService.isExpired(_currentSubscription!);
-
-    if (expired) {
-      debugPrint("⌛ Subscription expired locally — applying basic plan");
-      _applyBasicPlan();
-    } else {
-      final daysLeft = LocalSubscriptionService.daysRemaining(
-        _currentSubscription!,
+      debugPrint(
+        "⚠️ Offline trust weak — still honouring local plan if not expired",
       );
-      debugPrint("✅ Subscription valid offline — $daysLeft days remaining");
-      _state = SubscriptionState.active;
     }
+
+    _applySubscriptionState(_currentSubscription!);
   }
 
   void _applySubscriptionState(SubscriptionModel sub) {
     if (LocalSubscriptionService.isExpired(sub)) {
-      _applyBasicPlan();
-    } else if (sub.isActive) {
-      _state = SubscriptionState.active;
-    } else {
       _state = SubscriptionState.locked;
+      return;
     }
-  }
 
-  // SUB-04: when there is no valid/active subscription, LOCK the app
-  // (read-only) instead of fabricating a 30-day "Basic" active plan. The server
-  // is the real authority (expired tenants get 402 on every write); this just
-  // aligns the client so it doesn't present write UI it can't use.
-  void _applyBasicPlan() {
-    _currentSubscription = null;
-    _state = SubscriptionState.locked;
+    final s = sub.status.trim().toLowerCase();
+    if (s == 'pending') {
+      _state = SubscriptionState.locked;
+      return;
+    }
+    if (s == 'grace') {
+      _state = SubscriptionState.grace;
+      return;
+    }
+    if (s == 'inactive' ||
+        s == 'expired' ||
+        s == 'cancelled' ||
+        s == 'canceled') {
+      _state = SubscriptionState.locked;
+      return;
+    }
+
+    // Active, or any other non-denied status with a future endDate.
+    _state = SubscriptionState.active;
   }
 
   // ─────────────────────────────────────────────────────
@@ -538,7 +678,22 @@ class SubscriptionProvider extends ChangeNotifier {
         if (response['subscription'] != null) {
           final sub = SubscriptionModel.fromJson(response['subscription']);
           _currentSubscription = sub;
+          await _clearTrialBecausePaid();
 
+          if (PlatformHelper.isDesktop) {
+            await LocalSubscriptionService.saveSubscription(sub);
+            await LocalSubscriptionService.saveLastSyncTime();
+          }
+        }
+      } else if (serverState == 'Grace') {
+        _state = SubscriptionState.grace;
+        _remainingGraceDays = response['remainingDays'] is int
+            ? response['remainingDays'] as int
+            : 0;
+        if (response['subscription'] != null) {
+          final sub = SubscriptionModel.fromJson(response['subscription']);
+          _currentSubscription = sub;
+          await _clearTrialBecausePaid();
           if (PlatformHelper.isDesktop) {
             await LocalSubscriptionService.saveSubscription(sub);
             await LocalSubscriptionService.saveLastSyncTime();

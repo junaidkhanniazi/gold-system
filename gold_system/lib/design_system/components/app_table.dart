@@ -161,24 +161,37 @@ class _AppTableState<T> extends State<AppTable<T>> {
         border: Border.all(color: DsColors.border, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(),
-          if (widget.isLoading)
-            _buildSkeletonBody()
-          else if (totalRows == 0)
-            _buildEmptyBody()
-          else
-            Flexible(child: _buildBody(pageRows)),
-          if (totalRows > 0 || !widget.isLoading)
-            _buildFooter(
-              totalRows: totalRows,
-              startIndex: startIndex,
-              endIndex: endIndex,
-              totalPages: totalPages,
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // List screens wrap AppTable in Expanded (bounded). Shrink-wrap
+          // + Flexible used to size the body to all rows and overflow the
+          // Column by hundreds of pixels — Expanded + scroll instead.
+          final bounded = constraints.hasBoundedHeight;
+
+          Widget body;
+          if (widget.isLoading) {
+            body = _buildSkeletonBody();
+          } else if (totalRows == 0) {
+            body = _buildEmptyBody();
+          } else {
+            body = _buildBody(pageRows, shrinkWrap: !bounded);
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(),
+              if (bounded) Expanded(child: body) else body,
+              if (totalRows > 0 || !widget.isLoading)
+                _buildFooter(
+                  totalRows: totalRows,
+                  startIndex: startIndex,
+                  endIndex: endIndex,
+                  totalPages: totalPages,
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -268,9 +281,12 @@ class _AppTableState<T> extends State<AppTable<T>> {
   }
 
   // ── BODY ──────────────────────────────────────────────────────────
-  Widget _buildBody(List<T> pageRows) {
+  Widget _buildBody(List<T> pageRows, {required bool shrinkWrap}) {
     return ListView.separated(
-      shrinkWrap: true,
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap
+          ? const NeverScrollableScrollPhysics()
+          : null,
       padding: EdgeInsets.zero,
       itemCount: pageRows.length,
       separatorBuilder: (_, _) => const Divider(
@@ -283,7 +299,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
   }
 
   Widget _buildEmptyBody() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: DsSpacing.x3l),
       child: widget.emptyState ??
           const EmptyState(
@@ -295,7 +311,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
   }
 
   Widget _buildSkeletonBody() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(DsSpacing.lg),
       child: SkeletonRows(
         rowCount: widget.skeletonRowCount,

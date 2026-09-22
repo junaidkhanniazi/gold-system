@@ -82,9 +82,34 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
           scaffoldKey: _scaffoldKey,
           drawer: const MobileDrawer(activeMenu: 'Dashboard'),
           title: 'Dashboard',
-          subtitle: 'Today at a glance',
+          subtitle: dashboard.isViewingToday
+              ? 'Today at a glance'
+              : 'Viewing ${DateFormat('d MMM yyyy').format(dashboard.selectedDate)}',
           onMenu: () => _scaffoldKey.currentState?.openDrawer(),
           actions: [
+            IconButton(
+              tooltip: 'Pick date',
+              icon: Icon(
+                Icons.calendar_today_rounded,
+                color: dashboard.isViewingToday
+                    ? DsColors.textSecondary
+                    : DsColors.gold700,
+                size: 20,
+              ),
+              onPressed: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: dashboard.selectedDate,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                  helpText: 'View dashboard for date',
+                );
+                if (picked == null || !context.mounted) return;
+                await context
+                    .read<DashboardProvider>()
+                    .setSelectedDate(context, picked);
+              },
+            ),
             _ConnectivityChip(online: isOnline),
             MobileScreenGuide.actionFor(context, ScreenGuides.dashboard),
           ],
@@ -108,6 +133,19 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (!dashboard.isViewingToday) ...[
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () => context
+                                  .read<DashboardProvider>()
+                                  .selectToday(context),
+                              icon: const Icon(Icons.today_rounded, size: 16),
+                              label: const Text('Back to today'),
+                            ),
+                          ),
+                          const SizedBox(height: DsSpacing.sm),
+                        ],
                         _ShopSetupAlert(),
                         _GoldRatesBanner(dashboard: dashboard),
                         const SizedBox(height: DsSpacing.xl),
@@ -115,9 +153,13 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
                         const SizedBox(height: DsSpacing.md),
                         _quickActions(),
                         const SizedBox(height: DsSpacing.xl),
-                        _SectionTitle("Today's overview"),
+                        _SectionTitle(
+                          dashboard.isViewingToday
+                              ? "Today's overview"
+                              : '${DateFormat('d MMM').format(dashboard.selectedDate)} overview',
+                        ),
                         const SizedBox(height: DsSpacing.md),
-                        _todayStats(dashboard),
+                        _overviewStats(dashboard),
                         const SizedBox(height: DsSpacing.xl),
                         _SectionTitle('Stock by category'),
                         const SizedBox(height: DsSpacing.md),
@@ -152,6 +194,13 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
   }
 
   // ─── Quick actions ─────────────────────────────────────────────────
+  Future<void> _openQuickSheet(WidgetBuilder builder) async {
+    final dashboard = context.read<DashboardProvider>();
+    await MobileSheetShell.show(context, builder: builder);
+    if (!mounted) return;
+    await dashboard.loadDashboard(context);
+  }
+
   Widget _quickActions() {
     final actions = <_QuickActionData>[
       _QuickActionData(
@@ -166,9 +215,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.person_add_alt_1_outlined,
         module: 'Customers',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddCustomerModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddCustomerModal(),
         ),
       ),
       _QuickActionData(
@@ -176,9 +224,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.diamond_outlined,
         module: 'Inventory',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddItemModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddItemModal(),
         ),
       ),
       _QuickActionData(
@@ -186,9 +233,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.account_balance_wallet_outlined,
         module: 'Finance',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddExpenseModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddExpenseModal(),
         ),
       ),
       _QuickActionData(
@@ -196,9 +242,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.workspace_premium_outlined,
         module: 'Sales',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddOldGoldPurchaseModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddOldGoldPurchaseModal(),
         ),
       ),
       _QuickActionData(
@@ -206,9 +251,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.swap_horiz_rounded,
         module: 'Sales',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddExchangeModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddExchangeModal(),
         ),
       ),
       _QuickActionData(
@@ -216,9 +260,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.build_outlined,
         module: 'Work',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddRepairModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddRepairModal(),
         ),
       ),
       _QuickActionData(
@@ -226,9 +269,8 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.design_services_outlined,
         module: 'Work',
         permission: PermissionAction.create,
-        onTap: () => MobileSheetShell.show(
-          context,
-          builder: (_) => const MobileAddCustomOrderModal(),
+        onTap: () => _openQuickSheet(
+          (_) => const MobileAddCustomOrderModal(),
         ),
       ),
     ];
@@ -256,9 +298,25 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
     );
   }
 
-  // ─── Today stats ───────────────────────────────────────────────────
-  Widget _todayStats(DashboardProvider d) {
+  // ─── Overview stats (stock + day KPIs) ─────────────────────────────
+  Widget _overviewStats(DashboardProvider d) {
     final stats = <_StatData>[
+      _StatData(
+        label: 'Gold in shop',
+        value: d.isLoading
+            ? '—'
+            : '${GoldCalc.trimWeight(d.totalGoldWeight)} g',
+        icon: Icons.scale_rounded,
+        tone: DsColors.gold600,
+      ),
+      _StatData(
+        label: 'Purchase value',
+        value: d.isLoading
+            ? '—'
+            : 'Rs ${d.totalPurchaseValue.toStringAsFixed(0)}',
+        icon: Icons.account_balance_wallet_rounded,
+        tone: DsColors.gold700,
+      ),
       _StatData(
         label: 'Sales amount',
         value: 'Rs ${d.todaySalesAmount.toStringAsFixed(0)}',
@@ -283,33 +341,25 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
         icon: Icons.trending_down_rounded,
         tone: DsColors.danger,
       ),
+      _StatData(
+        label: 'Profit',
+        value: 'Rs ${d.todayProfit.toStringAsFixed(0)}',
+        icon: Icons.trending_up_rounded,
+        tone: DsColors.gold700,
+      ),
     ];
 
-    return Column(
-      children: [
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: DsSpacing.sm,
-            mainAxisSpacing: DsSpacing.sm,
-            childAspectRatio: 1.6,
-          ),
-          itemCount: stats.length,
-          itemBuilder: (_, i) => _StatTile(data: stats[i]),
-        ),
-        const SizedBox(height: DsSpacing.sm),
-        _StatTile(
-          data: _StatData(
-            label: 'Profit',
-            value: 'Rs ${d.todayProfit.toStringAsFixed(0)}',
-            icon: Icons.trending_up_rounded,
-            tone: DsColors.gold700,
-          ),
-          fullWidth: true,
-        ),
-      ],
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: DsSpacing.sm,
+        mainAxisSpacing: DsSpacing.sm,
+        childAspectRatio: 1.75,
+      ),
+      itemCount: stats.length,
+      itemBuilder: (_, i) => _StatTile(data: stats[i]),
     );
   }
 
@@ -504,28 +554,28 @@ class _MobileDashboardScreenState extends State<MobileDashboardScreen> {
 
   Widget _monthlyFinancial(DashboardProvider d) {
     return _DashboardCard(
-      title: 'Monthly summary',
-      icon: Icons.calendar_today_rounded,
+      title: 'Overall summary',
+      icon: Icons.account_balance_wallet_rounded,
       iconTone: DsColors.gold700,
       child: Column(
         children: [
           _InfoRow(
             label: 'Revenue',
-            value: 'Rs ${d.monthlyRevenue.toStringAsFixed(0)}',
+            value: 'Rs ${d.overallRevenue.toStringAsFixed(0)}',
             icon: Icons.trending_up_rounded,
             tone: DsColors.success,
           ),
           const Divider(color: DsColors.divider, height: DsSpacing.lg),
           _InfoRow(
             label: 'Expenses',
-            value: 'Rs ${d.monthlyExpenses.toStringAsFixed(0)}',
+            value: 'Rs ${d.overallExpenses.toStringAsFixed(0)}',
             icon: Icons.trending_down_rounded,
             tone: DsColors.danger,
           ),
           const Divider(color: DsColors.divider, height: DsSpacing.lg),
           _InfoRow(
             label: 'Net profit',
-            value: 'Rs ${d.monthlyProfit.toStringAsFixed(0)}',
+            value: 'Rs ${d.overallProfit.toStringAsFixed(0)}',
             icon: Icons.savings_outlined,
             tone: DsColors.gold700,
           ),
@@ -1203,14 +1253,32 @@ class _MobileCategoryList extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Total stock value',
+                    'Purchase value',
                     style: DsType.bodyStrong(),
                   ),
                 ),
                 Text(
-                  _money.format(dashboard.totalStockValue.round()),
+                  _money.format(dashboard.totalPurchaseValue.round()),
                   style: DsType.mono(size: 14, weight: FontWeight.w700)
                       .copyWith(color: DsColors.gold700),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: DsSpacing.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Retail value',
+                    style: DsType.small(color: DsColors.textSecondary),
+                  ),
+                ),
+                Text(
+                  _money.format(dashboard.totalStockValue.round()),
+                  style: DsType.mono(size: 13, weight: FontWeight.w600)
+                      .copyWith(color: DsColors.textSecondary),
                 ),
               ],
             ),

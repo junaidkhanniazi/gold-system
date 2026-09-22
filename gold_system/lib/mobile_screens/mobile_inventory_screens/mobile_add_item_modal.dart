@@ -12,6 +12,7 @@ import '../../models/jewellery_item_model.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../screens/widgets/shop_stock_summary.dart';
 import '../widgets/mobile_kit.dart';
 
 /// Modern Atelier mobile "Add jewellery item" bottom sheet.
@@ -182,6 +183,8 @@ class _MobileAddItemModalState extends State<MobileAddItemModal> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const ShopStockSummaryBanner(dense: true),
+            const SizedBox(height: DsSpacing.lg),
             _Section('Identity'),
             AppFormField(
               label: 'Item name',

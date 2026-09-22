@@ -135,6 +135,8 @@ exports.createSale = async (req, res) => {
       for (const p of payments) {
         const amt = money(p.amount);
         if (Number.isNaN(amt)) throw new HttpError(400, "Invalid payment amount");
+        // Skip zero stubs (sale created with a method but nothing paid yet).
+        if (amt <= 0) continue;
         pays.push({
           amt,
           method: str(p.method, { max: 32 }) || null,

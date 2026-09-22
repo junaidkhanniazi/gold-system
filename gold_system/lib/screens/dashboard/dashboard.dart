@@ -85,9 +85,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           PageHeader(
             title: _greeting(),
-            subtitle: _dateFmt.format(DateTime.now()),
+            subtitle: dashboard.isViewingToday
+                ? _dateFmt.format(DateTime.now())
+                : 'Viewing ${_dateFmt.format(dashboard.selectedDate)}',
             padding: const EdgeInsets.only(bottom: DsSpacing.xl),
             actions: [
+              _DashboardDateSelector(dashboard: dashboard),
+              const SizedBox(width: DsSpacing.sm),
               // The full-width "Start a new sale" hero gave way to the rate
               // desk, so the POS keeps a one-click entry point here (and
               // Ctrl+N still works from anywhere in the shell).
@@ -144,10 +148,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: DsSpacing.xxl),
 
-          // ── TODAY STATS ────────────────────────────────────────────────
+          // ── OVERVIEW KPIs (stock + day performance, one compact grid) ──
           Section(
-            title: "Today's performance",
-            child: _TodayStatsGrid(
+            title: dashboard.isViewingToday
+                ? "Today's overview"
+                : '${DateFormat('d MMM').format(dashboard.selectedDate)} overview',
+            child: _OverviewStatsGrid(
               dashboard: dashboard,
               isLoading: dashboard.isLoading,
             ),
@@ -177,17 +183,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final lowStock = _LowStockCard(dashboard, isLoading: dashboard.isLoading);
               final latest = _LatestSalesCard(dashboard, fmt: _shortDateFmt, isLoading: dashboard.isLoading);
               if (isWide) {
+                // Avoid IntrinsicHeight here: DataTable's intrinsic height is
+                // slightly shorter than its laid-out height, which caused a
+                // ~12px bottom RenderFlex overflow when both cards were stretched.
                 return Padding(
                   padding: const EdgeInsets.only(bottom: DsSpacing.xxl),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: lowStock),
-                        const SizedBox(width: DsSpacing.lg),
-                        Expanded(child: latest),
-                      ],
-                    ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: lowStock),
+                      const SizedBox(width: DsSpacing.lg),
+                      Expanded(child: latest),
+                    ],
                   ),
                 );
               }
@@ -249,38 +256,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: _TopSellingCard(dashboard, isLoading: dashboard.isLoading),
           ),
 
-          // ── MONTHLY FINANCIAL ──────────────────────────────────────────
+          // ── OVERALL FINANCIAL ──────────────────────────────────────────
           Section(
-            title: 'Monthly summary',
+            title: 'Overall summary',
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
                     child: StatCard(
+                      compact: true,
                       label: 'Revenue',
-                      value: _fmt(dashboard.monthlyRevenue),
+                      value: _fmt(dashboard.overallRevenue),
                       mono: true,
                       icon: Icons.trending_up_rounded,
                     ),
                   ),
-                  const SizedBox(width: DsSpacing.lg),
+                  const SizedBox(width: DsSpacing.md),
                   Expanded(
                     child: StatCard(
+                      compact: true,
                       label: 'Expenses',
-                      value: _fmt(dashboard.monthlyExpenses),
+                      value: _fmt(dashboard.overallExpenses),
                       mono: true,
                       icon: Icons.money_off_rounded,
                     ),
                   ),
-                  const SizedBox(width: DsSpacing.lg),
+                  const SizedBox(width: DsSpacing.md),
                   Expanded(
                     child: StatCard(
+                      compact: true,
                       label: 'Profit',
-                      value: _fmt(dashboard.monthlyProfit),
+                      value: _fmt(dashboard.overallProfit),
                       mono: true,
                       icon: Icons.savings_rounded,
-                      tone: dashboard.monthlyProfit < 0 ? DsColors.danger : DsColors.gold500,
+                      tone: dashboard.overallProfit < 0
+                          ? DsColors.danger
+                          : DsColors.gold500,
                     ),
                   ),
                 ],
@@ -311,6 +323,175 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (v == null) return '0';
     final n = v.round();
     return _numberFmt.format(n);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  DATE SELECTOR
+// ════════════════════════════════════════════════════════════════════════
+class _DashboardDateSelector extends StatelessWidget {
+  const _DashboardDateSelector({required this.dashboard});
+  final DashboardProvider dashboard;
+
+  static final _chipFmt = DateFormat('d MMM yyyy');
+
+  @override
+  Widget build(BuildContext context) {
+    final label = dashboard.isViewingToday
+        ? 'Today'
+        : _chipFmt.format(dashboard.selectedDate);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppButton.secondary(
+          label: label,
+          icon: Icons.calendar_today_rounded,
+          size: AppButtonSize.sm,
+          onPressed: () async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: dashboard.selectedDate,
+              firstDate: DateTime(2020),
+              lastDate: DateTime.now(),
+              helpText: 'View dashboard for date',
+            );
+            if (picked == null || !context.mounted) return;
+            await context.read<DashboardProvider>().setSelectedDate(
+                  context,
+                  picked,
+                );
+          },
+        ),
+        if (!dashboard.isViewingToday) ...[
+          const SizedBox(width: DsSpacing.sm),
+          AppButton.ghost(
+            label: 'Today',
+            icon: Icons.today_rounded,
+            size: AppButtonSize.sm,
+            onPressed: () =>
+                context.read<DashboardProvider>().selectToday(context),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  STOCK ASSET CARDS
+// ════════════════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════════════
+//  OVERVIEW STATS GRID (stock + day KPIs, compact)
+// ════════════════════════════════════════════════════════════════════════
+class _OverviewStatsGrid extends StatelessWidget {
+  const _OverviewStatsGrid({
+    required this.dashboard,
+    required this.isLoading,
+  });
+
+  final DashboardProvider dashboard;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final jewelleryWeight = dashboard.jewelleryGoldWeight;
+    final jewelleryValue = dashboard.jewelleryPurchaseValue;
+    final oldWeight = dashboard.oldGoldWeightOnHand;
+    final oldValue = dashboard.oldGoldPurchaseValue;
+
+    final stats = <Widget>[
+      StatCard(
+        compact: true,
+        label: 'Gold in shop',
+        value: isLoading
+            ? '—'
+            : '${GoldCalc.trimWeight(dashboard.totalGoldWeight)} g',
+        mono: true,
+        icon: Icons.scale_rounded,
+        tone: DsColors.gold500,
+        delta:
+            'Jew ${GoldCalc.trimWeight(jewelleryWeight)}g'
+            ' · Old ${GoldCalc.trimWeight(oldWeight)}g',
+        deltaTrend: StatTrend.flat,
+      ),
+      StatCard(
+        compact: true,
+        label: 'Purchase value',
+        value: isLoading
+            ? '—'
+            : _DashboardScreenState._fmt(dashboard.totalPurchaseValue),
+        mono: true,
+        icon: Icons.account_balance_wallet_rounded,
+        tone: DsColors.gold500,
+        delta:
+            'Jew ${_DashboardScreenState._fmt(jewelleryValue)}'
+            ' · Old ${_DashboardScreenState._fmt(oldValue)}',
+        deltaTrend: StatTrend.flat,
+      ),
+      StatCard(
+        compact: true,
+        label: 'Sales amount',
+        value: _DashboardScreenState._fmt(dashboard.todaySalesAmount),
+        mono: true,
+        icon: Icons.shopping_bag_rounded,
+        tone: DsColors.gold500,
+      ),
+      StatCard(
+        compact: true,
+        label: 'Payments',
+        value: _DashboardScreenState._fmt(dashboard.todayPayments),
+        mono: true,
+        icon: Icons.payments_rounded,
+      ),
+      StatCard(
+        compact: true,
+        label: 'Expenses',
+        value: _DashboardScreenState._fmt(dashboard.todayExpenses),
+        mono: true,
+        icon: Icons.money_off_rounded,
+      ),
+      StatCard(
+        compact: true,
+        label: 'Profit',
+        value: _DashboardScreenState._fmt(dashboard.todayProfit),
+        mono: true,
+        icon: dashboard.todayProfit < 0
+            ? Icons.trending_down_rounded
+            : Icons.trending_up_rounded,
+      ),
+      StatCard(
+        compact: true,
+        label: 'Sales count',
+        value: '${dashboard.todaySalesCount}',
+        mono: true,
+        icon: Icons.receipt_long_rounded,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final crossAxisCount = w >= 1280
+            ? 7
+            : w >= 980
+                ? 4
+                : w >= 640
+                    ? 3
+                    : 2;
+        // Compact cards: wider aspect so they read shorter.
+        final aspect = w >= 1280 ? 1.55 : w >= 980 ? 1.7 : 1.85;
+        return GridView.count(
+          crossAxisCount: crossAxisCount,
+          mainAxisSpacing: DsSpacing.md,
+          crossAxisSpacing: DsSpacing.md,
+          childAspectRatio: aspect,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: stats,
+        );
+      },
+    );
   }
 }
 
@@ -396,7 +577,7 @@ class _PendingTodayCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Pending today',
+                  dashboard.isViewingToday ? 'Pending today' : 'Pending work',
                   style: DsType.label(color: DsColors.textSecondary),
                 ),
               ),
@@ -412,7 +593,11 @@ class _PendingTodayCard extends StatelessWidget {
           const Divider(height: DsSpacing.xl + DsSpacing.sm),
           _row(Icons.design_services_rounded, 'Custom orders', dashboard.pendingCustomOrders),
           const Divider(height: DsSpacing.xl + DsSpacing.sm),
-          _row(Icons.workspace_premium_rounded, 'Old gold today', dashboard.oldGoldTransactionsToday),
+          _row(
+            Icons.workspace_premium_rounded,
+            dashboard.isViewingToday ? 'Old gold today' : 'Old gold that day',
+            dashboard.oldGoldTransactionsToday,
+          ),
         ],
       ),
     );
@@ -442,71 +627,6 @@ class _PendingTodayCard extends StatelessWidget {
               .copyWith(color: count == 0 ? DsColors.textSecondary : DsColors.ink900),
         ),
       ],
-    );
-  }
-}
-
-// ════════════════════════════════════════════════════════════════════════
-//  TODAY STATS GRID
-// ════════════════════════════════════════════════════════════════════════
-class _TodayStatsGrid extends StatelessWidget {
-  const _TodayStatsGrid({required this.dashboard, required this.isLoading});
-
-  final DashboardProvider dashboard;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = <Widget>[
-      StatCard(
-        label: 'Sales amount',
-        value: _DashboardScreenState._fmt(dashboard.todaySalesAmount),
-        mono: true,
-        icon: Icons.shopping_bag_rounded,
-        tone: DsColors.gold500,
-      ),
-      StatCard(
-        label: 'Payments',
-        value: _DashboardScreenState._fmt(dashboard.todayPayments),
-        mono: true,
-        icon: Icons.payments_rounded,
-      ),
-      StatCard(
-        label: 'Expenses',
-        value: _DashboardScreenState._fmt(dashboard.todayExpenses),
-        mono: true,
-        icon: Icons.money_off_rounded,
-      ),
-      StatCard(
-        label: 'Profit',
-        value: _DashboardScreenState._fmt(dashboard.todayProfit),
-        mono: true,
-        icon: dashboard.todayProfit < 0
-            ? Icons.trending_down_rounded
-            : Icons.trending_up_rounded,
-      ),
-      StatCard(
-        label: 'Sales count',
-        value: '${dashboard.todaySalesCount}',
-        mono: true,
-        icon: Icons.receipt_long_rounded,
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount =
-            constraints.maxWidth >= 1100 ? 5 : constraints.maxWidth >= 720 ? 3 : 2;
-        return GridView.count(
-          crossAxisCount: crossAxisCount,
-          mainAxisSpacing: DsSpacing.lg,
-          crossAxisSpacing: DsSpacing.lg,
-          childAspectRatio: 2.1,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          children: stats,
-        );
-      },
     );
   }
 }
@@ -629,7 +749,14 @@ class _ActionButton extends StatelessWidget {
       child: AppButton.secondary(
         label: label,
         icon: icon,
-        onPressed: () => showDialog(context: context, builder: builder),
+        onPressed: () async {
+          final dashboard = context.read<DashboardProvider>();
+          await showDialog(context: context, builder: builder);
+          if (!context.mounted) return;
+          // Refresh KPIs (incl. jewellery + old-gold asset cards) after any
+          // quick-action dialog — cancel still reloads cheaply from local DB.
+          await dashboard.loadDashboard(context);
+        },
       ),
     );
   }
@@ -651,6 +778,7 @@ class _LowStockCard extends StatelessWidget {
         DsSpacing.lg, DsSpacing.lg, DsSpacing.lg, DsSpacing.sm,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CardHeader(
@@ -735,6 +863,7 @@ class _LatestSalesCard extends StatelessWidget {
         DsSpacing.lg, DsSpacing.lg, DsSpacing.lg, DsSpacing.sm,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CardHeader(
@@ -807,19 +936,40 @@ class _InventoryValueCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardHeader(title: 'Inventory', subtitle: 'On hand right now'),
+          _CardHeader(
+            title: 'Inventory',
+            subtitle: dashboard.isViewingToday
+                ? 'On hand right now'
+                : 'Past date — stock totals are 0 (no history)',
+          ),
           const SizedBox(height: DsSpacing.md),
           _line('Products', '${dashboard.totalInventoryItems}'),
           const Divider(height: DsSpacing.xl),
           _line(
-            'Metal weight',
-            '${GoldCalc.trimWeight(dashboard.totalGoldWeight)} g',
+            'Jewellery weight',
+            '${GoldCalc.trimWeight(dashboard.jewelleryGoldWeight)} g',
           ),
           const Divider(height: DsSpacing.xl),
           _line(
-            'Stock value',
-            _DashboardScreenState._fmt(dashboard.totalStockValue),
+            'Old gold weight',
+            '${GoldCalc.trimWeight(dashboard.oldGoldWeightOnHand)} g',
+          ),
+          const Divider(height: DsSpacing.xl),
+          _line(
+            'Total metal',
+            '${GoldCalc.trimWeight(dashboard.totalGoldWeight)} g',
             tone: DsColors.gold700,
+          ),
+          const Divider(height: DsSpacing.xl),
+          _line(
+            'Purchase value',
+            _DashboardScreenState._fmt(dashboard.totalPurchaseValue),
+            tone: DsColors.gold700,
+          ),
+          const Divider(height: DsSpacing.xl),
+          _line(
+            'Retail value',
+            _DashboardScreenState._fmt(dashboard.totalStockValue),
           ),
           const Divider(height: DsSpacing.xl),
           _line(

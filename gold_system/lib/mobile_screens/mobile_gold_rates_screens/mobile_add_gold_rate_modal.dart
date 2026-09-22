@@ -6,9 +6,10 @@ import 'package:provider/provider.dart';
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../providers/gold_rate_provider.dart';
+import '../../screens/gold_rates/rate_unit_toggle.dart';
 import '../widgets/mobile_kit.dart';
 
-/// Modern Atelier mobile "Record gold rate" bottom sheet.
+/// Mobile "Record gold rate" — top Gram/Tola toggle, fields match unit.
 class MobileAddGoldRateModal extends StatefulWidget {
   const MobileAddGoldRateModal({super.key});
 
@@ -23,6 +24,10 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
   final _r21 = TextEditingController();
   final _silver = TextEditingController();
   bool _busy = false;
+  bool _derivedEdited = false;
+  String _unit = 'gram';
+
+  List<TextEditingController> get _all => [_r24, _r22, _r21, _silver];
 
   @override
   void dispose() {
@@ -33,10 +38,21 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
     super.dispose();
   }
 
-  /// Stops the 24K field from overwriting a hand-entered derived rate.
-  bool _derivedEdited = false;
+  void _setUnit(String next) {
+    if (next == _unit) return;
+    convertRateControllers(
+      controllers: _all,
+      fromUnit: _unit,
+      toUnit: next,
+    );
+    setState(() => _unit = next);
+  }
 
-  /// Fills 22K and 21K from the 24K rate as it is typed; both stay editable.
+  double _parseToPerGram(TextEditingController c) {
+    final v = double.tryParse(c.text.trim()) ?? 0;
+    return GoldCalc.rateToPerGram(v, _unit);
+  }
+
   void _onBaseChanged(String value) {
     if (_derivedEdited) return;
     final base = double.tryParse(value.trim()) ?? 0;
@@ -53,13 +69,11 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
     try {
-      // saveTodayRate updates today's row rather than stacking a second
-      // entry for the same day, which keeps "yesterday's rate" meaningful.
       final ok = await context.read<GoldRateProvider>().saveTodayRate(
-            rate24k: double.tryParse(_r24.text) ?? 0,
-            rate22k: double.tryParse(_r22.text),
-            rate21k: double.tryParse(_r21.text),
-            silverRate: double.tryParse(_silver.text),
+            rate24k: _parseToPerGram(_r24),
+            rate22k: _parseToPerGram(_r22),
+            rate21k: _parseToPerGram(_r21),
+            silverRate: _parseToPerGram(_silver),
           );
       if (!mounted) return;
       if (!ok) {
@@ -82,10 +96,11 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
 
   @override
   Widget build(BuildContext context) {
+    final unitWord = _unit == 'tola' ? 'tola' : 'gram';
     return MobileSheetShell(
       title: 'New gold rate',
-      subtitle: '22K and 21K are derived from 24K and stay editable. '
-          "Applied across sales, old gold and reports immediately.",
+      subtitle: 'Enter per $unitWord — stored as per-gram for sales. '
+          '22K / 21K derive from 24K and stay editable.',
       icon: Icons.show_chart_rounded,
       primaryLabel: 'Save rate',
       primaryIcon: Icons.check_rounded,
@@ -96,8 +111,10 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            GoldRateUnitToggle(unit: _unit, onChanged: _setUnit),
+            const SizedBox(height: DsSpacing.lg),
             _NumField(
-              label: '24K rate (per g)',
+              label: rateFieldLabel('24K', _unit),
               controller: _r24,
               icon: Icons.workspace_premium_outlined,
               required: true,
@@ -105,7 +122,7 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: '22K rate (per g)',
+              label: rateFieldLabel('22K', _unit),
               controller: _r22,
               icon: Icons.workspace_premium_outlined,
               required: true,
@@ -113,7 +130,7 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: '21K rate (per g)',
+              label: rateFieldLabel('21K', _unit),
               controller: _r21,
               icon: Icons.workspace_premium_outlined,
               required: true,
@@ -121,11 +138,18 @@ class _MobileAddGoldRateModalState extends State<MobileAddGoldRateModal> {
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: 'Silver rate (per g)',
+              label: rateFieldLabel('Silver', _unit),
               controller: _silver,
               icon: Icons.diamond_outlined,
               required: true,
             ),
+            if (_unit == 'tola') ...[
+              const SizedBox(height: DsSpacing.sm),
+              Text(
+                '1 tola = ${GoldCalc.gramsPerTola.toStringAsFixed(3)} g',
+                style: DsType.small(color: DsColors.textSecondary),
+              ),
+            ],
           ],
         ),
       ),

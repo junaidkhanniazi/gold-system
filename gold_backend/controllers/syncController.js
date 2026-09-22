@@ -58,7 +58,8 @@ exports.fullSync = async (req, res) => {
       installmentPayments,
       inventoryLogs,
       settings,
-      permissions
+      permissions,
+      customerLedgerEntries
 
     ] = await Promise.all([
 
@@ -104,6 +105,8 @@ exports.fullSync = async (req, res) => {
 
       pool.query(`SELECT * FROM permissions WHERE userId IN (${placeholders})`, userIds),
 
+      pool.query(`SELECT * FROM customer_ledger_entries WHERE userId IN (${placeholders})`, userIds),
+
     ]);
 
     /// ================= RESPONSE =================
@@ -144,7 +147,9 @@ exports.fullSync = async (req, res) => {
 
         settings: settings[0],
 
-        permissions: permissions[0]
+        permissions: permissions[0],
+
+        customer_ledger_entries: customerLedgerEntries[0]
 
       }
     });
@@ -216,7 +221,8 @@ exports.incrementalSync = async (req, res) => {
       installmentPayments,
       inventoryLogs,
       settings,
-      permissions
+      permissions,
+      customerLedgerEntries
 
     ] = await Promise.all([
 
@@ -262,6 +268,8 @@ exports.incrementalSync = async (req, res) => {
 
       pool.query(`SELECT * FROM permissions WHERE userId IN (${placeholders}) AND createdOn > ?`, params),
 
+      pool.query(`SELECT * FROM customer_ledger_entries WHERE userId IN (${placeholders}) AND createdOn > ?`, params),
+
     ]);
 
     res.json({
@@ -300,7 +308,9 @@ exports.incrementalSync = async (req, res) => {
 
         settings: settings[0],
 
-        permissions: permissions[0]
+        permissions: permissions[0],
+
+        customer_ledger_entries: customerLedgerEntries[0]
 
       }
     });
@@ -345,6 +355,7 @@ const SYNC_TABLES = [
   { t: "installment_plans", fks: [["customerId", "customers", "customerUuid"]] },
   { t: "installment_payments", fks: [["planId", "installment_plans", "planUuid"]] },
   { t: "inventory_logs", fks: [["itemId", "jewellery_items", "itemUuid"], ["referenceId", "sales", "referenceUuid"]] },
+  { t: "customer_ledger_entries", fks: [["customerId", "customers", "customerUuid"]] },
 ];
 
 exports.changes = async (req, res) => {

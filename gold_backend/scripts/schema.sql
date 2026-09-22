@@ -137,6 +137,31 @@ CREATE TABLE IF NOT EXISTS customers (
   CONSTRAINT fk_customers_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Manual prior-khata / adjustment lines for a customer. Debit = customer owes;
+-- credit = received / shop owes. creditBalance is adjusted server-side on
+-- create/delete (never accepted from the client on customers UPDATE).
+CREATE TABLE IF NOT EXISTS customer_ledger_entries (
+  id          INT NOT NULL AUTO_INCREMENT,
+  uuid        CHAR(36) NULL,
+  ownerId     INT NOT NULL,
+  userId      INT NOT NULL,
+  customerId  INT NOT NULL,
+  entryDate   DATETIME NULL,
+  description VARCHAR(512) NULL,
+  debit       DECIMAL(14,2) NOT NULL DEFAULT 0,
+  credit      DECIMAL(14,2) NOT NULL DEFAULT 0,
+  isDeleted   TINYINT(1) NOT NULL DEFAULT 0,
+  deletedAt   DATETIME NULL,
+  createdOn   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_customer_ledger_entries_owner_uuid (ownerId, uuid),
+  KEY idx_customer_ledger_entries_owner_updated (ownerId, updatedAt),
+  KEY idx_customer_ledger_entries_customer (customerId),
+  CONSTRAINT fk_customer_ledger_entries_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_customer_ledger_entries_customer FOREIGN KEY (customerId) REFERENCES customers(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS suppliers (
   id        INT NOT NULL AUTO_INCREMENT,
   uuid      CHAR(36) NULL,
@@ -347,7 +372,10 @@ CREATE TABLE IF NOT EXISTS old_gold_purchases (
   purity           VARCHAR(20) NULL,                  -- karat the metal was valued at
   weightUnit       VARCHAR(20) NULL,                  -- gram / tola / masha / ratti (entry unit)
   rateUsed         DECIMAL(14,2) NOT NULL DEFAULT 0,
-  totalPaid        DECIMAL(14,2) NOT NULL DEFAULT 0,
+  totalPaid        DECIMAL(14,2) NOT NULL DEFAULT 0,  -- agreed payout due
+  amountPaid       DECIMAL(14,2) NOT NULL DEFAULT 0,  -- cash handed to customer
+  remainingAmount  DECIMAL(14,2) NOT NULL DEFAULT 0,  -- still owed by shop
+  paymentStatus    VARCHAR(32) NULL,                  -- paid / partial / unpaid
   isDeleted        TINYINT(1) NOT NULL DEFAULT 0,
   deletedAt        DATETIME NULL,
   createdOn        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
+import '../../core/gold_calc.dart';
 import '../../models/exchange_model.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/exchange_provider.dart';
@@ -27,6 +28,7 @@ class _MobileEditExchangeModalState extends State<MobileEditExchangeModal> {
 
   late final TextEditingController _oldWeight;
   late final TextEditingController _oldRate;
+  late final TextEditingController _deduction;
   late final TextEditingController _oldValue;
   late final TextEditingController _newPrice;
   late final TextEditingController _balance;
@@ -43,6 +45,9 @@ class _MobileEditExchangeModalState extends State<MobileEditExchangeModal> {
         TextEditingController(text: e.oldGoldWeight?.toString() ?? '');
     _oldRate =
         TextEditingController(text: e.oldGoldRate?.toString() ?? '');
+    _deduction = TextEditingController(
+      text: GoldCalc.defaultOldGoldDeductionPercent.toString(),
+    );
     _oldValue =
         TextEditingController(text: e.oldGoldValue?.toString() ?? '');
     _newPrice =
@@ -61,6 +66,7 @@ class _MobileEditExchangeModalState extends State<MobileEditExchangeModal> {
   void dispose() {
     _oldWeight.dispose();
     _oldRate.dispose();
+    _deduction.dispose();
     _oldValue.dispose();
     _newPrice.dispose();
     _balance.dispose();
@@ -69,9 +75,13 @@ class _MobileEditExchangeModalState extends State<MobileEditExchangeModal> {
   }
 
   void _calcValue() {
-    final w = double.tryParse(_oldWeight.text) ?? 0;
-    final r = double.tryParse(_oldRate.text) ?? 0;
-    _oldValue.text = (w * r).toStringAsFixed(0);
+    final v = GoldCalc.valuateOldGold(
+      grossWeightGrams: double.tryParse(_oldWeight.text) ?? 0,
+      purity: _purity,
+      ratePerGram: double.tryParse(_oldRate.text) ?? 0,
+      deductionPercent: double.tryParse(_deduction.text) ?? 0,
+    );
+    _oldValue.text = v.finalValue.round().toString();
     _calcBalance();
   }
 
@@ -172,14 +182,17 @@ class _MobileEditExchangeModalState extends State<MobileEditExchangeModal> {
                       DropdownMenuItem(value: '21K', child: Text('21K')),
                       DropdownMenuItem(value: '18K', child: Text('18K')),
                     ],
-                    onChanged: (v) => setState(() => _purity = v ?? '22K'),
+                    onChanged: (v) {
+                      setState(() => _purity = v ?? '22K');
+                      _calcValue();
+                    },
                   ),
                 ),
               ],
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
-              label: 'Gold rate (per g)',
+              label: '${GoldCalc.purityLabel(_purity)} rate (per g)',
               controller: _oldRate,
               icon: Icons.monetization_on_outlined,
               required: true,
@@ -187,9 +200,17 @@ class _MobileEditExchangeModalState extends State<MobileEditExchangeModal> {
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(
+              label: 'Deduction / kat (%)',
+              controller: _deduction,
+              icon: Icons.percent_rounded,
+              onChanged: (_) => _calcValue(),
+            ),
+            const SizedBox(height: DsSpacing.md),
+            _NumField(
               label: 'Gold value (Rs)',
               controller: _oldValue,
               icon: Icons.calculate_outlined,
+              onChanged: (_) => _calcBalance(),
             ),
             const SizedBox(height: DsSpacing.lg),
             _Section('New piece & balance'),

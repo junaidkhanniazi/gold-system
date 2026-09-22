@@ -1,4 +1,5 @@
 import 'package:assan_jewel/models/custom_order.dart';
+import 'package:assan_jewel/models/customer_ledger_entry_model.dart';
 import 'package:assan_jewel/models/exchange_model.dart';
 import 'package:assan_jewel/models/ledger_entry.dart';
 import 'package:assan_jewel/models/old_gold_purchase_model.dart';
@@ -54,6 +55,7 @@ void main() {
     List<ExchangeModel> exchanges = const [],
     List<RepairModel> repairs = const [],
     List<CustomOrderModel> orders = const [],
+    List<CustomerLedgerEntryModel> manualEntries = const [],
     DateTime? from,
     DateTime? to,
     int customerId = alice,
@@ -66,6 +68,7 @@ void main() {
         exchanges: exchanges,
         repairs: repairs,
         customOrders: orders,
+        manualEntries: manualEntries,
         from: from,
         to: to,
       );
@@ -130,6 +133,9 @@ void main() {
           finalWeight: 10,
           purity: '22k',
           totalPaid: 40000,
+          amountPaid: 0,
+          remainingAmount: 40000,
+          paymentStatus: 'unpaid',
           createdOn: '2026-03-01T10:00:00',
         ),
       ],
@@ -139,6 +145,49 @@ void main() {
     expect(ledger.closingBalance, -40000);
     expect(ledger.isPayable, isTrue,
         reason: 'the shop owes the customer for metal it bought');
+  });
+
+  test('old gold partial payout leaves a payable remainder', () {
+    final ledger = build(
+      oldGold: [
+        OldGoldPurchaseModel(
+          id: 1,
+          customerId: alice,
+          finalWeight: 4,
+          purity: '22k',
+          totalPaid: 39200,
+          amountPaid: 20000,
+          remainingAmount: 19200,
+          paymentStatus: 'partial',
+          createdOn: '2026-03-01T10:00:00',
+        ),
+      ],
+    );
+
+    expect(ledger.totalCredit, 39200);
+    expect(ledger.totalDebit, 20000);
+    expect(ledger.closingBalance, -19200);
+    expect(ledger.isPayable, isTrue);
+  });
+
+  test('old gold fully paid nets to zero on the ledger', () {
+    final ledger = build(
+      oldGold: [
+        OldGoldPurchaseModel(
+          id: 1,
+          customerId: alice,
+          finalWeight: 4,
+          purity: '22k',
+          totalPaid: 39200,
+          amountPaid: 39200,
+          remainingAmount: 0,
+          paymentStatus: 'paid',
+          createdOn: '2026-03-01T10:00:00',
+        ),
+      ],
+    );
+
+    expect(ledger.closingBalance, 0);
   });
 
   test('an exchange books both sides on the same date', () {
@@ -271,5 +320,88 @@ void main() {
     final ledger = build();
     expect(ledger.isEmpty, isTrue);
     expect(ledger.closingBalance, 0);
+  });
+
+  test('manual debit and credit lines adjust the running balance', () {
+    final ledger = build(
+      manualEntries: [
+        CustomerLedgerEntryModel(
+          id: 1,
+          customerId: alice,
+          entryDate: '2026-02-01T10:00:00',
+          description: 'Old khata owing',
+          debit: 10000,
+        ),
+        CustomerLedgerEntryModel(
+          id: 2,
+          customerId: alice,
+          entryDate: '2026-02-15T10:00:00',
+          description: 'Cash received on old khata',
+          credit: 4000,
+        ),
+      ],
+      sales: [
+        sale(id: 1, customerId: alice, date: '2026-03-01T10:00:00', amount: 2000),
+      ],
+    );
+
+    expect(ledger.entries.length, 3);
+    expect(ledger.entries.first.type, LedgerEntryType.manual);
+    expect(ledger.totalDebit, 12000);
+    expect(ledger.totalCredit, 4000);
+    expect(ledger.closingBalance, 8000);
+  });
+
+  test('manual lines before the period fold into opening balance', () {
+    final ledger = build(
+      manualEntries: [
+        CustomerLedgerEntryModel(
+          id: 1,
+          customerId: alice,
+          entryDate: '2026-01-10T10:00:00',
+          description: 'Prior khata',
+          debit: 7000,
+        ),
+      ],
+      sales: [
+        sale(id: 1, customerId: alice, date: '2026-03-05T10:00:00', amount: 1000),
+      ],
+      from: DateTime(2026, 3, 1),
+      to: DateTime(2026, 3, 31, 23, 59, 59),
+    );
+
+    expect(ledger.openingBalance, 7000);
+    expect(ledger.entries.first.type, LedgerEntryType.openingBalance);
+    expect(ledger.closingBalance, 8000);
+  });
+
+  test('manual entries for another customer are ignored', () {
+    final ledger = build(
+      manualEntries: [
+        CustomerLedgerEntryModel(
+          id: 1,
+          customerId: bob,
+          entryDate: '2026-03-01T10:00:00',
+          debit: 9999,
+        ),
+      ],
+    );
+    expect(ledger.isEmpty, isTrue);
+  });
+
+  test('zero-amount payments are not shown as payment received', () {
+    final ledger = build(
+      sales: [
+        sale(id: 1, customerId: alice, date: '2026-03-01T10:00:00', amount: 5000),
+      ],
+      payments: [
+        payment(saleId: 1, date: '2026-03-01T10:00:00', amount: 0, method: 'Cash'),
+      ],
+    );
+
+    expect(ledger.entries.length, 1);
+    expect(ledger.entries.first.type, LedgerEntryType.sale);
+    expect(ledger.totalCredit, 0);
+    expect(ledger.closingBalance, 5000);
   });
 }

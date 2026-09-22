@@ -472,6 +472,18 @@ class SaleProvider extends ChangeNotifier {
     }
   }
 
+  /// Every sale line across all loaded sales (desktop: one SQLite query;
+  /// mobile: parallel detail fetches). Used for overall COGS / profit.
+  Future<List<SaleItemModel>> getAllSaleItems() async {
+    if (PlatformHelper.isDesktop) {
+      return await _localService.getAllSaleItems();
+    }
+    final ids = sales.map((s) => s.id).whereType<int>().toList();
+    if (ids.isEmpty) return [];
+    final lists = await Future.wait(ids.map(getSaleItems));
+    return lists.expand((e) => e).toList();
+  }
+
   /// GET PAYMENTS
   Future<List<PaymentModel>> getPayments(int saleId) async {
     if (PlatformHelper.isDesktop) {

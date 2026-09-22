@@ -33,6 +33,19 @@ class InventoryProvider extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   List<InventoryLogModel> get logs => _logs;
 
+  /// Net metal grams currently on the shelves (qty × netWeight).
+  /// Jewellery inventory only — old-gold purchases and exchanges excluded.
+  double get totalNetWeightOnHand => _items.fold<double>(
+        0,
+        (sum, i) => sum + i.netWeight * i.quantity,
+      );
+
+  /// Cost basis of on-hand stock (qty × purchasePrice).
+  double get totalPurchaseValueOnHand => _items.fold<double>(
+        0,
+        (sum, i) => sum + i.purchasePrice * i.quantity,
+      );
+
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('auth_token');
@@ -81,6 +94,7 @@ class InventoryProvider extends ChangeNotifier {
       final userId = await _getUserId();
 
       if (PlatformHelper.isDesktop) {
+        await init();
         _items = await _localService.getItems();
       } else {
         debugPrint("object324");

@@ -33,9 +33,27 @@ class _TrialGateState extends State<TrialGate> {
   bool _loggingOut = false;
   int _tick = 0;
 
+  /// Cached in [didChangeDependencies] so the periodic timer never does
+  /// `context.read` after this element has been deactivated (e.g. mid-logout
+  /// route tear-down), which throws "Looking up a deactivated widget's ancestor".
+  SubscriptionProvider? _sub;
+  UserProvider? _user;
+
   @override
   void initState() {
     super.initState();
+    _startTicker();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sub = context.read<SubscriptionProvider>();
+    _user = context.read<UserProvider>();
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
     // One tick a second drives the live countdown, the clock-rollback guard,
     // and (every ~60s) a server re-validation. Cheap for non-trial users.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
@@ -43,35 +61,42 @@ class _TrialGateState extends State<TrialGate> {
 
   Future<void> _onTick() async {
     if (!mounted || _loggingOut) return;
-    final sub = context.read<SubscriptionProvider>();
+    final sub = _sub;
+    if (sub == null) return;
 
     // Anti clock-rollback: advance / verify the monotonic clock high-water.
     await sub.guardClock();
-    if (!mounted) return;
+    if (!mounted || _loggingOut) return;
 
     // Periodic server re-validation (~every 60s) so a long-open session picks
     // up trial expiry even without a re-login. Best-effort; offline is fine.
     _tick++;
     if (_tick % 60 == 0) {
       await sub.refreshTrialSilently();
-      if (!mounted) return;
+      if (!mounted || _loggingOut) return;
     }
 
     // Trial lapsed (or clock tampered) with no plan -> force logout, once.
     if (sub.shouldForceLogoutForTrial) {
       _loggingOut = true;
+      _ticker?.cancel();
+      _ticker = null;
       await _logoutAndRedirect();
       return;
     }
 
     // Otherwise just refresh the countdown label while the trial is live.
-    if (sub.isTrialActive) setState(() {});
+    if (sub.isTrialActive && mounted) setState(() {});
   }
 
   Future<void> _logoutAndRedirect() async {
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final navigator = Navigator.of(context, rootNavigator: true);
-    await context.read<UserProvider>().logout();
+    final user = _user;
+    if (user != null) {
+      await user.logout();
+    }
     if (!mounted) return;
     messenger?.showSnackBar(
       const SnackBar(
@@ -85,8 +110,24 @@ class _TrialGateState extends State<TrialGate> {
   }
 
   @override
+  void deactivate() {
+    // Stop ticks while this element is off-tree (route transition / rebuild)
+    // so we never touch providers from a deactivated context.
+    _ticker?.cancel();
+    _ticker = null;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    if (_ticker == null && !_loggingOut) _startTicker();
+  }
+
+  @override
   void dispose() {
     _ticker?.cancel();
+    _ticker = null;
     super.dispose();
   }
 

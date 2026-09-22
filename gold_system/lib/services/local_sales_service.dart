@@ -317,6 +317,9 @@ class LocalSalesService {
       }
 
       for (var payment in payments) {
+        // Don't persist a "Cash / 0" stub when the customer paid nothing —
+        // that row shows up on the ledger as a fake "Payment received".
+        if ((payment.amount ?? 0) <= 0) continue;
         final map = payment.toJson();
         map.remove('id');
         map['saleId'] = saleId;
@@ -377,6 +380,13 @@ class LocalSalesService {
       whereArgs: [saleId],
     );
 
+    return result.map((e) => SaleItemModel.fromJson(e)).toList();
+  }
+
+  /// All sale lines (for overall COGS / reports).
+  Future<List<SaleItemModel>> getAllSaleItems() async {
+    final db = await _dbService.database;
+    final result = await db.query('sale_items');
     return result.map((e) => SaleItemModel.fromJson(e)).toList();
   }
 

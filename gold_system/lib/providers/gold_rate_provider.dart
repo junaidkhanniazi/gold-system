@@ -193,31 +193,40 @@ class GoldRateProvider extends ChangeNotifier {
   /// Most recently recorded rate, whatever day it belongs to.
   GoldRateModel? get latestRate => _rates.isEmpty ? null : _rates.first;
 
-  /// Rate recorded today, or `null` when today's rate has not been entered.
-  GoldRateModel? get todayRate {
-    final today = _dayOf(DateTime.now());
+  /// Rate recorded on [day] (local calendar day), or `null` if none.
+  GoldRateModel? rateOn(DateTime day) {
+    final target = _dayOf(day.toLocal());
     for (final r in _rates) {
       final d = _parseDate(r.createdOn);
-      if (d != null && _dayOf(d) == today) return r;
+      if (d != null && _dayOf(d.toLocal()) == target) return r;
     }
     return null;
   }
+
+  /// Most recent rate recorded strictly before [day].
+  GoldRateModel? rateBefore(DateTime day) {
+    final target = _dayOf(day.toLocal());
+    for (final r in _rates) {
+      final d = _parseDate(r.createdOn);
+      if (d != null && _dayOf(d.toLocal()).isBefore(target)) return r;
+    }
+    return null;
+  }
+
+  /// Rate recorded today, or `null` when today's rate has not been entered.
+  GoldRateModel? get todayRate => rateOn(DateTime.now());
 
   /// The last rate recorded *before* today — what the dashboard shows as
   /// "yesterday". It is the previous business day's rate rather than
   /// strictly `today − 1`, so a shop that was closed still gets a
   /// meaningful comparison.
-  GoldRateModel? get yesterdayRate {
-    final today = _dayOf(DateTime.now());
-    for (final r in _rates) {
-      final d = _parseDate(r.createdOn);
-      if (d != null && _dayOf(d).isBefore(today)) return r;
-    }
-    return null;
-  }
+  GoldRateModel? get yesterdayRate => rateBefore(DateTime.now());
 
   /// The date [yesterdayRate] was recorded on, for the dashboard label.
-  DateTime? get yesterdayRateDate => _parseDate(yesterdayRate?.createdOn);
+  DateTime? get yesterdayRateDate {
+    final d = _parseDate(yesterdayRate?.createdOn);
+    return d == null ? null : _dayOf(d.toLocal());
+  }
 
   /// True once today's rate has been entered.
   bool get hasTodayRate => todayRate != null;

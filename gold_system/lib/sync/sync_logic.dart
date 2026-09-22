@@ -64,6 +64,7 @@ const List<String> syncPushOrder = [
   'repairs',
   'custom_orders',
   'karigar_work',
+  'customer_ledger_entries',
   'sales',
   'sale_items',
   'payments',
@@ -88,6 +89,7 @@ const Map<String, Map<String, String>> fkUuidFields = {
   'installment_plans': {'customerId': 'customerUuid'},
   'installment_payments': {'planId': 'planUuid'},
   'inventory_logs': {'itemId': 'itemUuid', 'referenceId': 'referenceUuid'},
+  'customer_ledger_entries': {'customerId': 'customerUuid'},
 };
 
 /// Which parent table a given FK column points at — used by the push to look up

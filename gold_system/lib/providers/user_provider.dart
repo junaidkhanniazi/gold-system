@@ -28,11 +28,14 @@ class UserProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+  bool _blockedByDeviceLock = false;
   User? _currentUser;
   List<User> _users = [];
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  /// True when the last login failed because this device is bound to another shop.
+  bool get blockedByDeviceLock => _blockedByDeviceLock;
   User? get currentUser => _currentUser;
   List<User> get users => _users;
 
@@ -46,10 +49,38 @@ class UserProvider extends ChangeNotifier {
 
   /// Pull `trialEndsAt` / `mustPurchase` out of an auth response, persist the
   /// deadline (via the subscription provider) and remember it for routing.
+  /// When a paid subscription is already known, an expired historical
+  /// `trialEndsAt` on the owner row is ignored so TrialGate cannot kick a
+  /// paying shop out.
   Future<void> _applyTrialFromResult(Map<String, dynamic> result) async {
+    final paid = subscriptionProvider.currentSubscription != null &&
+        subscriptionProvider.isActive;
+    if (paid) {
+      _trialEndsAt = null;
+      _mustPurchase = false;
+      await subscriptionProvider.setTrial(null);
+      return;
+    }
     _trialEndsAt = TrialService.parse(result['trialEndsAt']);
     _mustPurchase = result['mustPurchase'] == true;
     await subscriptionProvider.setTrial(_trialEndsAt);
+  }
+
+  /// Apply the subscription embedded in a login response, refresh /status,
+  /// then apply trial — paid Active always wins over leftover trialEndsAt.
+  Future<void> _applySubscriptionAndTrialAfterLogin(
+    Map<String, dynamic> result,
+    BuildContext context,
+  ) async {
+    final subProv = context.read<SubscriptionProvider>();
+    final loginSub = result['subscription'];
+    if (loginSub is Map<String, dynamic>) {
+      await subProv.applyLoginSubscription(loginSub);
+    } else if (loginSub is Map) {
+      await subProv.applyLoginSubscription(Map<String, dynamic>.from(loginSub));
+    }
+    await subProv.checkSubscription();
+    await _applyTrialFromResult(result);
   }
 
   /// ================= GET USER ID =================
@@ -379,6 +410,7 @@ class UserProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    _blockedByDeviceLock = false;
     notifyListeners();
 
     try {
@@ -453,9 +485,9 @@ class UserProvider extends ChangeNotifier {
             await _userService.updateOwnerKeyIfMatches(oldKey, newKey);
           }
 
-          // Trial state is server-authoritative; refresh it on every online
-          // login so the countdown / mustPurchase redirect stay accurate.
-          await _applyTrialFromResult(result);
+          // Trial + subscription: paid Active must win over leftover
+          // users.trialEndsAt so TrialGate never false-positive logouts.
+          await _applySubscriptionAndTrialAfterLogin(result, context);
           serverTrialApplied = true;
 
           try {
@@ -544,6 +576,7 @@ class UserProvider extends ChangeNotifier {
           '❌ Server-path login blocked: device is locked to a different owner. '
           'Candidate key: $candidateOwnerKey',
         );
+        _blockedByDeviceLock = true;
         _errorMessage =
             'This device is registered to a different account. '
             'Please use the correct account to log in.';
@@ -587,8 +620,7 @@ class UserProvider extends ChangeNotifier {
     _currentUser = refreshedUser;
     await _prefs!.setInt("user_id", _currentUser!.id!);
     await loadUserPermissions(_currentUser!.id!);
-    await context.read<SubscriptionProvider>().checkSubscription();
-    await _applyTrialFromResult(result);
+    await _applySubscriptionAndTrialAfterLogin(result, context);
 
     try {
       await SyncService.syncAll();
@@ -637,8 +669,10 @@ class UserProvider extends ChangeNotifier {
           : 'server:${serverUser['id']}';
       final boundKey = _prefs!.getString('device_owner_key');
       if (boundKey != null && boundKey.isNotEmpty && boundKey != ownerKey) {
+        _blockedByDeviceLock = true;
         _errorMessage =
-            "This device is registered to a different account. Use the correct account, or reset the device from Settings.";
+            'This device is registered to a different account. '
+            'Please use the correct account to log in.';
         _isLoading = false;
         notifyListeners();
         return false;
@@ -678,8 +712,7 @@ class UserProvider extends ChangeNotifier {
       // break after relaunch and the user appears "logged out".
       await _cacheMobileSession();
 
-      await context.read<SubscriptionProvider>().checkSubscription();
-      await _applyTrialFromResult(result);
+      await _applySubscriptionAndTrialAfterLogin(result, context);
       await loadSettingsAfterLogin(context);
 
       _isLoading = false;
@@ -739,6 +772,7 @@ class UserProvider extends ChangeNotifier {
     await TrialService.clear();
     await TrialService.clearHighWater();
     _trialEndsAt = null;
+    _blockedByDeviceLock = false;
     await subscriptionProvider.setTrial(null);
     await logout();
   }

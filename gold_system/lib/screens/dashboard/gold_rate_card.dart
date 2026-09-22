@@ -8,6 +8,7 @@ import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/gold_rate_provider.dart';
+import '../gold_rates/rate_unit_toggle.dart';
 import '../widgets/permission_guard.dart';
 
 /// Dashboard rate desk.
@@ -30,9 +31,11 @@ class GoldRateDeskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasToday = dashboard.hasTodayRate;
+    final viewingToday = dashboard.isViewingToday;
+    final hasRate = dashboard.hasTodayRate;
     final prev = dashboard.previousRate;
     final change = _change(dashboard);
+    final dayLabel = _dayFmt.format(dashboard.selectedDate);
 
     return AppCard(
       variant: AppCardVariant.inverted,
@@ -50,7 +53,9 @@ class GoldRateDeskCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      hasToday ? "TODAY'S GOLD RATE" : 'GOLD RATE',
+                      viewingToday
+                          ? (hasRate ? "TODAY'S GOLD RATE" : 'GOLD RATE')
+                          : 'GOLD RATE · ${dayLabel.toUpperCase()}',
                       style: DsType.label(color: DsColors.gold400),
                     ),
                     const SizedBox(height: DsSpacing.sm),
@@ -80,14 +85,18 @@ class GoldRateDeskCard extends StatelessWidget {
                     ),
                     const SizedBox(height: DsSpacing.xs),
                     Text(
-                      hasToday
-                          ? 'Applied automatically across POS, old gold and exchange.'
-                          : prev == null
-                              ? 'No rate recorded yet — set one to start pricing.'
-                              : "Today's rate is not set. Still pricing at the "
-                                  '${_dayFmt.format(dashboard.previousRateDate!)} rate.',
+                      !hasRate
+                          ? (viewingToday
+                              ? (prev == null
+                                  ? 'No rate recorded yet — set one to start pricing.'
+                                  : "Today's rate is not set. Still pricing at the "
+                                      '${_dayFmt.format(dashboard.previousRateDate!)} rate.')
+                              : 'No gold rate was recorded on $dayLabel.')
+                          : viewingToday
+                              ? 'Applied automatically across POS, old gold and exchange.'
+                              : 'Rate as recorded on $dayLabel.',
                       style: DsType.body(
-                        color: hasToday
+                        color: hasRate || !viewingToday
                             ? DsColors.onInkMedium
                             : DsColors.warning,
                       ),
@@ -95,16 +104,18 @@ class GoldRateDeskCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: DsSpacing.lg),
-              PermissionGuard(
-                module: 'Inventory',
-                action: PermissionAction.create,
-                child: AppButton.primary(
-                  label: hasToday ? "Update today's rate" : "Set today's rate",
-                  icon: Icons.edit_rounded,
-                  onPressed: () => UpdateGoldRateDialog.show(context),
+              if (viewingToday) ...[
+                const SizedBox(width: DsSpacing.lg),
+                PermissionGuard(
+                  module: 'Inventory',
+                  action: PermissionAction.create,
+                  child: AppButton.primary(
+                    label: hasRate ? "Update today's rate" : "Set today's rate",
+                    icon: Icons.edit_rounded,
+                    onPressed: () => UpdateGoldRateDialog.show(context),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: DsSpacing.xl),
@@ -115,7 +126,9 @@ class GoldRateDeskCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _RateColumn(
-                  title: hasToday ? 'Today' : 'Current',
+                  title: viewingToday
+                      ? (hasRate ? 'Today' : 'Current')
+                      : dayLabel,
                   rows: [
                     ('22K', dashboard.goldRate22k),
                     ('21K', dashboard.goldRate21k),
@@ -131,11 +144,15 @@ class GoldRateDeskCard extends StatelessWidget {
               ),
               Expanded(
                 child: prev == null
-                    ? _EmptyYesterday()
+                    ? _EmptyYesterday(
+                        message: viewingToday
+                            ? null
+                            : 'No earlier rate before $dayLabel.',
+                      )
                     : _RateColumn(
                         title: dashboard.previousRateDate == null
                             ? 'Previous'
-                            : 'Yesterday · '
+                            : 'Previous · '
                                 '${_dayFmt.format(dashboard.previousRateDate!)}',
                         muted: true,
                         rows: [
@@ -258,6 +275,10 @@ class _RateColumn extends StatelessWidget {
 }
 
 class _EmptyYesterday extends StatelessWidget {
+  const _EmptyYesterday({this.message});
+
+  final String? message;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -265,19 +286,21 @@ class _EmptyYesterday extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'YESTERDAY',
+          'PREVIOUS',
           style: DsType.label(color: DsColors.onInkLow),
         ),
         const SizedBox(height: DsSpacing.sm),
         Text(
-          'No earlier rate on record yet.',
+          message ?? 'No earlier rate on record yet.',
           style: DsType.body(color: DsColors.onInkMedium),
         ),
-        const SizedBox(height: 2),
-        Text(
-          "Tomorrow's card will compare against today.",
-          style: DsType.small(color: DsColors.onInkLow),
-        ),
+        if (message == null) ...[
+          const SizedBox(height: 2),
+          Text(
+            "Tomorrow's card will compare against today.",
+            style: DsType.small(color: DsColors.onInkLow),
+          ),
+        ],
       ],
     );
   }
@@ -314,6 +337,9 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
   /// stops overwriting it.
   bool _derivedEdited = false;
   bool _busy = false;
+  String _unit = 'gram';
+
+  List<TextEditingController> get _all => [_r24, _r22, _r21, _silver];
 
   @override
   void initState() {
@@ -329,6 +355,21 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
   }
 
   static String _num(double v) => v <= 0 ? '' : v.toStringAsFixed(0);
+
+  void _setUnit(String next) {
+    if (next == _unit) return;
+    convertRateControllers(
+      controllers: _all,
+      fromUnit: _unit,
+      toUnit: next,
+    );
+    setState(() => _unit = next);
+  }
+
+  double _parseToPerGram(TextEditingController c) {
+    final v = double.tryParse(c.text) ?? 0;
+    return GoldCalc.rateToPerGram(v, _unit);
+  }
 
   @override
   void dispose() {
@@ -358,10 +399,10 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
 
     setState(() => _busy = true);
     final ok = await rates.saveTodayRate(
-      rate24k: double.tryParse(_r24.text) ?? 0,
-      rate22k: double.tryParse(_r22.text),
-      rate21k: double.tryParse(_r21.text),
-      silverRate: double.tryParse(_silver.text),
+      rate24k: _parseToPerGram(_r24),
+      rate22k: _parseToPerGram(_r22),
+      rate21k: _parseToPerGram(_r21),
+      silverRate: _parseToPerGram(_silver),
     );
 
     if (!mounted) return;
@@ -375,8 +416,6 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
       return;
     }
 
-    // Refresh the dashboard so the desk card and every derived figure
-    // reflect the new rate without a manual reload.
     if (mounted) await dashboard.loadDashboard(context);
     if (!mounted) return;
     navigator.pop(true);
@@ -389,11 +428,12 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
   Widget build(BuildContext context) {
     final rates = context.watch<GoldRateProvider>();
     final existingToday = rates.todayRate != null;
+    final unitWord = _unit == 'tola' ? 'tola' : 'gram';
 
     return AppDialogShell(
       title: existingToday ? "Update today's gold rate" : "Set today's gold rate",
-      subtitle: '22K and 21K are derived from 24K — override either if your '
-          'shop quotes them separately.',
+      subtitle: 'Enter per $unitWord — stored as per-gram for sales. '
+          '22K / 21K derive from 24K; override if needed.',
       icon: Icons.attach_money_rounded,
       maxWidth: 560,
       primaryLabel: 'Save rate',
@@ -405,9 +445,11 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            GoldRateUnitToggle(unit: _unit, onChanged: _setUnit),
+            const SizedBox(height: DsSpacing.lg),
             _field(
               controller: _r24,
-              label: '24K rate (per gram)',
+              label: rateFieldLabel('24K', _unit),
               autofocus: true,
               required: true,
               onChanged: _onBaseChanged,
@@ -418,7 +460,7 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
                 Expanded(
                   child: _field(
                     controller: _r22,
-                    label: '22K rate (per gram)',
+                    label: rateFieldLabel('22K', _unit),
                     onChanged: (_) => setState(() => _derivedEdited = true),
                   ),
                 ),
@@ -426,14 +468,24 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
                 Expanded(
                   child: _field(
                     controller: _r21,
-                    label: '21K rate (per gram)',
+                    label: rateFieldLabel('21K', _unit),
                     onChanged: (_) => setState(() => _derivedEdited = true),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: DsSpacing.md),
-            _field(controller: _silver, label: 'Silver rate (per gram)'),
+            _field(
+              controller: _silver,
+              label: rateFieldLabel('Silver', _unit),
+            ),
+            if (_unit == 'tola') ...[
+              const SizedBox(height: DsSpacing.sm),
+              Text(
+                '1 tola = ${GoldCalc.gramsPerTola.toStringAsFixed(3)} g',
+                style: DsType.small(color: DsColors.textSecondary),
+              ),
+            ],
             if (rates.yesterdayRate != null) ...[
               const SizedBox(height: DsSpacing.lg),
               Container(
@@ -456,7 +508,7 @@ class _UpdateGoldRateDialogState extends State<UpdateGoldRateDialog> {
                     const SizedBox(width: DsSpacing.sm),
                     Expanded(
                       child: Text(
-                        'Yesterday: 24K '
+                        'Yesterday (per g): 24K '
                         '${GoldRateDeskCard._fmt(rates.yesterdayRate!.rate24k)}'
                         ' · 22K '
                         '${GoldRateDeskCard._fmt(rates.yesterdayRate!.rate22k)}'

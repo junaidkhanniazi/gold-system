@@ -1,3 +1,4 @@
+import 'package:assan_jewel/core/gold_calc.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -54,29 +55,25 @@ class MobileViewOldGoldPurchaseModal extends StatelessWidget {
             children: [
               _Row(
                 label: 'Gross',
-                value:
-                    '${purchase.grossWeight?.toStringAsFixed(3) ?? "0"} g',
+                value: '${purchase.grossWeight?.toStringAsFixed(3) ?? "0"} g',
               ),
               _Row(
                 label: 'Stone',
-                value:
-                    '${purchase.stoneWeight?.toStringAsFixed(3) ?? "0"} g',
+                value: '${purchase.stoneWeight?.toStringAsFixed(3) ?? "0"} g',
               ),
               _Row(
                 label: 'Net',
-                value:
-                    '${purchase.netWeight?.toStringAsFixed(3) ?? "0"} g',
+                value: '${purchase.netWeight?.toStringAsFixed(3) ?? "0"} g',
                 bold: true,
               ),
               _Row(
-                label: 'Deduction',
+                label: 'Deduction / kat',
                 value:
                     '${purchase.deductionPercent?.toStringAsFixed(2) ?? "0"} %',
               ),
               _Row(
-                label: 'Final',
-                value:
-                    '${purchase.finalWeight?.toStringAsFixed(3) ?? "0"} g',
+                label: 'Pure gold',
+                value: '${purchase.finalWeight?.toStringAsFixed(3) ?? "0"} g',
                 bold: true,
               ),
             ],
@@ -87,13 +84,13 @@ class MobileViewOldGoldPurchaseModal extends StatelessWidget {
             icon: Icons.payments_outlined,
             children: [
               _Row(
-                label: 'Gold rate (per g)',
+                label:
+                    '${GoldCalc.purityLabel(purchase.purity ?? "22k")} rate (per g)',
                 value: 'Rs ${purchase.rateUsed?.toStringAsFixed(0) ?? "0"}',
               ),
               _Row(
                 label: 'Total paid',
-                value:
-                    'Rs ${purchase.totalPaid?.toStringAsFixed(0) ?? "0"}',
+                value: 'Rs ${purchase.totalPaid?.toStringAsFixed(0) ?? "0"}',
                 bold: true,
                 tone: DsColors.gold700,
               ),

@@ -27,6 +27,7 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
 
   late final TextEditingController _oldWeight;
   late final TextEditingController _oldRate;
+  late final TextEditingController _deduction;
   late final TextEditingController _oldValue;
   late final TextEditingController _newPrice;
   late final TextEditingController _balance;
@@ -43,6 +44,9 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
     _purity = e.oldGoldPurity ?? '22K';
     _oldWeight = TextEditingController(text: e.oldGoldWeight?.toString() ?? '');
     _oldRate = TextEditingController(text: e.oldGoldRate?.toString() ?? '');
+    _deduction = TextEditingController(
+      text: GoldCalc.defaultOldGoldDeductionPercent.toString(),
+    );
     // An existing exchange keeps the rate it was struck at. Only a record
     // saved without one adopts today's rate.
     _rateEdited = (e.oldGoldRate ?? 0) > 0;
@@ -69,6 +73,7 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
   void dispose() {
     _oldWeight.dispose();
     _oldRate.dispose();
+    _deduction.dispose();
     _oldValue.dispose();
     _newPrice.dispose();
     _balance.dispose();
@@ -76,9 +81,6 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
     super.dispose();
   }
 
-  /// Pulls today's rate for the selected karat. Skipped once the operator
-  /// types over it — and, on an existing record, from the outset, so a
-  /// historical exchange is never silently revalued at today's rate.
   void _applyRateForPurity() {
     if (_rateEdited) return;
     final rate = context.read<GoldRateProvider>().rateFor(_purity);
@@ -88,9 +90,14 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
   }
 
   void _calcValue() {
-    final w = double.tryParse(_oldWeight.text) ?? 0;
-    final r = double.tryParse(_oldRate.text) ?? 0;
-    _oldValue.text = (w * r).toStringAsFixed(0);
+    final v = GoldCalc.valuateOldGold(
+      grossWeightGrams: double.tryParse(_oldWeight.text) ?? 0,
+      nonGoldWeightGrams: 0,
+      purity: _purity,
+      ratePerGram: double.tryParse(_oldRate.text) ?? 0,
+      deductionPercent: double.tryParse(_deduction.text) ?? 0,
+    );
+    _oldValue.text = v.finalValue.round().toString();
     _calcBalance();
   }
 
@@ -193,7 +200,10 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
                           (value: '18K', label: '18K'),
                         ],
                         onChanged: (v) {
-                          setState(() => _purity = v ?? '22K');
+                          setState(() {
+                            _purity = v ?? '22K';
+                            _rateEdited = false;
+                          });
                           _applyRateForPurity();
                         },
                       ),
@@ -211,10 +221,22 @@ class _EditExchangeModalState extends State<EditExchangeModal> {
                     ],
                   ),
                   const SizedBox(height: DsSpacing.md),
-                  ModalNumField(
-                    label: 'Gold value (Rs)',
-                    controller: _oldValue,
-                    icon: Icons.calculate_outlined,
+                  AppFormRow(
+                    children: [
+                      ModalNumField(
+                        label: 'Deduction / kat (%)',
+                        controller: _deduction,
+                        icon: Icons.percent_rounded,
+                        onChanged: (_) => _calcValue(),
+                      ),
+                      ModalNumField(
+                        label: 'Gold value (Rs)',
+                        controller: _oldValue,
+                        icon: Icons.calculate_outlined,
+                        helper: 'After deduction — editable',
+                        onChanged: (_) => _calcBalance(),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -104,6 +104,19 @@ class GoldCalc {
     return grams / factor;
   }
 
+  /// Quoted metal rate → per-gram (what the POS multiplies by gram weight).
+  /// Tola quotes divide by [gramsPerTola].
+  static double rateToPerGram(double rate, String? unit) {
+    if ((unit ?? 'gram') == 'tola') return rate / gramsPerTola;
+    return rate;
+  }
+
+  /// Stored per-gram rate → [unit] for display / entry fields.
+  static double rateFromPerGram(double ratePerGram, String? unit) {
+    if ((unit ?? 'gram') == 'tola') return ratePerGram * gramsPerTola;
+    return ratePerGram;
+  }
+
   /// `12.500 g (1.072 tola)` — used in ledgers and receipts so the
   /// operator sees both the entered unit and the grams actually stored.
   static String describeWeight(double grams, String? unit) {
@@ -121,6 +134,60 @@ class GoldCalc {
     }
     return s.isEmpty ? '0' : s;
   }
+
+  // ── Old-gold valuation (Pakistani market) ───────────────────────
+
+  /// Sarafa “Kat” convention: 1 ratti deduction per 1 masha
+  /// → 12 ratti per tola → 12/96 = **12.5%**.
+  /// Pre-filled on new purchases; the shop can still override.
+  static const double defaultOldGoldDeductionPercent = 12.5;
+
+  /// Old-gold buying formula used by purchase, exchange and reports:
+  ///
+  /// ```
+  /// Net          = Gross − Non-gold
+  /// Pure gold    = Net × (Karat ÷ 24)     ← stock / fine weight
+  /// Gold value   = Net × rate for that karat
+  /// Deduction Rs = Gold value × Deduction%   (default Kat 12.5%)
+  /// Final payout = Gold value − Deduction Rs
+  /// ```
+  ///
+  /// Pass [ratePerGram] for the **selected purity** (22K rate when 22K
+  /// is selected). Deduction % defaults to [defaultOldGoldDeductionPercent]
+  /// (Kat) and stays editable.
+  static OldGoldValuation valuateOldGold({
+    required double grossWeightGrams,
+    double nonGoldWeightGrams = 0,
+    required String? purity,
+    required double ratePerGram,
+    double deductionPercent = defaultOldGoldDeductionPercent,
+  }) {
+    final net =
+        math.max(0.0, grossWeightGrams - math.max(0.0, nonGoldWeightGrams));
+    final factor = fineness(purity);
+    final pure = net * factor;
+    final rate = math.max(0.0, ratePerGram);
+    // Net × karat-rate ≡ pure × 24K-rate when the karat rate is proportional.
+    final goldValue = net * rate;
+    final dedPct = deductionPercent.clamp(0.0, 100.0);
+    final deductionAmount = goldValue * (dedPct / 100.0);
+    final finalValue = goldValue - deductionAmount;
+    final rate24k = factor > 0 ? rate / factor : rate;
+    return OldGoldValuation(
+      netWeight: _round3(net),
+      purityFactor: factor,
+      pureGoldWeight: _round3(pure),
+      goldValue: goldValue,
+      deductionPercent: dedPct,
+      deductionAmount: deductionAmount,
+      finalValue: finalValue,
+      rate24kPerGram: rate24k,
+      ratePerGram: rate,
+      karat: karatOf(purity),
+    );
+  }
+
+  static double _round3(double v) => (v * 1000).roundToDouble() / 1000;
 
   // ── Item pricing ──────────────────────────────────────────────────
 
@@ -269,6 +336,47 @@ class GoldCalc {
 
   static double _round1(double v) => (v * 10).roundToDouble() / 10;
   static double _round2(double v) => (v * 100).roundToDouble() / 100;
+}
+
+/// Breakdown of one old-gold valuation (purchase / exchange).
+class OldGoldValuation {
+  const OldGoldValuation({
+    required this.netWeight,
+    required this.purityFactor,
+    required this.pureGoldWeight,
+    required this.goldValue,
+    required this.deductionPercent,
+    required this.deductionAmount,
+    required this.finalValue,
+    required this.rate24kPerGram,
+    required this.ratePerGram,
+    required this.karat,
+  });
+
+  /// Gross − non-gold, grams.
+  final double netWeight;
+
+  /// Karat ÷ 24.
+  final double purityFactor;
+
+  /// Net × purity factor — fine-gold equivalent grams.
+  final double pureGoldWeight;
+
+  /// Net × selected-karat rate (before khaat/deduction).
+  final double goldValue;
+
+  final double deductionPercent;
+  final double deductionAmount;
+
+  /// Payable after deduction.
+  final double finalValue;
+
+  /// Implied 24K rate (`ratePerGram / fineness`).
+  final double rate24kPerGram;
+
+  /// Rate the operator entered for the selected karat.
+  final double ratePerGram;
+  final int karat;
 }
 
 /// Fully broken-down price for one sale/quote line.

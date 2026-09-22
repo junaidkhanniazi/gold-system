@@ -35,6 +35,7 @@ class RemoteSyncTransport implements SyncTransport {
     'old_gold_purchases': 'old-gold',
     'exchanges': 'exchanges',
     'settings': 'settings',
+    'customer_ledger_entries': 'customer-ledger-entries',
   };
 
   static const Map<String, String> _respKey = {
@@ -50,6 +51,7 @@ class RemoteSyncTransport implements SyncTransport {
     'old_gold_purchases': 'purchase',
     'exchanges': 'exchange',
     'settings': 'data',
+    'customer_ledger_entries': 'entry',
   };
 
   Future<Map<String, String>> _headers() async {

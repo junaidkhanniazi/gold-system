@@ -30,7 +30,13 @@ class RemoteOldGoldService {
     );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception("Failed to create old gold purchase");
+      final body = safeJson(response.body);
+      final msg = body is Map
+          ? (body['message'] ?? body['error'] ?? response.body)
+          : response.body;
+      throw Exception(
+        'Failed to create old gold purchase (${response.statusCode}): $msg',
+      );
     }
 
     return safeJson(response.body);
