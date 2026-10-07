@@ -3,13 +3,13 @@ const fs = require("fs");
 const path = require("path");
 const { newUuid } = require("../utils/validate");
 
-// Settings are one row per tenant (unique on ownerId). Upserts via ODKU.
+// Settings are one row per branch (unique on ownerId, branchId). Upserts via ODKU.
 
 exports.getSettings = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM settings WHERE ownerId = ? AND isDeleted=0 LIMIT 1`,
-      [req.ownerId]
+      `SELECT * FROM settings WHERE ownerId = ? AND branchId = ? AND isDeleted=0 LIMIT 1`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, data: rows[0] || null });
   } catch (error) {
@@ -34,10 +34,10 @@ exports.saveSettings = async (req, res) => {
 
     await pool.query(
       `INSERT INTO settings
-        (uuid, ownerId, userId, shopName, shopPhone, shopAddress, currency,
+        (uuid, ownerId, branchId, userId, shopName, shopPhone, shopAddress, currency,
          receiptHeader, receiptFooter, receiptTerms, taxRate, taxLabel,
          showShopLogo, shopLogoPath)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE
          shopName=VALUES(shopName), shopPhone=VALUES(shopPhone),
          shopAddress=VALUES(shopAddress), currency=VALUES(currency),
@@ -47,7 +47,7 @@ exports.saveSettings = async (req, res) => {
          shopLogoPath=COALESCE(VALUES(shopLogoPath), shopLogoPath),
          isDeleted=0, deletedAt=NULL`,
       [
-        uuid, req.ownerId, req.userId,
+        uuid, req.ownerId, req.branchId, req.userId,
         shopName ?? null, shopPhone ?? null, shopAddress ?? null, currency ?? null,
         nullify(receiptHeader), nullify(receiptFooter), nullify(receiptTerms),
         taxRate == null || taxRate === "" ? null : Number(taxRate),
@@ -56,8 +56,8 @@ exports.saveSettings = async (req, res) => {
     );
 
     const [saved] = await pool.query(
-      `SELECT * FROM settings WHERE ownerId = ? LIMIT 1`,
-      [req.ownerId]
+      `SELECT * FROM settings WHERE ownerId = ? AND branchId = ? LIMIT 1`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Settings saved successfully", data: saved[0] ?? null });
   } catch (error) {
@@ -73,10 +73,10 @@ exports.uploadShopLogo = async (req, res) => {
     }
     const relPath = `/uploads/users/${req.user.userId}/settings/${req.file.filename}`;
 
-    // Delete any previously stored logo for the tenant.
+    // Delete any previously stored logo for this branch.
     const [existing] = await pool.query(
-      `SELECT shopLogoPath FROM settings WHERE ownerId = ? LIMIT 1`,
-      [req.ownerId]
+      `SELECT shopLogoPath FROM settings WHERE ownerId = ? AND branchId = ? LIMIT 1`,
+      [req.ownerId, req.branchId]
     );
     const prev = existing[0]?.shopLogoPath;
     if (prev && prev.startsWith("/uploads/")) {
@@ -84,10 +84,10 @@ exports.uploadShopLogo = async (req, res) => {
     }
 
     await pool.query(
-      `INSERT INTO settings (uuid, ownerId, userId, shopLogoPath)
-       VALUES (?,?,?,?)
+      `INSERT INTO settings (uuid, ownerId, branchId, userId, shopLogoPath)
+       VALUES (?,?,?,?,?)
        ON DUPLICATE KEY UPDATE shopLogoPath=VALUES(shopLogoPath), isDeleted=0, deletedAt=NULL`,
-      [newUuid(), req.ownerId, req.user.userId, relPath]
+      [newUuid(), req.ownerId, req.branchId, req.user.userId, relPath]
     );
 
     res.json({ success: true, message: "Shop logo uploaded", shopLogoPath: relPath });
@@ -100,16 +100,16 @@ exports.uploadShopLogo = async (req, res) => {
 exports.removeShopLogo = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT shopLogoPath FROM settings WHERE ownerId = ? LIMIT 1`,
-      [req.ownerId]
+      `SELECT shopLogoPath FROM settings WHERE ownerId = ? AND branchId = ? LIMIT 1`,
+      [req.ownerId, req.branchId]
     );
     const prev = rows[0]?.shopLogoPath;
     if (prev && prev.startsWith("/uploads/")) {
       fs.promises.unlink(path.join(__dirname, "..", prev)).catch(() => {});
     }
     await pool.query(
-      `UPDATE settings SET shopLogoPath = NULL WHERE ownerId = ?`,
-      [req.ownerId]
+      `UPDATE settings SET shopLogoPath = NULL WHERE ownerId = ? AND branchId = ?`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Shop logo removed" });
   } catch (error) {

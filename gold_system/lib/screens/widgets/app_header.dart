@@ -1,17 +1,23 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../design_system/tokens/tokens.dart';
 import '../../providers/network_provider.dart';
 import '../../providers/sync_provider.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/branch_provider.dart';
+import '../../providers/customer_provider.dart';
+import '../../providers/inventory_provider.dart';
+import '../../providers/sale_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../models/branch_model.dart';
 import '../sales/new_sale_screen.dart';
 
 /// Top header for the desktop shell. Forms a continuous L-shape with the
 /// sidebar: same [DsColors.ink900] surface, hair-line gold divider at the
 /// bottom edge, calm typography, single accent.
 ///
-/// Behavior preserved 1-to-1 from the previous implementation —
+/// Behavior preserved 1-to-1 from the previous implementation â€”
 /// online/offline indicator, "New Sale" button, user name + role chip.
 /// (The "New Sale" route still pushes a [MaterialPageRoute] outside the
 ///  shell. That workflow concern is tracked in the modernization roadmap
@@ -30,6 +36,7 @@ class AppHeader extends StatelessWidget {
     final network = context.watch<NetworkProvider>();
     final userProvider = context.watch<UserProvider>();
     final sync = context.watch<SyncProvider>();
+    final branches = context.watch<BranchProvider>();
     final user = userProvider.currentUser;
 
     return Container(
@@ -47,6 +54,10 @@ class AppHeader extends StatelessWidget {
           const SizedBox(width: DsSpacing.xxl),
           _CommandHint(onTap: onOpenCommandPalette),
           const Spacer(),
+          if (branches.showSwitcher) ...[
+            _BranchSwitcher(branches: branches),
+            const SizedBox(width: DsSpacing.md),
+          ],
           _SyncPill(isOnline: network.isOnline, isSyncing: sync.isSyncing),
           const SizedBox(width: DsSpacing.md),
           _NewSaleButton(),
@@ -58,7 +69,66 @@ class AppHeader extends StatelessWidget {
   }
 }
 
-// ─── Wordmark ─────────────────────────────────────────────────────────
+class _BranchSwitcher extends StatelessWidget {
+  const _BranchSwitcher({required this.branches});
+  final BranchProvider branches;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = branches.activeBranch;
+    return PopupMenuButton<int>(
+      tooltip: 'Switch branch',
+      onSelected: (id) async {
+        Branch? selected;
+        for (final x in branches.branches) {
+          if (x.serverId == id || x.id == id) {
+            selected = x;
+            break;
+          }
+        }
+        if (selected == null) return;
+        await branches.switchTo(selected);
+        if (!context.mounted) return;
+        await Future.wait([
+          context.read<SettingsProvider>().loadSettings(),
+          context.read<CustomerProvider>().loadCustomers(),
+          context.read<InventoryProvider>().loadItems(),
+          context.read<SaleProvider>().loadSales(),
+        ]);
+      },
+      itemBuilder: (context) => branches.branches
+          .map(
+            (b) => PopupMenuItem<int>(
+              value: b.serverId ?? b.id ?? 0,
+              child: Text(b.name),
+            ),
+          )
+          .toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: DsColors.ink800,
+          borderRadius: DsRadius.smR,
+          border: Border.all(color: DsColors.onInkDivider),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.storefront_outlined, size: 16, color: DsColors.gold300),
+            const SizedBox(width: 8),
+            Text(
+              active?.name ?? 'Branch',
+              style: const TextStyle(color: DsColors.ink50, fontSize: 13),
+            ),
+            const Icon(Icons.expand_more, size: 16, color: DsColors.ink50),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// â”€â”€â”€ Wordmark â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _Wordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -96,7 +166,7 @@ class _Wordmark extends StatelessWidget {
   }
 }
 
-// ─── Command palette trigger ───────────────────────────────────────────
+// â”€â”€â”€ Command palette trigger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _CommandHint extends StatefulWidget {
   const _CommandHint({this.onTap});
   final VoidCallback? onTap;
@@ -134,11 +204,11 @@ class _CommandHintState extends State<_CommandHint> {
           const SizedBox(width: DsSpacing.sm),
           Expanded(
             child: Text(
-              'Search anything…',
+              'Search anythingâ€¦',
               style: DsType.small(color: DsColors.onInkMedium),
             ),
           ),
-          _KeyHint(text: '⌘'),
+          _KeyHint(text: 'âŒ˜'),
           const SizedBox(width: 2),
           _KeyHint(text: 'K'),
         ],
@@ -181,7 +251,7 @@ class _KeyHint extends StatelessWidget {
   }
 }
 
-// ─── Sync / network status pill ───────────────────────────────────────
+// â”€â”€â”€ Sync / network status pill â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SyncPill extends StatelessWidget {
   const _SyncPill({required this.isOnline, required this.isSyncing});
 
@@ -194,7 +264,7 @@ class _SyncPill extends StatelessWidget {
     final String label;
     if (isSyncing) {
       dot = DsColors.gold400;
-      label = 'Syncing…';
+      label = 'Syncingâ€¦';
     } else if (isOnline) {
       dot = DsColors.success;
       label = 'Online';
@@ -276,14 +346,14 @@ class _PulseDotState extends State<_PulseDot>
   }
 }
 
-// ─── New Sale CTA ─────────────────────────────────────────────────────
+// â”€â”€â”€ New Sale CTA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _NewSaleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 38,
       child: ElevatedButton.icon(
-        // Behavior preserved from the previous header — opens NewSaleScreen
+        // Behavior preserved from the previous header â€” opens NewSaleScreen
         // outside the shell. Workflow improvement tracked separately.
         onPressed: () {
           Navigator.push(
@@ -309,7 +379,7 @@ class _NewSaleButton extends StatelessWidget {
   }
 }
 
-// ─── User chip ────────────────────────────────────────────────────────
+// â”€â”€â”€ User chip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _UserChip extends StatelessWidget {
   const _UserChip({this.name, this.role});
 

@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../models/db");
 const { newUuid, str } = require("../utils/validate");
+const { notifyNewOwnerSignup } = require("../utils/mailer");
 
 // ================= REGISTER =================
 exports.register = async (req, res) => {
@@ -72,11 +73,9 @@ exports.register = async (req, res) => {
     // users.trialEndsAt. When it lapses the owner must buy a plan (see login
     // `mustPurchase` and checkSubscriptionAccess).
     //
-    // The shop identity from the form goes straight into the tenant's settings
-    // row (one row per owner, unique on ownerId) so the shop-info screen and
-    // every receipt are already filled in on first sign-in. Both writes share a
-    // transaction: an owner must never exist without the number we reach them
-    // on.
+    // The shop identity from the form goes into the tenant's default branch +
+    // matching settings row (one settings row per branch). Both writes share a
+    // transaction: an owner must never exist without a reachable number.
     const shop = {
       shopName: str(shopName, { max: 191 }).trim(),
       shopPhone: whatsappNumber,
@@ -84,7 +83,7 @@ exports.register = async (req, res) => {
       currency: "PKR",
     };
 
-    const userId = await pool.withTransaction(async (conn) => {
+    const { userId, branchId } = await pool.withTransaction(async (conn) => {
       const [result] = await conn.query(
         `INSERT INTO users
         (parentId, name, username, email, password, role, status, trialEndsAt, createdOn)
@@ -94,13 +93,34 @@ exports.register = async (req, res) => {
 
       const newUserId = result.insertId;
 
-      await conn.query(
-        `INSERT INTO settings
-          (uuid, ownerId, userId, shopName, shopPhone, shopAddress, currency)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      const [branchIns] = await conn.query(
+        `INSERT INTO branches
+          (uuid, ownerId, userId, name, phone, address, code, isDefault)
+         VALUES (?,?,?,?,?,?, 'MAIN', 1)`,
         [
           newUuid(),
           newUserId,
+          newUserId,
+          shop.shopName,
+          shop.shopPhone,
+          shop.shopAddress,
+        ],
+      );
+      const newBranchId = branchIns.insertId;
+
+      await conn.query(
+        `UPDATE users SET homeBranchId = ? WHERE id = ?`,
+        [newBranchId, newUserId],
+      );
+
+      await conn.query(
+        `INSERT INTO settings
+          (uuid, ownerId, branchId, userId, shopName, shopPhone, shopAddress, currency)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newUuid(),
+          newUserId,
+          newBranchId,
           newUserId,
           shop.shopName,
           shop.shopPhone,
@@ -109,7 +129,7 @@ exports.register = async (req, res) => {
         ],
       );
 
-      return newUserId;
+      return { userId: newUserId, branchId: newBranchId };
     });
 
     // Read back the exact trial deadline so the client can start its countdown.
@@ -131,6 +151,14 @@ exports.register = async (req, res) => {
       { expiresIn: "7d" },
     );
 
+    // Alert platform owners (not the new user). Fire-and-forget so a mail
+    // outage never blocks or fail the signup response.
+    void notifyNewOwnerSignup({
+      user: { id: userId, name, username, email, role },
+      shop,
+      trialEndsAt,
+    });
+
     res.status(201).json({
       success: true,
       message: "User registered successfully",
@@ -143,8 +171,10 @@ exports.register = async (req, res) => {
         email,
         role,
         trialEndsAt,
+        homeBranchId: branchId,
       },
       shop,
+      branchId,
       trialEndsAt,
       mustPurchase: false, // fresh trial is always active right after signup
     });

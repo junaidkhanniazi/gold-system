@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -6,10 +6,11 @@ import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/permission_model.dart';
 import '../../models/user_model.dart';
+import '../../providers/branch_provider.dart';
 import '../../providers/user_provider.dart';
 
 /// Modern Atelier "Add user" dialog with the permission matrix preserved
-/// 1-to-1 — same modules and same `Permission` payload as before.
+/// 1-to-1 â€” same modules and same `Permission` payload as before.
 class AddUserModal extends StatefulWidget {
   const AddUserModal({super.key});
 
@@ -36,12 +37,30 @@ class _AddUserModalState extends State<AddUserModal> {
 
   bool _busy = false;
   bool _showPassword = false;
+  int? _homeBranchId;
 
   // module → { R, C, U, D } booleans
   final Map<String, Map<String, bool>> _perms = {
     for (final m in _modules)
       m: {'R': false, 'C': false, 'U': false, 'D': false},
   };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final bp = context.read<BranchProvider>();
+      await bp.load();
+      if (!mounted) return;
+      setState(() {
+        _homeBranchId = bp.activeBranchId ??
+            (bp.branches.isNotEmpty
+                ? (bp.branches.first.serverId ?? bp.branches.first.id)
+                : null);
+      });
+    });
+  }
 
   @override
   void dispose() {
@@ -65,6 +84,12 @@ class _AddUserModalState extends State<AddUserModal> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_homeBranchId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select a branch for this user.')),
+      );
+      return;
+    }
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
@@ -89,6 +114,7 @@ class _AddUserModalState extends State<AddUserModal> {
       password: _passwordCtrl.text,
       role: 'staff',
       createdOn: DateTime.now(),
+      homeBranchId: _homeBranchId,
     );
     final success = await provider.createUserWithPermissions(user, perms);
     if (!mounted) return;
@@ -107,6 +133,8 @@ class _AddUserModalState extends State<AddUserModal> {
 
   @override
   Widget build(BuildContext context) {
+    final branches = context.watch<BranchProvider>().branches;
+
     return AppDialogShell(
       title: 'Add user',
       subtitle:
@@ -205,6 +233,30 @@ class _AddUserModalState extends State<AddUserModal> {
                         },
                       ),
                     ],
+                  ),
+                  const SizedBox(height: DsSpacing.md),
+                  DropdownButtonFormField<int>(
+                    value: _homeBranchId != null &&
+                            branches.any((b) =>
+                                (b.serverId ?? b.id) == _homeBranchId)
+                        ? _homeBranchId
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Branch *',
+                      prefixIcon: Icon(Icons.storefront_outlined, size: 18),
+                      helperText: 'Staff can only access this branch.',
+                    ),
+                    items: branches
+                        .map(
+                          (b) => DropdownMenuItem<int>(
+                            value: b.serverId ?? b.id,
+                            child: Text(b.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => _homeBranchId = v),
+                    validator: (v) =>
+                        v == null ? 'Branch is required' : null,
                   ),
                 ],
               ),

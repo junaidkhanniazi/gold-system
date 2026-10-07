@@ -1,22 +1,16 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:assan_jewel/core/json_parsers.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:assan_jewel/core/api_constants.dart';
+import 'package:assan_jewel/core/auth_headers.dart';
 
 class RemoteOldGoldService {
   /// ==============================
   /// GET AUTH HEADERS
   /// ==============================
   Future<Map<String, String>> _headers() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
-
-    return {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer $token",
-    };
+    return AuthHeaders.json();
   }
 
   /// ==============================
@@ -110,3 +104,4 @@ class RemoteOldGoldService {
     }
   }
 }
+

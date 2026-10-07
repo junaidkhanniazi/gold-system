@@ -1,14 +1,14 @@
 const pool = require("../models/db");
 const { newUuid, badRequest, str } = require("../utils/validate");
 
-// All queries are tenant-scoped by ownerId and exclude soft-deleted rows.
+// All queries are tenant-scoped by ownerId+branchId and exclude soft-deleted rows.
 // Creates are idempotent on (ownerId, uuid) so a retried sync never duplicates.
 
 exports.getCategories = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM categories WHERE ownerId=? AND isDeleted=0 ORDER BY id DESC`,
-      [req.ownerId]
+      `SELECT * FROM categories WHERE ownerId=? AND branchId=? AND isDeleted=0 ORDER BY id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, categories: rows });
   } catch (error) {
@@ -20,8 +20,8 @@ exports.getCategories = async (req, res) => {
 exports.getCategoryById = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM categories WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM categories WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Category not found" });
@@ -41,15 +41,15 @@ exports.createCategory = async (req, res) => {
     const uuid = req.body.uuid || newUuid();
 
     await pool.query(
-      `INSERT INTO categories (uuid, ownerId, userId, name, description)
-       VALUES (?,?,?,?,?)
+      `INSERT INTO categories (uuid, ownerId, branchId, userId, name, description)
+       VALUES (?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE name=VALUES(name), description=VALUES(description),
                                isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, name, description || null]
+      [uuid, req.ownerId, req.branchId, req.userId, name, description || null]
     );
     const [rows] = await pool.query(
-      `SELECT * FROM categories WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM categories WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({
       success: true,
@@ -70,15 +70,15 @@ exports.updateCategory = async (req, res) => {
 
     const [result] = await pool.query(
       `UPDATE categories SET name=?, description=?
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [name, description || null, req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [name, description || null, req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Category not found" });
     }
     const [rows] = await pool.query(
-      `SELECT * FROM categories WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM categories WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Category updated successfully", category: rows[0] });
   } catch (error) {
@@ -91,8 +91,8 @@ exports.deleteCategory = async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE categories SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Category not found" });

@@ -8,7 +8,6 @@ import 'package:assan_jewel/core/json_parsers.dart';
 
 // class RemoteSubscriptionService {
 //   // ================= GET ALL PLANS =================
-
 //   static Future<List<PlanModel>> getAllPlans() async {
 //     final url = Uri.parse(ApiConstants.subscriptionPlans);
 
@@ -172,6 +171,9 @@ class RemoteSubscriptionService {
   }
 
   // ================= GET ALL PLANS =================
+  /// One-time setup charge per extra branch, as last reported by the API.
+  static double lastBranchSetupFee = 5000;
+
   static Future<List<PlanModel>> getAllPlans() async {
     final url = Uri.parse(ApiConstants.subscriptionPlans);
     _log('PLANS', '➡️ GET $url');
@@ -188,6 +190,11 @@ class RemoteSubscriptionService {
         if (decoded['success'] == true) {
           final List data = decoded['plans'];
           _log('PLANS', '✅ Fetched ${data.length} plans');
+          // The per-extra-branch setup fee rides along with the plan list; cache
+          // it so the pricing cards can quote the same figure the API charges.
+          lastBranchSetupFee =
+              double.tryParse('${decoded['branchSetupFee'] ?? ''}') ??
+                  lastBranchSetupFee;
           return data.map((e) => PlanModel.fromJson(e)).toList();
         } else {
           _log('PLANS', '❌ API returned success=false');

@@ -1,7 +1,7 @@
 const pool = require("../models/db");
 const { newUuid, badRequest, str } = require("../utils/validate");
 
-// Tenant-scoped by ownerId; soft-deleted rows excluded.
+// Tenant-scoped by ownerId+branchId; soft-deleted rows excluded.
 // NOTE (FIN-04): creditBalance is a DERIVED ledger value maintained by the sale
 // flow. It is NEVER accepted from the client here — doing so let a customer edit
 // silently zero out outstanding dues.
@@ -9,8 +9,8 @@ const { newUuid, badRequest, str } = require("../utils/validate");
 exports.getCustomers = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM customers WHERE ownerId=? AND isDeleted=0 ORDER BY id DESC`,
-      [req.ownerId]
+      `SELECT * FROM customers WHERE ownerId=? AND branchId=? AND isDeleted=0 ORDER BY id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, customers: rows });
   } catch (error) {
@@ -22,8 +22,8 @@ exports.getCustomers = async (req, res) => {
 exports.getCustomerById = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM customers WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM customers WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Customer not found" });
@@ -45,15 +45,15 @@ exports.createCustomer = async (req, res) => {
     const uuid = req.body.uuid || newUuid();
 
     await pool.query(
-      `INSERT INTO customers (uuid, ownerId, userId, name, phone, address, email)
-       VALUES (?,?,?,?,?,?,?)
+      `INSERT INTO customers (uuid, ownerId, branchId, userId, name, phone, address, email)
+       VALUES (?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE name=VALUES(name), phone=VALUES(phone),
          address=VALUES(address), email=VALUES(email), isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, name, phone || null, address || null, email || null]
+      [uuid, req.ownerId, req.branchId, req.userId, name, phone || null, address || null, email || null]
     );
     const [rows] = await pool.query(
-      `SELECT * FROM customers WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM customers WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({
       success: true,
@@ -76,15 +76,15 @@ exports.updateCustomer = async (req, res) => {
 
     const [result] = await pool.query(
       `UPDATE customers SET name=?, phone=?, address=?, email=?
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [name, phone || null, address || null, email || null, req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [name, phone || null, address || null, email || null, req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Customer not found" });
     }
     const [rows] = await pool.query(
-      `SELECT * FROM customers WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM customers WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Customer updated successfully", customer: rows[0] });
   } catch (error) {
@@ -97,8 +97,8 @@ exports.deleteCustomer = async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE customers SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Customer not found" });

@@ -1,15 +1,15 @@
 const pool = require("../models/db");
 const { newUuid, badRequest, str, num, money, weight } = require("../utils/validate");
 
-// Tenant-scoped by ownerId; soft-deleted rows excluded; idempotent on uuid.
+// Tenant-scoped by ownerId+branchId; soft-deleted rows excluded; idempotent on uuid.
 // Stock `quantity` is editable here for manual corrections; sale-driven changes
 // are owned by the sale transaction (saleController).
 
 exports.getItems = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM jewellery_items WHERE ownerId=? AND isDeleted=0 ORDER BY id DESC`,
-      [req.ownerId]
+      `SELECT * FROM jewellery_items WHERE ownerId=? AND branchId=? AND isDeleted=0 ORDER BY id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, items: rows });
   } catch (error) {
@@ -21,8 +21,8 @@ exports.getItems = async (req, res) => {
 exports.getItemById = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM jewellery_items WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM jewellery_items WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Item not found" });
@@ -45,8 +45,8 @@ async function parseItemFields(req) {
       : null;
   if (categoryId) {
     const [cat] = await pool.query(
-      `SELECT id FROM categories WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [categoryId, req.ownerId]
+      `SELECT id FROM categories WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [categoryId, req.ownerId, req.branchId]
     );
     if (!cat.length) return { error: "Invalid category" };
   }
@@ -103,8 +103,8 @@ exports.createItem = async (req, res) => {
     // unique key raises ER_DUP_ENTRY → 409 (BUG-01). So we branch on uuid
     // existence instead of a blanket ON DUPLICATE KEY UPDATE.
     const [existing] = await pool.query(
-      `SELECT id FROM jewellery_items WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT id FROM jewellery_items WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     if (existing.length) {
       await pool.query(
@@ -112,22 +112,22 @@ exports.createItem = async (req, res) => {
            name=?, categoryId=?, metalType=?, purity=?, grossWeight=?, stoneWeight=?, netWeight=?,
            wastageGrams=?, makingChargeType=?, makingCharge=?, stonePrice=?, purchasePrice=?,
            salePrice=?, barcode=?, tagNumber=?, quantity=?, isDeleted=0, deletedAt=NULL
-         WHERE ownerId=? AND uuid=?`,
-        [...cols, req.ownerId, uuid]
+         WHERE ownerId=? AND branchId=? AND uuid=?`,
+        [...cols, req.ownerId, req.branchId, uuid]
       );
     } else {
       await pool.query(
         `INSERT INTO jewellery_items
-          (uuid, ownerId, userId, name, categoryId, metalType, purity, grossWeight, stoneWeight, netWeight,
+          (uuid, ownerId, branchId, userId, name, categoryId, metalType, purity, grossWeight, stoneWeight, netWeight,
            wastageGrams, makingChargeType, makingCharge, stonePrice, purchasePrice, salePrice,
            barcode, tagNumber, quantity)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [uuid, req.ownerId, req.userId, ...cols]
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [uuid, req.ownerId, req.branchId, req.userId, ...cols]
       );
     }
     const [rows] = await pool.query(
-      `SELECT * FROM jewellery_items WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM jewellery_items WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({ success: true, message: "Item created successfully", item: rows[0] });
   } catch (error) {
@@ -158,8 +158,8 @@ exports.updateItem = async (req, res) => {
       const categoryId = b.categoryId != null && b.categoryId !== "" ? Number(b.categoryId) : null;
       if (categoryId) {
         const [cat] = await pool.query(
-          `SELECT id FROM categories WHERE id=? AND ownerId=? AND isDeleted=0`,
-          [categoryId, req.ownerId]
+          `SELECT id FROM categories WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+          [categoryId, req.ownerId, req.branchId]
         );
         if (!cat.length) return badRequest(res, "Invalid category");
       }
@@ -183,17 +183,17 @@ exports.updateItem = async (req, res) => {
     }
     if (!sets.length) return badRequest(res, "No fields to update");
 
-    vals.push(req.params.id, req.ownerId);
+    vals.push(req.params.id, req.ownerId, req.branchId);
     const [result] = await pool.query(
-      `UPDATE jewellery_items SET ${sets.join(", ")} WHERE id=? AND ownerId=? AND isDeleted=0`,
+      `UPDATE jewellery_items SET ${sets.join(", ")} WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
       vals
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Item not found" });
     }
     const [rows] = await pool.query(
-      `SELECT * FROM jewellery_items WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM jewellery_items WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Item updated successfully", item: rows[0] });
   } catch (error) {
@@ -209,16 +209,16 @@ exports.deleteItem = async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE jewellery_items SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Item not found" });
     }
     await pool.query(
       `UPDATE jewellery_images SET isDeleted=1, deletedAt=NOW()
-        WHERE itemId=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+        WHERE itemId=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Item deleted successfully" });
   } catch (error) {

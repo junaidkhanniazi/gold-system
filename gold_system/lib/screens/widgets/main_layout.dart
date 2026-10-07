@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +10,7 @@ import '../../design_system/components/command_palette.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/user_provider.dart';
+import '../../providers/branch_provider.dart';
 import '../categroy/add_category_modal.dart';
 import '../categroy/category_screen.dart';
 import '../custom-order/add_custom_order_modal.dart';
@@ -75,6 +76,10 @@ class _MainLayoutState extends State<MainLayout> {
   void initState() {
     super.initState();
     _restoreSelectedIndex();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<BranchProvider>().load();
+    });
   }
 
   Future<void> _restoreSelectedIndex() async {
@@ -177,7 +182,7 @@ class _MainLayoutState extends State<MainLayout> {
     }
   }
 
-  // ── Command palette ────────────────────────────────────────────────
+  // â”€â”€ Command palette â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   void _openCommandPalette() {
     final user = context.read<UserProvider>();
     final isOwner = user.currentUser?.role == 'owner';
@@ -336,10 +341,10 @@ class _MainLayoutState extends State<MainLayout> {
     CommandPalette.show(context, commands: commands);
   }
 
-  // ── Build ──────────────────────────────────────────────────────────
+  // â”€â”€ Build â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   @override
   Widget build(BuildContext context) {
-    // Hold the first frame until we've consulted SharedPreferences — keeps
+    // Hold the first frame until we've consulted SharedPreferences â€” keeps
     // the user from briefly seeing the dashboard before being snapped to
     // their last screen.
     if (!_restored) {
@@ -356,7 +361,7 @@ class _MainLayoutState extends State<MainLayout> {
               const _OpenPaletteIntent(),
           const SingleActivator(LogicalKeyboardKey.keyK, control: true):
               const _OpenPaletteIntent(),
-          // Home — Cmd/Ctrl+H gets you back to dashboard fast.
+          // Home â€” Cmd/Ctrl+H gets you back to dashboard fast.
           const SingleActivator(LogicalKeyboardKey.keyH, meta: true):
               const _GoToIntent(0),
           const SingleActivator(LogicalKeyboardKey.keyH, control: true):
@@ -418,7 +423,7 @@ class _MainLayoutState extends State<MainLayout> {
   }
 }
 
-// ── Intents for global shortcuts ───────────────────────────────────────
+// â”€â”€ Intents for global shortcuts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _OpenPaletteIntent extends Intent {
   const _OpenPaletteIntent();
 }

@@ -1,23 +1,23 @@
-const pool = require("../models/db");
+﻿const pool = require("../models/db");
 const { newUuid, badRequest, str, money } = require("../utils/validate");
 
 // Manual prior-khata / adjustment lines. On create/delete we adjust
 // customers.creditBalance by (debit − credit) so the Customer List stays
 // aligned. creditBalance is NEVER accepted from the client on customers UPDATE.
 
-async function resolveCustomerId(body, ownerId) {
+async function resolveCustomerId(body, ownerId, branchId) {
   if (body.customerUuid) {
     const [rows] = await pool.query(
-      `SELECT id FROM customers WHERE uuid=? AND ownerId=? AND isDeleted=0`,
-      [body.customerUuid, ownerId]
+      `SELECT id FROM customers WHERE uuid=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [body.customerUuid, ownerId, branchId]
     );
     if (rows.length) return rows[0].id;
   }
   if (body.customerId == null || body.customerId === "") return null;
   const id = Number(body.customerId);
   const [rows] = await pool.query(
-    `SELECT id FROM customers WHERE id=? AND ownerId=? AND isDeleted=0`,
-    [id, ownerId]
+    `SELECT id FROM customers WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+    [id, ownerId, branchId]
   );
   return rows.length ? id : false;
 }
@@ -31,16 +31,16 @@ exports.getEntries = async (req, res) => {
     if (customerId) {
       [rows] = await pool.query(
         `SELECT * FROM customer_ledger_entries
-          WHERE ownerId=? AND customerId=? AND isDeleted=0
+          WHERE ownerId=? AND branchId=? AND customerId=? AND isDeleted=0
           ORDER BY entryDate ASC, id ASC`,
-        [req.ownerId, customerId]
+        [req.ownerId, req.branchId, customerId]
       );
     } else {
       [rows] = await pool.query(
         `SELECT * FROM customer_ledger_entries
-          WHERE ownerId=? AND isDeleted=0
+          WHERE ownerId=? AND branchId=? AND isDeleted=0
           ORDER BY entryDate ASC, id ASC`,
-        [req.ownerId]
+        [req.ownerId, req.branchId]
       );
     }
     res.json({ success: true, entries: rows });
@@ -53,8 +53,8 @@ exports.getEntries = async (req, res) => {
 exports.getEntryById = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM customer_ledger_entries WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM customer_ledger_entries WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Entry not found" });
@@ -69,7 +69,7 @@ exports.getEntryById = async (req, res) => {
 exports.createEntry = async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const customerId = await resolveCustomerId(req.body, req.ownerId);
+    const customerId = await resolveCustomerId(req.body, req.ownerId, req.branchId);
     if (customerId === false || customerId == null) {
       return badRequest(res, "Invalid customer");
     }
@@ -97,34 +97,34 @@ exports.createEntry = async (req, res) => {
     // do not double-apply the creditBalance delta.
     const [prior] = await conn.query(
       `SELECT id, isDeleted, debit, credit FROM customer_ledger_entries
-        WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+        WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
 
     await conn.query(
       `INSERT INTO customer_ledger_entries
-        (uuid, ownerId, userId, customerId, entryDate, description, debit, credit)
-       VALUES (?,?,?,?,?,?,?,?)
+        (uuid, ownerId, branchId, userId, customerId, entryDate, description, debit, credit)
+       VALUES (?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE customerId=VALUES(customerId), entryDate=VALUES(entryDate),
          description=VALUES(description), debit=VALUES(debit), credit=VALUES(credit),
          isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, customerId, entryDate, description, debit, credit]
+      [uuid, req.ownerId, req.branchId, req.userId, customerId, entryDate, description, debit, credit]
     );
 
     const wasActive = prior.length && Number(prior[0].isDeleted) === 0;
     if (!wasActive) {
       await conn.query(
         `UPDATE customers SET creditBalance = creditBalance + ?
-          WHERE id=? AND ownerId=?`,
-        [net, customerId, req.ownerId]
+          WHERE id=? AND ownerId=? AND branchId=?`,
+        [net, customerId, req.ownerId, req.branchId]
       );
     }
 
     await conn.commit();
 
     const [rows] = await pool.query(
-      `SELECT * FROM customer_ledger_entries WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM customer_ledger_entries WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({
       success: true,
@@ -147,8 +147,8 @@ exports.deleteEntry = async (req, res) => {
 
     const [rows] = await conn.query(
       `SELECT * FROM customer_ledger_entries
-        WHERE id=? AND ownerId=? AND isDeleted=0 FOR UPDATE`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0 FOR UPDATE`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       await conn.rollback();
@@ -161,13 +161,13 @@ exports.deleteEntry = async (req, res) => {
 
     await conn.query(
       `UPDATE customer_ledger_entries SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     await conn.query(
       `UPDATE customers SET creditBalance = creditBalance - ?
-        WHERE id=? AND ownerId=?`,
-      [net, entry.customerId, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=?`,
+      [net, entry.customerId, req.ownerId, req.branchId]
     );
 
     await conn.commit();

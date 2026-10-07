@@ -49,6 +49,12 @@ const NavigationManager = {
           SubscriptionsPage.load();
         }
         break;
+      case "branch-purchases":
+        if (typeof BranchPurchasesPage !== "undefined") {
+          BranchPurchasesPage.ensureMounted();
+          BranchPurchasesPage.load();
+        }
+        break;
       case "plans":
         if (typeof PlansPage !== "undefined") {
           PlansPage.ensureMounted();

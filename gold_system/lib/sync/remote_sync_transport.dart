@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:assan_jewel/core/api_constants.dart';
+import 'package:assan_jewel/core/auth_headers.dart';
 import 'package:assan_jewel/core/json_parsers.dart';
 import 'package:assan_jewel/sync/sync_engine.dart';
 import 'package:assan_jewel/sync/sync_repository.dart';
@@ -55,8 +56,7 @@ class RemoteSyncTransport implements SyncTransport {
   };
 
   Future<Map<String, String>> _headers() async {
-    final t = await getToken();
-    return {'Content-Type': 'application/json', 'Authorization': 'Bearer $t'};
+    return AuthHeaders.json();
   }
 
   @override

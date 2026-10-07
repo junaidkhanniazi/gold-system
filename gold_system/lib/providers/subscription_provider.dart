@@ -294,6 +294,9 @@ class SubscriptionProvider extends ChangeNotifier {
   List<PlanModel> _plans = [];
   List<PlanModel> get plans => _plans;
 
+  /// One-time setup charge per extra branch, quoted on the pricing cards.
+  double get branchSetupFee => RemoteSubscriptionService.lastBranchSetupFee;
+
   // ================= BOOTSTRAP =================
 
   Future<void> bootstrap() async {

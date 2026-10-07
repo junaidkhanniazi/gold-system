@@ -11,8 +11,8 @@ const { newUuid, badRequest, str, money, weight, round2, HttpError } = require("
 exports.getSales = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM sales WHERE ownerId=? AND isDeleted=0 ORDER BY id DESC`,
-      [req.ownerId]
+      `SELECT * FROM sales WHERE ownerId=? AND branchId=? AND isDeleted=0 ORDER BY id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, sales: rows });
   } catch (error) {
@@ -24,19 +24,19 @@ exports.getSales = async (req, res) => {
 exports.getSaleById = async (req, res) => {
   try {
     const [sales] = await pool.query(
-      `SELECT * FROM sales WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM sales WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (sales.length === 0) {
       return res.status(404).json({ success: false, message: "Sale not found" });
     }
     const [items] = await pool.query(
-      `SELECT * FROM sale_items WHERE saleId=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM sale_items WHERE saleId=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     const [payments] = await pool.query(
-      `SELECT * FROM payments WHERE saleId=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM payments WHERE saleId=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, sale: sales[0], items, payments });
   } catch (error) {
@@ -46,7 +46,7 @@ exports.getSaleById = async (req, res) => {
 };
 
 exports.createSale = async (req, res) => {
-  const { ownerId, userId } = req;
+  const { ownerId, userId, branchId } = req;
   const invoiceNumber = str(req.body.invoiceNumber, { max: 64 }).trim();
   if (!invoiceNumber) return badRequest(res, "Invoice number is required");
   const uuid = req.body.uuid || newUuid();
@@ -58,17 +58,17 @@ exports.createSale = async (req, res) => {
     const result = await pool.withTransaction(async (conn) => {
       // Idempotency: a retried submit with the same uuid returns the existing sale.
       const [ex] = await conn.query(
-        `SELECT * FROM sales WHERE ownerId=? AND uuid=?`,
-        [ownerId, uuid]
+        `SELECT * FROM sales WHERE ownerId=? AND branchId=? AND uuid=?`,
+        [ownerId, branchId, uuid]
       );
       if (ex.length) return { sale: ex[0], status: 200 };
 
-      // Customer (optional) must belong to the tenant.
+      // Customer (optional) must belong to the tenant+branch.
       let customerId = null;
       if (req.body.customerId != null && req.body.customerId !== "") {
         const [c] = await conn.query(
-          `SELECT id FROM customers WHERE id=? AND ownerId=? AND isDeleted=0`,
-          [Number(req.body.customerId), ownerId]
+          `SELECT id FROM customers WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+          [Number(req.body.customerId), ownerId, branchId]
         );
         if (!c.length) throw new HttpError(400, "Invalid customer");
         customerId = c[0].id;
@@ -79,8 +79,8 @@ exports.createSale = async (req, res) => {
       const lines = [];
       for (const it of items) {
         const [im] = await conn.query(
-          `SELECT id FROM jewellery_items WHERE id=? AND ownerId=? AND isDeleted=0`,
-          [Number(it.itemId), ownerId]
+          `SELECT id FROM jewellery_items WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+          [Number(it.itemId), ownerId, branchId]
         );
         if (!im.length) throw new HttpError(400, "Invalid item in sale");
         const qty = Math.trunc(Number(it.quantity) || 0);
@@ -162,11 +162,11 @@ exports.createSale = async (req, res) => {
       // Insert the sale header.
       const [ins] = await conn.query(
         `INSERT INTO sales
-          (uuid, ownerId, userId, invoiceNumber, customerId, totalAmount, discount,
+          (uuid, ownerId, branchId, userId, invoiceNumber, customerId, totalAmount, discount,
            taxAmount, finalAmount, remainingAmount, paymentStatus, paymentMethod,
            goldRate24k, goldRateUsed)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [uuid, ownerId, userId, invoiceNumber, customerId, totalAmount, discount,
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [uuid, ownerId, branchId, userId, invoiceNumber, customerId, totalAmount, discount,
          taxAmount, finalAmount, remainingAmount, paymentStatus, paymentMethod,
          goldRate24k, goldRateUsed]
       );
@@ -176,43 +176,43 @@ exports.createSale = async (req, res) => {
       for (const ln of lines) {
         const [upd] = await conn.query(
           `UPDATE jewellery_items SET quantity = quantity - ?
-            WHERE id=? AND ownerId=? AND quantity >= ?`,
-          [ln.qty, ln.id, ownerId, ln.qty]
+            WHERE id=? AND ownerId=? AND branchId=? AND quantity >= ?`,
+          [ln.qty, ln.id, ownerId, branchId, ln.qty]
         );
         if (upd.affectedRows === 0) throw new HttpError(409, "Insufficient stock for an item");
 
         await conn.query(
           `INSERT INTO sale_items
-            (uuid, ownerId, userId, saleId, itemId, weight, purity, ratePerGram,
+            (uuid, ownerId, branchId, userId, saleId, itemId, weight, purity, ratePerGram,
              netWeight, wastageGrams, totalWeight, goldValue,
              makingCharge, stonePrice, price, quantity)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [ln.uuid, ownerId, userId, saleId, ln.id, ln.w, ln.purity, ln.ratePerGram,
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [ln.uuid, ownerId, branchId, userId, saleId, ln.id, ln.w, ln.purity, ln.ratePerGram,
            ln.netWeight, ln.wastageGrams, ln.totalWeight, ln.goldValue,
            ln.mc, ln.sp, ln.price, ln.qty]
         );
         await conn.query(
           `INSERT INTO inventory_logs
-            (uuid, ownerId, userId, itemId, action, quantity, weight, referenceId)
-           VALUES (?,?,?,?, 'SALE', ?, ?, ?)`,
-          [newUuid(), ownerId, userId, ln.id, -ln.qty, ln.w, saleId]
+            (uuid, ownerId, branchId, userId, itemId, action, quantity, weight, referenceId)
+           VALUES (?,?,?,?,?, 'SALE', ?, ?, ?)`,
+          [newUuid(), ownerId, branchId, userId, ln.id, -ln.qty, ln.w, saleId]
         );
       }
 
       // Payments.
       for (const p of pays) {
         await conn.query(
-          `INSERT INTO payments (uuid, ownerId, userId, saleId, amount, method, paymentDate)
-           VALUES (?,?,?,?,?,?,?)`,
-          [p.uuid, ownerId, userId, saleId, p.amt, p.method, p.date]
+          `INSERT INTO payments (uuid, ownerId, branchId, userId, saleId, amount, method, paymentDate)
+           VALUES (?,?,?,?,?,?,?,?)`,
+          [p.uuid, ownerId, branchId, userId, saleId, p.amt, p.method, p.date]
         );
       }
 
       // Customer dues.
       if (customerId && remainingAmount > 0) {
         await conn.query(
-          `UPDATE customers SET creditBalance = creditBalance + ? WHERE id=? AND ownerId=?`,
-          [remainingAmount, customerId, ownerId]
+          `UPDATE customers SET creditBalance = creditBalance + ? WHERE id=? AND ownerId=? AND branchId=?`,
+          [remainingAmount, customerId, ownerId, branchId]
         );
       }
 
@@ -233,8 +233,8 @@ exports.createSale = async (req, res) => {
     if (err && err.code === "ER_DUP_ENTRY") {
       // Duplicate invoice number → treat as a double-submit; return the existing sale.
       const [exist] = await pool.query(
-        `SELECT * FROM sales WHERE ownerId=? AND invoiceNumber=?`,
-        [req.ownerId, invoiceNumber]
+        `SELECT * FROM sales WHERE ownerId=? AND branchId=? AND invoiceNumber=?`,
+        [req.ownerId, req.branchId, invoiceNumber]
       );
       if (exist.length) {
         return res.status(200).json({
@@ -255,28 +255,28 @@ exports.deleteSale = async (req, res) => {
   try {
     const out = await pool.withTransaction(async (conn) => {
       const [s] = await conn.query(
-        `SELECT * FROM sales WHERE id=? AND ownerId=? AND isDeleted=0`,
-        [req.params.id, req.ownerId]
+        `SELECT * FROM sales WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+        [req.params.id, req.ownerId, req.branchId]
       );
       if (!s.length) return { notFound: true };
       const sale = s[0];
 
       // Restore stock + log the reversal.
       const [lineItems] = await conn.query(
-        `SELECT * FROM sale_items WHERE saleId=? AND ownerId=? AND isDeleted=0`,
-        [sale.id, req.ownerId]
+        `SELECT * FROM sale_items WHERE saleId=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+        [sale.id, req.ownerId, req.branchId]
       );
       for (const it of lineItems) {
         if (it.itemId) {
           await conn.query(
-            `UPDATE jewellery_items SET quantity = quantity + ? WHERE id=? AND ownerId=?`,
-            [it.quantity, it.itemId, req.ownerId]
+            `UPDATE jewellery_items SET quantity = quantity + ? WHERE id=? AND ownerId=? AND branchId=?`,
+            [it.quantity, it.itemId, req.ownerId, req.branchId]
           );
           await conn.query(
             `INSERT INTO inventory_logs
-              (uuid, ownerId, userId, itemId, action, quantity, weight, referenceId)
-             VALUES (?,?,?,?, 'SALE_REVERSAL', ?, ?, ?)`,
-            [newUuid(), req.ownerId, req.userId, it.itemId, it.quantity, it.weight, sale.id]
+              (uuid, ownerId, branchId, userId, itemId, action, quantity, weight, referenceId)
+             VALUES (?,?,?,?,?, 'SALE_REVERSAL', ?, ?, ?)`,
+            [newUuid(), req.ownerId, req.branchId, req.userId, it.itemId, it.quantity, it.weight, sale.id]
           );
         }
       }
@@ -284,22 +284,22 @@ exports.deleteSale = async (req, res) => {
       // Reverse customer dues that this sale added (FIN-04).
       if (sale.customerId && Number(sale.remainingAmount) > 0) {
         await conn.query(
-          `UPDATE customers SET creditBalance = creditBalance - ? WHERE id=? AND ownerId=?`,
-          [sale.remainingAmount, sale.customerId, req.ownerId]
+          `UPDATE customers SET creditBalance = creditBalance - ? WHERE id=? AND ownerId=? AND branchId=?`,
+          [sale.remainingAmount, sale.customerId, req.ownerId, req.branchId]
         );
       }
 
       await conn.query(
-        `UPDATE sale_items SET isDeleted=1, deletedAt=NOW() WHERE saleId=? AND ownerId=?`,
-        [sale.id, req.ownerId]
+        `UPDATE sale_items SET isDeleted=1, deletedAt=NOW() WHERE saleId=? AND ownerId=? AND branchId=?`,
+        [sale.id, req.ownerId, req.branchId]
       );
       await conn.query(
-        `UPDATE payments SET isDeleted=1, deletedAt=NOW() WHERE saleId=? AND ownerId=?`,
-        [sale.id, req.ownerId]
+        `UPDATE payments SET isDeleted=1, deletedAt=NOW() WHERE saleId=? AND ownerId=? AND branchId=?`,
+        [sale.id, req.ownerId, req.branchId]
       );
       await conn.query(
-        `UPDATE sales SET isDeleted=1, deletedAt=NOW() WHERE id=? AND ownerId=?`,
-        [sale.id, req.ownerId]
+        `UPDATE sales SET isDeleted=1, deletedAt=NOW() WHERE id=? AND ownerId=? AND branchId=?`,
+        [sale.id, req.ownerId, req.branchId]
       );
       return { ok: true };
     });

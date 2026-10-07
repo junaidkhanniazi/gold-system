@@ -139,6 +139,7 @@ class _PricingPlansScreenState extends State<PricingPlansScreen> {
                                         loading: sub.isLoading,
                                         onUpgrade: () =>
                                             _openUpgrade(sub.plans[i]),
+                                        branchSetupFee: sub.branchSetupFee,
                                       ),
                                     ),
                                   ],
@@ -243,10 +244,20 @@ class _PlanCard extends StatelessWidget {
     required this.plan,
     required this.loading,
     required this.onUpgrade,
+    required this.branchSetupFee,
   });
   final PlanModel plan;
   final bool loading;
   final VoidCallback onUpgrade;
+  final double branchSetupFee;
+
+  /// What the struck-through price saves, or 0 when there is no compare-at
+  /// price (or it is not actually above the live price).
+  double get _savings {
+    final was = plan.compareAtPrice;
+    if (was == null || was <= plan.price) return 0;
+    return was - plan.price;
+  }
 
   bool get _isFeatured => plan.id == 2;
   bool get _isHighlight => plan.id == 3;
@@ -311,6 +322,27 @@ class _PlanCard extends StatelessWidget {
               style: DsType.h3(color: primaryText),
             ),
             const SizedBox(height: DsSpacing.sm),
+            if (_savings > 0) ...[
+              Row(
+                children: [
+                  Text(
+                    'Rs ${plan.compareAtPrice!.toStringAsFixed(0)}',
+                    style: DsType.small(color: secondaryText).copyWith(
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                  const SizedBox(width: DsSpacing.sm),
+                  _Badge(
+                    label: 'SAVE RS ${_savings.toStringAsFixed(0)}',
+                    tone: _isFeatured ? DsColors.gold400 : DsColors.gold700,
+                    background: _isFeatured
+                        ? DsColors.gold500.withValues(alpha: .18)
+                        : DsColors.gold100,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+            ],
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -335,28 +367,51 @@ class _PlanCard extends StatelessWidget {
             ),
             const SizedBox(height: DsSpacing.lg),
             _Feature(
-              text: '${plan.durationDays} days validity',
+              text: 'Offline-first desktop POS',
               color: primaryText,
               accent: _isFeatured ? DsColors.gold400 : DsColors.gold500,
             ),
             const SizedBox(height: DsSpacing.sm),
             _Feature(
+              text: plan.hasMobileApp
+                  ? 'Online mobile app'
+                  : 'Online mobile app (desktop only)',
+              color: primaryText,
+              accent: _isFeatured ? DsColors.gold400 : DsColors.gold500,
+              dim: !plan.hasMobileApp,
+            ),
+            const SizedBox(height: DsSpacing.sm),
+            _Feature(
               text: plan.hasOnlineBackup
-                  ? 'Online cloud backup'
-                  : 'Local backup only',
+                  ? 'Daily online cloud backup and sync'
+                  : 'Cloud backup and sync',
               color: primaryText,
               accent: _isFeatured ? DsColors.gold400 : DsColors.gold500,
               dim: !plan.hasOnlineBackup,
             ),
             const SizedBox(height: DsSpacing.sm),
             _Feature(
-              text: 'Unlimited inventory items',
+              text: plan.hasMultiBranch
+                  ? 'Main branch plus up to ${plan.maxBranches - 1} extra '
+                      'branch${plan.maxBranches - 1 == 1 ? '' : 'es'}'
+                  : 'Single branch only',
               color: primaryText,
               accent: _isFeatured ? DsColors.gold400 : DsColors.gold500,
+              dim: !plan.hasMultiBranch,
             ),
+            if (plan.hasMultiBranch && branchSetupFee > 0) ...[
+              const SizedBox(height: DsSpacing.sm),
+              _Feature(
+                text: 'Rs ${branchSetupFee.toStringAsFixed(0)} one-time setup, '
+                    'charged per extra branch',
+                color: primaryText,
+                accent: _isFeatured ? DsColors.gold400 : DsColors.gold500,
+                dim: true,
+              ),
+            ],
             const SizedBox(height: DsSpacing.sm),
             _Feature(
-              text: 'Priority support',
+              text: '${plan.durationDays} days billing cycle',
               color: primaryText,
               accent: _isFeatured ? DsColors.gold400 : DsColors.gold500,
             ),

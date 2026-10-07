@@ -1,13 +1,13 @@
 const pool = require("../models/db");
 const { newUuid, badRequest, str } = require("../utils/validate");
 
-// Tenant-scoped by ownerId; soft-deleted rows excluded; idempotent on uuid.
+// Tenant-scoped by ownerId+branchId; soft-deleted rows excluded; idempotent on uuid.
 
 exports.getKarigars = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM karigars WHERE ownerId=? AND isDeleted=0 ORDER BY id DESC`,
-      [req.ownerId]
+      `SELECT * FROM karigars WHERE ownerId=? AND branchId=? AND isDeleted=0 ORDER BY id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, karigars: rows });
   } catch (error) {
@@ -19,8 +19,8 @@ exports.getKarigars = async (req, res) => {
 exports.getKarigarById = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM karigars WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM karigars WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Karigar not found" });
@@ -41,15 +41,15 @@ exports.createKarigar = async (req, res) => {
     const uuid = req.body.uuid || newUuid();
 
     await pool.query(
-      `INSERT INTO karigars (uuid, ownerId, userId, name, phone, address)
-       VALUES (?,?,?,?,?,?)
+      `INSERT INTO karigars (uuid, ownerId, branchId, userId, name, phone, address)
+       VALUES (?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE name=VALUES(name), phone=VALUES(phone),
          address=VALUES(address), isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, name, phone || null, address || null]
+      [uuid, req.ownerId, req.branchId, req.userId, name, phone || null, address || null]
     );
     const [rows] = await pool.query(
-      `SELECT * FROM karigars WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM karigars WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({
       success: true,
@@ -71,15 +71,15 @@ exports.updateKarigar = async (req, res) => {
 
     const [result] = await pool.query(
       `UPDATE karigars SET name=?, phone=?, address=?
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [name, phone || null, address || null, req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [name, phone || null, address || null, req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Karigar not found" });
     }
     const [rows] = await pool.query(
-      `SELECT * FROM karigars WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM karigars WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Karigar updated successfully", karigar: rows[0] });
   } catch (error) {
@@ -92,8 +92,8 @@ exports.deleteKarigar = async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE karigars SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Karigar not found" });

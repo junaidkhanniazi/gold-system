@@ -155,6 +155,10 @@ const PlansPage = {
                 <input id="pn_price" type="number" step="0.01" required value="${f(plan.price)}" placeholder="0"/>
               </div>
               <div class="field">
+                <label>Was price (PKR)</label>
+                <input id="pn_compareAtPrice" type="number" step="0.01" value="${f(plan.compareAtPrice)}" placeholder="Leave blank for no discount"/>
+              </div>
+              <div class="field">
                 <label>Duration (days) *</label>
                 <input id="pn_durationDays" type="number" required value="${f(plan.durationDays)}" placeholder="30"/>
               </div>
@@ -211,6 +215,8 @@ const PlansPage = {
     return {
       name: get("pn_name"),
       price: Number(get("pn_price")) || 0,
+      // Blank means "no struck-through price", so send null rather than 0.
+      compareAtPrice: get("pn_compareAtPrice") === "" ? null : Number(get("pn_compareAtPrice")),
       durationDays: Number(get("pn_durationDays")) || 0,
       type: get("pn_type"),
       isDefault: get("pn_isDefault") === "1",

@@ -11,17 +11,17 @@ exports.uploadImage = async (req, res) => {
     }
     const itemId = Number(req.params.itemId);
     const [it] = await pool.query(
-      `SELECT id FROM jewellery_items WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [itemId, req.ownerId]
+      `SELECT id FROM jewellery_items WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [itemId, req.ownerId, req.branchId]
     );
     if (!it.length) {
       return res.status(404).json({ success: false, message: "Item not found" });
     }
     const imagePath = req.file.path;
     const [result] = await pool.query(
-      `INSERT INTO jewellery_images (uuid, ownerId, userId, itemId, imagePath)
-       VALUES (?,?,?,?,?)`,
-      [newUuid(), req.ownerId, req.userId, itemId, imagePath]
+      `INSERT INTO jewellery_images (uuid, ownerId, branchId, userId, itemId, imagePath)
+       VALUES (?,?,?,?,?,?)`,
+      [newUuid(), req.ownerId, req.branchId, req.userId, itemId, imagePath]
     );
     res.json({ success: true, imageId: result.insertId, imagePath });
   } catch (error) {
@@ -34,8 +34,8 @@ exports.getItemImages = async (req, res) => {
   try {
     const itemId = Number(req.params.itemId);
     const [rows] = await pool.query(
-      `SELECT * FROM jewellery_images WHERE itemId=? AND ownerId=? AND isDeleted=0`,
-      [itemId, req.ownerId]
+      `SELECT * FROM jewellery_images WHERE itemId=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [itemId, req.ownerId, req.branchId]
     );
     res.json({ success: true, images: rows });
   } catch (error) {
@@ -54,8 +54,8 @@ exports.deleteImage = async (req, res) => {
       return res.status(400).json({ success: false, message: "Image id required" });
     }
     const [rows] = await pool.query(
-      `SELECT id, imagePath FROM jewellery_images WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [imageId, req.ownerId]
+      `SELECT id, imagePath FROM jewellery_images WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [imageId, req.ownerId, req.branchId]
     );
     if (!rows.length) {
       return res.status(404).json({ success: false, message: "Image not found" });
@@ -63,8 +63,8 @@ exports.deleteImage = async (req, res) => {
     await pool.query(
       `UPDATE jewellery_images
          SET isDeleted=1, deletedAt=NOW(), updatedAt=NOW()
-       WHERE id=? AND ownerId=?`,
-      [imageId, req.ownerId]
+       WHERE id=? AND ownerId=? AND branchId=?`,
+      [imageId, req.ownerId, req.branchId]
     );
     // Best-effort file cleanup — never fail the request over a missing file.
     try {

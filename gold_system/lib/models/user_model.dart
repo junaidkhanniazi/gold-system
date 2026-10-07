@@ -9,10 +9,11 @@ class User {
   final String username;
   final String email;
   final String password;
-  final String role; // 'super-admin' | 'gold-shop-owner' | 'staff'
+  final String role; // 'super-admin' | 'owner' | 'admin' | 'staff'
   final bool status;
   final DateTime createdOn;
   final int isSynced;
+  final int? homeBranchId;
 
   User({
     this.id,
@@ -27,11 +28,9 @@ class User {
     this.status = true,
     required this.createdOn,
     this.isSynced = 0,
+    this.homeBranchId,
   });
 
-  // =============================
-  // TO MAP (Local DB)
-  // =============================
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -46,12 +45,10 @@ class User {
       'status': status ? 1 : 0,
       'createdOn': createdOn.toIso8601String(),
       'isSynced': isSynced,
+      'homeBranchId': homeBranchId,
     };
   }
 
-  // =============================
-  // FROM MAP (Local DB)
-  // =============================
   factory User.fromMap(Map<String, dynamic> map) {
     return User(
       id: parseIntOrNull(map['id']),
@@ -66,6 +63,7 @@ class User {
       status: parseBool(map['status'], fallback: true),
       createdOn: _parseDate(map['createdOn']),
       isSynced: parseInt(map['isSynced']),
+      homeBranchId: parseIntOrNull(map['homeBranchId']),
     );
   }
 
@@ -79,9 +77,6 @@ class User {
     }
   }
 
-  // =============================
-  // JSON (Server API)
-  // =============================
   Map<String, dynamic> toJson() {
     return {
       'id': serverId,
@@ -94,6 +89,7 @@ class User {
       'role': role,
       'status': status ? 1 : 0,
       'createdOn': createdOn.toIso8601String(),
+      if (homeBranchId != null) 'homeBranchId': homeBranchId,
     };
   }
 
@@ -109,19 +105,14 @@ class User {
       role: parseString(json['role']) ?? 'staff',
       status: parseBool(json['status'], fallback: true),
       createdOn: _parseDate(json['createdOn']),
+      homeBranchId: parseIntOrNull(json['homeBranchId']),
     );
   }
 
-  // =============================
-  // ROLE HELPERS
-  // =============================
   bool get isOwner => role == 'owner';
   bool get isAdmin => role == 'admin';
   bool get isStaff => role == 'staff';
 
-  // =============================
-  // COPY WITH
-  // =============================
   User copyWith({
     int? id,
     int? serverId,
@@ -135,6 +126,7 @@ class User {
     bool? status,
     DateTime? createdOn,
     int? isSynced,
+    int? homeBranchId,
   }) {
     return User(
       id: id ?? this.id,
@@ -149,6 +141,7 @@ class User {
       status: status ?? this.status,
       createdOn: createdOn ?? this.createdOn,
       isSynced: isSynced ?? this.isSynced,
+      homeBranchId: homeBranchId ?? this.homeBranchId,
     );
   }
 }

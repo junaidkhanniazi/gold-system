@@ -74,8 +74,8 @@
         "offers": {
           "@type": "AggregateOffer",
           "priceCurrency": "PKR",
-          "lowPrice": "499",
-          "highPrice": "9999",
+          "lowPrice": "999",
+          "highPrice": "21999",
           "offerCount": "3",
           "url": "https://jewellery.goftechsolutions.com/#pricing"
         },
@@ -1061,6 +1061,8 @@
       (function () {
         const grid = document.getElementById("pricingGrid");
         if (!grid) return;
+        // One-time charge per extra branch; the API sends the live figure.
+        let branchSetupFee = 5000;
         const esc = (s) => String(s == null ? "" : s)
           .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1106,8 +1108,29 @@
               ? `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> Daily online cloud backup &amp; sync</li>`
               : `<li class="flex gap-2 ${mutedColor}"><i class="fas fa-xmark"></i> Cloud backup &amp; sync</li>`,
             `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> ${p.durationDays}-day billing cycle</li>`,
+            p.hasMultiBranch
+              ? `<li class="flex gap-2"><i class="fas fa-check ${checkColor}"></i> Main branch plus up to ${p.maxBranches - 1} extra branch${p.maxBranches - 1 === 1 ? "" : "es"}</li>`
+              : `<li class="flex gap-2 ${mutedColor}"><i class="fas fa-xmark"></i> Single branch only</li>`,
+            p.hasMultiBranch
+              ? `<li class="flex gap-2 ${mutedColor}"><i class="fas fa-plus"></i> Rs&nbsp;${fmtPrice(branchSetupFee)} one-time setup, charged per extra branch</li>`
+              : "",
           ];
           return items.join("");
+        };
+        // Struck-through list price plus what the customer saves. Rendered only
+        // when the admin set a compareAtPrice above the live price.
+        const wasBlock = (p, isDark) => {
+          const was = Number(p.compareAtPrice);
+          if (!was || was <= Number(p.price)) return '<div class="mt-4"></div>';
+          const wasCls = isDark ? "text-white/45" : "text-textSecondary";
+          const saveCls = isDark
+            ? "bg-white/10 text-gold400"
+            : "bg-gold700/10 text-gold700";
+          return `
+              <div class="mt-4 flex items-center gap-2">
+                <span class="${wasCls} text-sm line-through">Rs&nbsp;${fmtPrice(was)}</span>
+                <span class="${saveCls} text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full">Save Rs&nbsp;${fmtPrice(was - Number(p.price))}</span>
+              </div>`;
         };
         const renderCard = (p, count) => {
           const isFeatured = !!p.isDefault;
@@ -1135,7 +1158,8 @@
             <article class="${articleCls}">
               ${badge}
               <div class="${labelCls}">${esc(niceName)}</div>
-              <div class="mt-4 flex items-baseline gap-1">
+              ${wasBlock(p, isFeatured)}
+              <div class="mt-1 flex items-baseline gap-1">
                 <span class="${priceCls}">Rs&nbsp;${fmtPrice(p.price)}</span>
                 <span class="${cycleCls}">${esc(cycleLabel(p.type, p.durationDays))}</span>
               </div>
@@ -1159,6 +1183,7 @@
             // If exactly one plan is flagged isDefault, that's the featured
             // center card. Otherwise, feature the middle one as a sensible
             // fallback so the design still has a "hero" tier.
+            if (data.branchSetupFee) branchSetupFee = Number(data.branchSetupFee);
             const plans = data.data.slice();
             const hasDefault = plans.some((p) => p.isDefault);
             if (!hasDefault && plans.length >= 2) {

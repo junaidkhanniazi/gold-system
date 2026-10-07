@@ -1,12 +1,12 @@
 const pool = require("../models/db");
 const { newUuid, badRequest, str, money, weight } = require("../utils/validate");
 
-async function ownedId(table, raw, ownerId) {
+async function ownedId(table, raw, ownerId, branchId) {
   if (raw == null || raw === "") return null;
   const id = Number(raw);
   const [rows] = await pool.query(
-    `SELECT id FROM ${table} WHERE id=? AND ownerId=? AND isDeleted=0`,
-    [id, ownerId]
+    `SELECT id FROM ${table} WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+    [id, ownerId, branchId]
   );
   return rows.length ? id : false;
 }
@@ -14,8 +14,8 @@ async function ownedId(table, raw, ownerId) {
 exports.getOrders = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM custom_orders WHERE ownerId=? AND isDeleted=0 ORDER BY id DESC`,
-      [req.ownerId]
+      `SELECT * FROM custom_orders WHERE ownerId=? AND branchId=? AND isDeleted=0 ORDER BY id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, orders: rows });
   } catch (error) {
@@ -27,8 +27,8 @@ exports.getOrders = async (req, res) => {
 exports.getOrderById = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT * FROM custom_orders WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM custom_orders WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Order not found" });
@@ -41,9 +41,9 @@ exports.getOrderById = async (req, res) => {
 };
 
 async function parseOrder(req) {
-  const customerId = await ownedId("customers", req.body.customerId, req.ownerId);
+  const customerId = await ownedId("customers", req.body.customerId, req.ownerId, req.branchId);
   if (customerId === false) return { error: "Invalid customer" };
-  const karigarId = await ownedId("karigars", req.body.karigarId, req.ownerId);
+  const karigarId = await ownedId("karigars", req.body.karigarId, req.ownerId, req.branchId);
   if (karigarId === false) return { error: "Invalid karigar" };
   const estimatedWeight = weight(req.body.estimatedWeight);
   const actualWeight = weight(req.body.actualWeight);
@@ -71,19 +71,19 @@ exports.createOrder = async (req, res) => {
 
     await pool.query(
       `INSERT INTO custom_orders
-        (uuid, ownerId, userId, customerId, designDetails, estimatedWeight, actualWeight,
+        (uuid, ownerId, branchId, userId, customerId, designDetails, estimatedWeight, actualWeight,
          advancePayment, deliveryDate, karigarId, status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE customerId=VALUES(customerId), designDetails=VALUES(designDetails),
          estimatedWeight=VALUES(estimatedWeight), actualWeight=VALUES(actualWeight),
          advancePayment=VALUES(advancePayment), deliveryDate=VALUES(deliveryDate),
          karigarId=VALUES(karigarId), status=VALUES(status), isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, f.customerId, f.designDetails, f.estimatedWeight,
+      [uuid, req.ownerId, req.branchId, req.userId, f.customerId, f.designDetails, f.estimatedWeight,
        f.actualWeight, f.advancePayment, f.deliveryDate, f.karigarId, f.status]
     );
     const [rows] = await pool.query(
-      `SELECT * FROM custom_orders WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM custom_orders WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({ success: true, message: "Order created successfully", order: rows[0] });
   } catch (error) {
@@ -100,16 +100,16 @@ exports.updateOrder = async (req, res) => {
     const [result] = await pool.query(
       `UPDATE custom_orders SET customerId=?, designDetails=?, estimatedWeight=?, actualWeight=?,
          advancePayment=?, deliveryDate=?, karigarId=?, status=?
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
       [f.customerId, f.designDetails, f.estimatedWeight, f.actualWeight, f.advancePayment,
-       f.deliveryDate, f.karigarId, f.status, req.params.id, req.ownerId]
+       f.deliveryDate, f.karigarId, f.status, req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Order not found" });
     }
     const [rows] = await pool.query(
-      `SELECT * FROM custom_orders WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM custom_orders WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Order updated successfully", order: rows[0] });
   } catch (error) {
@@ -122,8 +122,8 @@ exports.deleteOrder = async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE custom_orders SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Order not found" });

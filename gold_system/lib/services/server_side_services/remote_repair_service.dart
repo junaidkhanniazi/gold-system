@@ -2,22 +2,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:assan_jewel/core/json_parsers.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:assan_jewel/core/api_constants.dart';
+import 'package:assan_jewel/core/auth_headers.dart';
 
 class RemoteRepairService {
-  Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString("auth_token");
-  }
-
   Future<Map<String, String>> _headers() async {
-    final token = await _getToken();
-
-    return {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer $token",
-    };
+    return AuthHeaders.json();
   }
 
   /// CREATE REPAIR
@@ -69,3 +59,4 @@ class RemoteRepairService {
     return body['repairs'] ?? [];
   }
 }
+

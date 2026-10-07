@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +6,7 @@ import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../models/permission_model.dart';
 import '../../models/user_model.dart';
+import '../../providers/branch_provider.dart';
 import '../../providers/user_provider.dart';
 
 /// Modern Atelier "Edit user" dialog. Pre-fills the user's existing
@@ -39,6 +40,7 @@ class _EditUserModalState extends State<EditUserModal> {
   bool _busy = false;
   bool _showPassword = false;
   bool _loadingPerms = true;
+  int? _homeBranchId;
 
   final Map<String, Map<String, bool>> _perms = {
     for (final m in _modules)
@@ -51,7 +53,13 @@ class _EditUserModalState extends State<EditUserModal> {
     _nameCtrl = TextEditingController(text: widget.user.name);
     _usernameCtrl = TextEditingController(text: widget.user.username);
     _emailCtrl = TextEditingController(text: widget.user.email);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPermissions());
+    _homeBranchId = widget.user.homeBranchId;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await context.read<BranchProvider>().load();
+      if (!mounted) return;
+      await _loadPermissions();
+    });
   }
 
   Future<void> _loadPermissions() async {
@@ -94,6 +102,12 @@ class _EditUserModalState extends State<EditUserModal> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_homeBranchId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select a branch for this user.')),
+      );
+      return;
+    }
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
@@ -118,6 +132,7 @@ class _EditUserModalState extends State<EditUserModal> {
       password: _passwordCtrl.text.isEmpty
           ? widget.user.password
           : _passwordCtrl.text,
+      homeBranchId: _homeBranchId,
     );
     final success = await provider.updateUserWithPermissions(updated, perms);
     if (!mounted) return;
@@ -252,6 +267,38 @@ class _EditUserModalState extends State<EditUserModal> {
                         },
                       ),
                     ],
+                  ),
+                  const SizedBox(height: DsSpacing.md),
+                  Builder(
+                    builder: (context) {
+                      final branches =
+                          context.watch<BranchProvider>().branches;
+                      return DropdownButtonFormField<int>(
+                        value: _homeBranchId != null &&
+                                branches.any((b) =>
+                                    (b.serverId ?? b.id) == _homeBranchId)
+                            ? _homeBranchId
+                            : null,
+                        decoration: const InputDecoration(
+                          labelText: 'Branch *',
+                          prefixIcon:
+                              Icon(Icons.storefront_outlined, size: 18),
+                          helperText: 'Staff can only access this branch.',
+                        ),
+                        items: branches
+                            .map(
+                              (b) => DropdownMenuItem<int>(
+                                value: b.serverId ?? b.id,
+                                child: Text(b.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) =>
+                            setState(() => _homeBranchId = v),
+                        validator: (v) =>
+                            v == null ? 'Branch is required' : null,
+                      );
+                    },
                   ),
                 ],
               ),

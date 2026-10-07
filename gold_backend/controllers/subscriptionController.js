@@ -1,4 +1,5 @@
 const pool = require("../models/db");
+const { BRANCH_SETUP_FEE } = require("../config/pricing");
 
 // ================= HELPER =================
 function getOwnerId(user) {
@@ -289,10 +290,13 @@ exports.getAllPlans = async (req, res) => {
           id,
           name,
           price,
+          compareAtPrice,
           type,
           durationDays,
           hasOnlineBackup,
           hasMobileApp,
+          hasMultiBranch,
+          maxBranches,
           isDefault
        FROM plans
        WHERE status = 1
@@ -301,6 +305,7 @@ exports.getAllPlans = async (req, res) => {
 
     res.json({
       success: true,
+      branchSetupFee: BRANCH_SETUP_FEE,
       plans: rows,
     });
   } catch (err) {

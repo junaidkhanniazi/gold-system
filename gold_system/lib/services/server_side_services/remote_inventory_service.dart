@@ -4,8 +4,9 @@ import 'package:assan_jewel/core/json_parsers.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:assan_jewel/core/api_constants.dart';
+import 'package:assan_jewel/core/auth_headers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class RemoteInventoryService {
   /// ================= GET TOKEN =================
@@ -33,12 +34,7 @@ class RemoteInventoryService {
 
   /// ================= HEADERS =================
   Future<Map<String, String>> _headers() async {
-    final token = await _getToken();
-
-    return {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer $token",
-    };
+    return AuthHeaders.json();
   }
 
   /// =====================================================
@@ -299,3 +295,4 @@ class RemoteInventoryService {
     }
   }
 }
+

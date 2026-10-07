@@ -97,7 +97,11 @@ class _SubscriptionTabState extends State<SubscriptionTab> {
             subtitle: 'Pick a plan that fits your shop.',
           ),
           const SizedBox(height: DsSpacing.md),
-          _PlansGrid(plans: sub.plans, current: current),
+          _PlansGrid(
+            plans: sub.plans,
+            current: current,
+            branchSetupFee: sub.branchSetupFee,
+          ),
           const SizedBox(height: DsSpacing.xxl),
           _SectionTitle(
             title: 'Subscription history',
@@ -513,10 +517,15 @@ class _UsageStrip extends StatelessWidget {
 // PLANS GRID
 // ════════════════════════════════════════════════════════════════════════
 class _PlansGrid extends StatelessWidget {
-  const _PlansGrid({required this.plans, required this.current});
+  const _PlansGrid({
+    required this.plans,
+    required this.current,
+    required this.branchSetupFee,
+  });
 
   final List<PlanModel> plans;
   final SubscriptionModel? current;
+  final double branchSetupFee;
 
   @override
   Widget build(BuildContext context) {
@@ -541,8 +550,8 @@ class _PlansGrid extends StatelessWidget {
                   Expanded(
                     child: _PlanCard(
                       plan: plans[i],
-                      isCurrent:
-                          _isCurrent(plans[i], current),
+                      isCurrent: _isCurrent(plans[i], current),
+                      branchSetupFee: branchSetupFee,
                     ),
                   ),
                 ],
@@ -557,6 +566,7 @@ class _PlansGrid extends StatelessWidget {
               _PlanCard(
                 plan: plans[i],
                 isCurrent: _isCurrent(plans[i], current),
+                branchSetupFee: branchSetupFee,
               ),
             ],
           ],
@@ -573,10 +583,23 @@ class _PlansGrid extends StatelessWidget {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.isCurrent});
+  const _PlanCard({
+    required this.plan,
+    required this.isCurrent,
+    this.branchSetupFee = 0,
+  });
 
   final PlanModel plan;
   final bool isCurrent;
+  final double branchSetupFee;
+
+  /// What the struck-through price saves the customer, or 0 when the admin set
+  /// no compare-at price (or set one at or below the live price).
+  double get _savings {
+    final was = plan.compareAtPrice;
+    if (was == null || was <= plan.price) return 0;
+    return was - plan.price;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -606,6 +629,26 @@ class _PlanCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: DsSpacing.sm),
+          if (_savings > 0) ...[
+            Row(
+              children: [
+                Text(
+                  'Rs ${plan.compareAtPrice!.toStringAsFixed(0)}',
+                  style: DsType.small(color: DsColors.textSecondary).copyWith(
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+                const SizedBox(width: DsSpacing.sm),
+                AppChip(
+                  label: 'Save Rs ${_savings.toStringAsFixed(0)}',
+                  tone: AppChipTone.gold,
+                  showDot: false,
+                  dense: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -626,14 +669,48 @@ class _PlanCard extends StatelessWidget {
           ),
           const SizedBox(height: DsSpacing.lg),
           _Feature(
+            icon: Icons.desktop_windows_rounded,
+            label: 'Offline-first desktop POS',
+            tone: AppChipTone.success,
+          ),
+          const SizedBox(height: DsSpacing.sm),
+          _Feature(
+            icon: Icons.phone_iphone_rounded,
+            label: plan.hasMobileApp
+                ? 'Online mobile app'
+                : 'Online mobile app (desktop only)',
+            tone: plan.hasMobileApp ? AppChipTone.success : AppChipTone.neutral,
+          ),
+          const SizedBox(height: DsSpacing.sm),
+          _Feature(
             icon: Icons.cloud_done_rounded,
             label: plan.hasOnlineBackup
-                ? 'Online backup included'
-                : 'Local backup only',
+                ? 'Daily online cloud backup and sync'
+                : 'Cloud backup and sync',
             tone: plan.hasOnlineBackup
                 ? AppChipTone.success
                 : AppChipTone.neutral,
           ),
+          const SizedBox(height: DsSpacing.sm),
+          _Feature(
+            icon: Icons.storefront_rounded,
+            label: plan.hasMultiBranch
+                ? 'Main branch plus up to ${plan.maxBranches - 1} extra '
+                    'branch${plan.maxBranches - 1 == 1 ? '' : 'es'}'
+                : 'Single branch only',
+            tone: plan.hasMultiBranch
+                ? AppChipTone.success
+                : AppChipTone.neutral,
+          ),
+          if (plan.hasMultiBranch && branchSetupFee > 0) ...[
+            const SizedBox(height: DsSpacing.sm),
+            _Feature(
+              icon: Icons.add_circle_outline_rounded,
+              label: 'Rs ${branchSetupFee.toStringAsFixed(0)} one-time setup, '
+                  'charged per extra branch',
+              tone: AppChipTone.neutral,
+            ),
+          ],
           const SizedBox(height: DsSpacing.xxl),
           if (isCurrent)
             AppButton.secondary(

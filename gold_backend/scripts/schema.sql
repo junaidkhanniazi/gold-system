@@ -1,20 +1,20 @@
--- ============================================================================
--- Assan Jewel / Gold System — Authoritative MySQL/MariaDB schema
+﻿-- ============================================================================
+-- Assan Jewel / Gold System â€” Authoritative MySQL/MariaDB schema
 -- ----------------------------------------------------------------------------
 -- Single source of truth for the backend database (audit finding FIN-05).
 -- Clean-slate: run this on an empty database, then `node scripts/seedDatabase.js`.
 --
 -- Conventions
---   • Money  : DECIMAL(14,2)   • Weight : DECIMAL(14,3)
---   • Every tenant-scoped table carries:
---       uuid       CHAR(36)  — client-generated, stable across devices (idempotency)
---       ownerId    INT       — the tenant root (users.id of the owner)
---       userId     INT       — the actual creator (owner or sub-user; audit)
---       isDeleted/deletedAt  — soft-delete tombstones (sync + history safety)
---       createdOn / updatedAt — updatedAt drives incremental sync
+--   â€¢ Money  : DECIMAL(14,2)   â€¢ Weight : DECIMAL(14,3)
+--   â€¢ Every tenant-scoped table carries:
+--       uuid       CHAR(36)  â€” client-generated, stable across devices (idempotency)
+--       ownerId    INT       â€” the tenant root (users.id of the owner)
+--       userId     INT       â€” the actual creator (owner or sub-user; audit)
+--       isDeleted/deletedAt  â€” soft-delete tombstones (sync + history safety)
+--       createdOn / updatedAt â€” updatedAt drives incremental sync
 --     with UNIQUE(ownerId, uuid) for idempotent upserts and an
 --     (ownerId, updatedAt) index for the sync cursor.
---   • FKs: financial parents ON DELETE RESTRICT; pure children CASCADE.
+--   â€¢ FKs: financial parents ON DELETE RESTRICT; pure children CASCADE.
 -- ============================================================================
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -35,12 +35,14 @@ CREATE TABLE IF NOT EXISTS users (
   tokenVersion INT NOT NULL DEFAULT 0,           -- bump to revoke all live tokens (AUTH-03)
   mustResetPassword TINYINT(1) NOT NULL DEFAULT 0,
   trialEndsAt  DATETIME NULL,                     -- owner's 3-day free-trial deadline (NULL = no trial)
+  homeBranchId INT NULL,                          -- staff locked to this branch; owners usually default branch
   createdOn    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email),
   UNIQUE KEY uq_users_username (username),
   KEY idx_users_parent (parentId),
+  KEY idx_users_home_branch (homeBranchId),
   CONSTRAINT fk_users_parent FOREIGN KEY (parentId) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -48,10 +50,13 @@ CREATE TABLE IF NOT EXISTS plans (
   id              INT NOT NULL AUTO_INCREMENT,
   name            VARCHAR(120) NOT NULL,
   price           DECIMAL(14,2) NOT NULL DEFAULT 0,
+  compareAtPrice  DECIMAL(14,2) NULL,              -- struck-through "was" price on the pricing page
   type            VARCHAR(40) NOT NULL DEFAULT 'monthly',
   durationDays    INT NOT NULL DEFAULT 30,
   hasOnlineBackup TINYINT(1) NOT NULL DEFAULT 0,   -- plan includes cloud sync/backup
   hasMobileApp    TINYINT(1) NOT NULL DEFAULT 0,   -- plan includes the mobile app
+  hasMultiBranch  TINYINT(1) NOT NULL DEFAULT 0,   -- plan may create more than 1 branch
+  maxBranches     INT NOT NULL DEFAULT 1,            -- hard cap on branches (min 1)
   status          TINYINT(1) NOT NULL DEFAULT 1,   -- 1=active, 0=disabled
   isDefault       TINYINT(1) NOT NULL DEFAULT 0,
   createdOn       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -76,6 +81,56 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   CONSTRAINT fk_subscriptions_user FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_subscriptions_plan FOREIGN KEY (planId) REFERENCES plans(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One paid branch slot. The owner's first (main) branch is free; every further
+-- branch needs an approved row here, so entitlement = 1 + approved purchases,
+-- still capped by the plan's maxBranches.
+CREATE TABLE IF NOT EXISTS branch_purchases (
+  id           INT NOT NULL AUTO_INCREMENT,
+  uuid         CHAR(36) NULL,
+  ownerId      INT NOT NULL,
+  amount       DECIMAL(14,2) NOT NULL DEFAULT 0,
+  status       ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
+  branchName   VARCHAR(191) NULL,                 -- what the owner intends to call it
+  paymentProof VARCHAR(512) NULL,
+  note         VARCHAR(512) NULL,                 -- admin's reason on reject
+  reviewedBy   INT NULL,
+  reviewedAt   DATETIME NULL,
+  createdOn    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_branch_purchases_uuid (uuid),
+  KEY idx_branch_purchases_owner_status (ownerId, status),
+  CONSTRAINT fk_branch_purchases_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_branch_purchases_reviewer FOREIGN KEY (reviewedBy) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Branches: each owner has â‰¥1 branch; domain rows are isolated per branchId.
+CREATE TABLE IF NOT EXISTS branches (
+  id         INT NOT NULL AUTO_INCREMENT,
+  uuid       CHAR(36) NULL,
+  ownerId    INT NOT NULL,
+  userId     INT NOT NULL,
+  name       VARCHAR(191) NOT NULL,
+  phone      VARCHAR(40) NULL,
+  address    VARCHAR(512) NULL,
+  code       VARCHAR(40) NULL,
+  isDefault  TINYINT(1) NOT NULL DEFAULT 0,
+  isDeleted  TINYINT(1) NOT NULL DEFAULT 0,
+  deletedAt  DATETIME NULL,
+  createdOn  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_branches_owner_uuid (ownerId, uuid),
+  KEY idx_branches_owner_updated (ownerId, updatedAt),
+  KEY idx_branches_owner_default (ownerId, isDefault),
+  CONSTRAINT fk_branches_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Now that branches exists, owners may point homeBranchId at it.
+ALTER TABLE users
+  ADD CONSTRAINT fk_users_home_branch
+  FOREIGN KEY (homeBranchId) REFERENCES branches(id) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS permissions (
   id        INT NOT NULL AUTO_INCREMENT,
@@ -104,6 +159,7 @@ CREATE TABLE IF NOT EXISTS categories (
   id          INT NOT NULL AUTO_INCREMENT,
   uuid        CHAR(36) NULL,
   ownerId     INT NOT NULL,
+  branchId      INT NOT NULL,
   userId      INT NOT NULL,
   name        VARCHAR(191) NOT NULL,
   description TEXT NULL,
@@ -121,6 +177,7 @@ CREATE TABLE IF NOT EXISTS customers (
   id            INT NOT NULL AUTO_INCREMENT,
   uuid          CHAR(36) NULL,
   ownerId       INT NOT NULL,
+  branchId      INT NOT NULL,
   userId        INT NOT NULL,
   name          VARCHAR(191) NOT NULL,
   phone         VARCHAR(64) NULL,
@@ -144,6 +201,7 @@ CREATE TABLE IF NOT EXISTS customer_ledger_entries (
   id          INT NOT NULL AUTO_INCREMENT,
   uuid        CHAR(36) NULL,
   ownerId     INT NOT NULL,
+  branchId      INT NOT NULL,
   userId      INT NOT NULL,
   customerId  INT NOT NULL,
   entryDate   DATETIME NULL,
@@ -166,6 +224,7 @@ CREATE TABLE IF NOT EXISTS suppliers (
   id        INT NOT NULL AUTO_INCREMENT,
   uuid      CHAR(36) NULL,
   ownerId   INT NOT NULL,
+  branchId      INT NOT NULL,
   userId    INT NOT NULL,
   name      VARCHAR(191) NOT NULL,
   phone     VARCHAR(64) NULL,
@@ -184,6 +243,7 @@ CREATE TABLE IF NOT EXISTS karigars (
   id        INT NOT NULL AUTO_INCREMENT,
   uuid      CHAR(36) NULL,
   ownerId   INT NOT NULL,
+  branchId      INT NOT NULL,
   userId    INT NOT NULL,
   name      VARCHAR(191) NOT NULL,
   phone     VARCHAR(64) NULL,
@@ -202,6 +262,7 @@ CREATE TABLE IF NOT EXISTS gold_rates (
   id         INT NOT NULL AUTO_INCREMENT,
   uuid       CHAR(36) NULL,
   ownerId    INT NOT NULL,
+  branchId      INT NOT NULL,
   userId     INT NOT NULL,
   rate24k    DECIMAL(14,2) NOT NULL DEFAULT 0,
   rate22k    DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -223,6 +284,7 @@ CREATE TABLE IF NOT EXISTS jewellery_items (
   id              INT NOT NULL AUTO_INCREMENT,
   uuid            CHAR(36) NULL,
   ownerId         INT NOT NULL,
+  branchId      INT NOT NULL,
   userId          INT NOT NULL,
   name            VARCHAR(191) NOT NULL,
   categoryId      INT NULL,
@@ -246,8 +308,8 @@ CREATE TABLE IF NOT EXISTS jewellery_items (
   updatedAt       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_items_owner_uuid (ownerId, uuid),
-  UNIQUE KEY uq_items_owner_barcode (ownerId, barcode),
-  UNIQUE KEY uq_items_owner_tag (ownerId, tagNumber),
+  UNIQUE KEY uq_items_owner_branch_barcode (ownerId, branchId, barcode),
+  UNIQUE KEY uq_items_owner_branch_tag (ownerId, branchId, tagNumber),
   KEY idx_items_owner_updated (ownerId, updatedAt),
   KEY idx_items_owner_category (ownerId, categoryId),
   CONSTRAINT fk_items_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE,
@@ -258,6 +320,7 @@ CREATE TABLE IF NOT EXISTS jewellery_images (
   id        INT NOT NULL AUTO_INCREMENT,
   uuid      CHAR(36) NULL,
   ownerId   INT NOT NULL,
+  branchId      INT NOT NULL,
   userId    INT NOT NULL,
   itemId    INT NOT NULL,
   imagePath VARCHAR(512) NOT NULL,
@@ -279,6 +342,7 @@ CREATE TABLE IF NOT EXISTS sales (
   id              INT NOT NULL AUTO_INCREMENT,
   uuid            CHAR(36) NULL,
   ownerId         INT NOT NULL,
+  branchId      INT NOT NULL,
   userId          INT NOT NULL,
   invoiceNumber   VARCHAR(64) NOT NULL,
   customerId      INT NULL,
@@ -297,7 +361,7 @@ CREATE TABLE IF NOT EXISTS sales (
   updatedAt       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_sales_owner_uuid (ownerId, uuid),
-  UNIQUE KEY uq_sales_owner_invoice (ownerId, invoiceNumber),   -- duplicate-invoice guard (FIN-03)
+  UNIQUE KEY uq_sales_owner_branch_invoice (ownerId, branchId, invoiceNumber),   -- duplicate-invoice guard (FIN-03)
   KEY idx_sales_owner_updated (ownerId, updatedAt),
   KEY idx_sales_customer (customerId),
   CONSTRAINT fk_sales_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE,
@@ -308,6 +372,7 @@ CREATE TABLE IF NOT EXISTS sale_items (
   id           INT NOT NULL AUTO_INCREMENT,
   uuid         CHAR(36) NULL,
   ownerId      INT NOT NULL,
+  branchId      INT NOT NULL,
   userId       INT NOT NULL,
   saleId       INT NOT NULL,
   itemId       INT NULL,
@@ -339,6 +404,7 @@ CREATE TABLE IF NOT EXISTS payments (
   id          INT NOT NULL AUTO_INCREMENT,
   uuid        CHAR(36) NULL,
   ownerId     INT NOT NULL,
+  branchId      INT NOT NULL,
   userId      INT NOT NULL,
   saleId      INT NOT NULL,
   amount      DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -362,6 +428,7 @@ CREATE TABLE IF NOT EXISTS old_gold_purchases (
   id               INT NOT NULL AUTO_INCREMENT,
   uuid             CHAR(36) NULL,
   ownerId          INT NOT NULL,
+  branchId      INT NOT NULL,
   userId           INT NOT NULL,
   customerId       INT NULL,
   grossWeight      DECIMAL(14,3) NOT NULL DEFAULT 0,
@@ -392,6 +459,7 @@ CREATE TABLE IF NOT EXISTS exchanges (
   id               INT NOT NULL AUTO_INCREMENT,
   uuid             CHAR(36) NULL,
   ownerId          INT NOT NULL,
+  branchId      INT NOT NULL,
   userId           INT NOT NULL,
   customerId       INT NULL,
   oldGoldWeight    DECIMAL(14,3) NOT NULL DEFAULT 0,
@@ -419,6 +487,7 @@ CREATE TABLE IF NOT EXISTS repairs (
   id              INT NOT NULL AUTO_INCREMENT,
   uuid            CHAR(36) NULL,
   ownerId         INT NOT NULL,
+  branchId      INT NOT NULL,
   userId          INT NOT NULL,
   customerId      INT NULL,
   itemDescription VARCHAR(512) NULL,
@@ -443,6 +512,7 @@ CREATE TABLE IF NOT EXISTS custom_orders (
   id              INT NOT NULL AUTO_INCREMENT,
   uuid            CHAR(36) NULL,
   ownerId         INT NOT NULL,
+  branchId      INT NOT NULL,
   userId          INT NOT NULL,
   customerId      INT NULL,
   designDetails   TEXT NULL,
@@ -470,6 +540,7 @@ CREATE TABLE IF NOT EXISTS karigar_work (
   id           INT NOT NULL AUTO_INCREMENT,
   uuid         CHAR(36) NULL,
   ownerId      INT NOT NULL,
+  branchId      INT NOT NULL,
   userId       INT NOT NULL,
   karigarId    INT NOT NULL,
   goldIssued   DECIMAL(14,3) NOT NULL DEFAULT 0,
@@ -493,6 +564,7 @@ CREATE TABLE IF NOT EXISTS expenses (
   id          INT NOT NULL AUTO_INCREMENT,
   uuid        CHAR(36) NULL,
   ownerId     INT NOT NULL,
+  branchId      INT NOT NULL,
   userId      INT NOT NULL,
   title       VARCHAR(191) NOT NULL,
   amount      DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -512,6 +584,7 @@ CREATE TABLE IF NOT EXISTS installment_plans (
   id              INT NOT NULL AUTO_INCREMENT,
   uuid            CHAR(36) NULL,
   ownerId         INT NOT NULL,
+  branchId      INT NOT NULL,
   userId          INT NOT NULL,
   customerId      INT NULL,
   totalAmount     DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -536,6 +609,7 @@ CREATE TABLE IF NOT EXISTS installment_payments (
   id          INT NOT NULL AUTO_INCREMENT,
   uuid        CHAR(36) NULL,
   ownerId     INT NOT NULL,
+  branchId      INT NOT NULL,
   userId      INT NOT NULL,
   planId      INT NOT NULL,
   amount      DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -556,6 +630,7 @@ CREATE TABLE IF NOT EXISTS inventory_logs (
   id          INT NOT NULL AUTO_INCREMENT,
   uuid        CHAR(36) NULL,
   ownerId     INT NOT NULL,
+  branchId      INT NOT NULL,
   userId      INT NOT NULL,
   itemId      INT NULL,
   action      VARCHAR(32) NOT NULL,
@@ -578,6 +653,7 @@ CREATE TABLE IF NOT EXISTS settings (
   id            INT NOT NULL AUTO_INCREMENT,
   uuid          CHAR(36) NULL,
   ownerId       INT NOT NULL,
+  branchId      INT NOT NULL,
   userId        INT NOT NULL,
   shopName      VARCHAR(191) NULL,
   shopPhone     VARCHAR(40) NULL,
@@ -595,8 +671,10 @@ CREATE TABLE IF NOT EXISTS settings (
   createdOn     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_settings_owner (ownerId),
-  CONSTRAINT fk_settings_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE
+  UNIQUE KEY uq_settings_owner_branch (ownerId, branchId),
+  KEY idx_settings_branch (branchId),
+  CONSTRAINT fk_settings_owner FOREIGN KEY (ownerId) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_settings_branch FOREIGN KEY (branchId) REFERENCES branches(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ===================== GLOBAL / ADMIN (not tenant-scoped) ==================

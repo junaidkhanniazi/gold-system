@@ -334,6 +334,7 @@ exports.incrementalSync = async (req, res) => {
 // resolves references without server integer ids (audit SYNC-03/05/06).
 // ===========================================================================
 const SYNC_TABLES = [
+  { t: "branches", noBranch: true },
   { t: "categories" },
   { t: "customers" },
   { t: "suppliers" },
@@ -341,7 +342,7 @@ const SYNC_TABLES = [
   { t: "gold_rates" },
   { t: "expenses" },
   { t: "settings" },
-  { t: "permissions" },
+  { t: "permissions", noBranch: true },
   { t: "jewellery_items", fks: [["categoryId", "categories", "categoryUuid"]] },
   { t: "jewellery_images", fks: [["itemId", "jewellery_items", "itemUuid"]] },
   { t: "sales", fks: [["customerId", "customers", "customerUuid"]] },
@@ -361,6 +362,7 @@ const SYNC_TABLES = [
 exports.changes = async (req, res) => {
   try {
     const ownerId = req.ownerId || req.user.parentId || req.user.userId;
+    const branchId = req.branchId;
     const since = req.query.since || null;
     const tables = {};
 
@@ -373,6 +375,18 @@ exports.changes = async (req, res) => {
         .join("");
 
       const upParams = [ownerId];
+      let branchSql = "";
+      if (!cfg.noBranch) {
+        if (!branchId) {
+          return res.status(400).json({
+            success: false,
+            error: "Branch required for sync",
+            code: "BRANCH_REQUIRED",
+          });
+        }
+        branchSql = "AND t.branchId = ?";
+        upParams.push(branchId);
+      }
       let cursor = "";
       if (since) {
         cursor = "AND COALESCE(t.updatedAt, t.createdOn) > ?";
@@ -380,17 +394,24 @@ exports.changes = async (req, res) => {
       }
       const [upserts] = await pool.query(
         `SELECT t.*${uuidCols} FROM ${cfg.t} t ${joins}
-          WHERE t.ownerId = ? AND t.isDeleted = 0 ${cursor} ORDER BY t.id`,
+          WHERE t.ownerId = ? ${branchSql} AND t.isDeleted = 0 ${cursor} ORDER BY t.id`,
         upParams
       );
 
       let deletions = [];
       if (since) {
+        const delParams = [ownerId];
+        let delBranch = "";
+        if (!cfg.noBranch) {
+          delBranch = "AND branchId = ?";
+          delParams.push(branchId);
+        }
+        delParams.push(since);
         const [del] = await pool.query(
           `SELECT uuid, deletedAt FROM ${cfg.t}
-            WHERE ownerId = ? AND isDeleted = 1
+            WHERE ownerId = ? ${delBranch} AND isDeleted = 1
               AND COALESCE(updatedAt, deletedAt, createdOn) > ?`,
-          [ownerId, since]
+          delParams
         );
         deletions = del;
       }

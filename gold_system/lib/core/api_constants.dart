@@ -28,6 +28,10 @@ class ApiConstants {
   static const String subscriptionRenew = "$baseUrl/subscriptions/renew";
   static const String subscriptionHistory = "$baseUrl/subscriptions/history";
 
+  // ================= BRANCHES =================
+  // Used by RemoteBranchService (file exists; UI wiring still commented).
+  static const String branches = '$baseUrl/branches';
+
   // ================= SETTINGS =================
   static const String settings = "$baseUrl/settings";
 

@@ -85,13 +85,14 @@ class DatabaseService {
 
     return openDatabase(
       path,
-      version: 9,
+      version: 11,
       onCreate: (db, version) async {
         debugPrint("🔥 Creating tables...");
         await buildBaseSchema(db);
         await applyGoldCalcColumns(db); // wastage / purity / per-line rate
         await applyOldGoldPaymentColumns(db);
         await applySyncColumns(db); // uuid / isDeleted / deletedAt / updatedAt
+        await applyBranchColumns(db); // branches + branchId isolation
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -126,6 +127,14 @@ class DatabaseService {
         if (oldVersion < 9) {
           debugPrint("🔄 Migrating DB: old gold payment status columns...");
           await applyOldGoldPaymentColumns(db);
+        }
+        if (oldVersion < 10) {
+          debugPrint("🔄 Migrating DB: multi-branch (branches + branchId)...");
+          await applyBranchColumns(db);
+        }
+        if (oldVersion < 11) {
+          debugPrint("🔄 Migrating DB: plan compare-at price + branch limits...");
+          await applyPlanBranchColumns(db);
         }
       },
     );
@@ -266,6 +275,23 @@ class DatabaseService {
     await tryAdd('local_plans');
   }
 
+  /// v10 → v11 additive migration: the cached plan rows gained the pricing-page
+  /// fields (struck-through price, branch allowance), so a desktop reading plans
+  /// from SQLite shows the same card as the website.
+  static Future<void> applyPlanBranchColumns(Database db) async {
+    Future<void> tryAdd(String column, String ddl) async {
+      try {
+        await db.execute('ALTER TABLE local_plans ADD COLUMN $column $ddl');
+      } catch (e) {
+        debugPrint("⏩ local_plans.$column already exists, skipping ($e)");
+      }
+    }
+
+    await tryAdd('compareAtPrice', 'REAL');
+    await tryAdd('hasMultiBranch', 'INTEGER DEFAULT 0');
+    await tryAdd('maxBranches', 'INTEGER DEFAULT 1');
+  }
+
   /// v6 → v7 additive migration (also run on fresh installs).
   ///
   /// Three related gaps closed at once, all driven by pricing gold off the
@@ -386,12 +412,109 @@ class DatabaseService {
 
   /// Syncable tables that carry uuid / tombstone / updatedAt sync metadata.
   static const List<String> syncableTables = [
-    'users', 'customers', 'suppliers', 'categories', 'jewellery_items',
+    'users', 'branches', 'customers', 'suppliers', 'categories', 'jewellery_items',
     'jewellery_images', 'gold_rates', 'sales', 'sale_items', 'payments',
     'old_gold_purchases', 'exchanges', 'repairs', 'custom_orders', 'karigars',
     'karigar_work', 'expenses', 'installment_plans', 'installment_payments',
     'inventory_logs', 'settings', 'permissions', 'customer_ledger_entries',
   ];
+
+  /// Domain tables isolated per branch (not users/permissions).
+  static const List<String> branchedTables = [
+    'customers', 'suppliers', 'categories', 'jewellery_items',
+    'jewellery_images', 'gold_rates', 'sales', 'sale_items', 'payments',
+    'old_gold_purchases', 'exchanges', 'repairs', 'custom_orders', 'karigars',
+    'karigar_work', 'expenses', 'installment_plans', 'installment_payments',
+    'inventory_logs', 'settings', 'customer_ledger_entries',
+  ];
+
+  /// v9 → v10: local multi-branch support. Creates `branches`, stamps every
+  /// domain row with a default Main branch so single-shop installs keep working
+  /// with zero UI change. Idempotent.
+  static Future<void> applyBranchColumns(Database db) async {
+    Future<void> tryAdd(String table, String column, String def) async {
+      try {
+        await db.execute('ALTER TABLE $table ADD COLUMN $column $def');
+      } catch (_) {/* already exists */}
+    }
+
+    await db.execute('''
+CREATE TABLE IF NOT EXISTS branches(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  serverId INTEGER,
+  uuid TEXT,
+  name TEXT NOT NULL,
+  phone TEXT,
+  address TEXT,
+  code TEXT,
+  isDefault INTEGER DEFAULT 0,
+  isDeleted INTEGER DEFAULT 0,
+  deletedAt TEXT,
+  updatedAt TEXT,
+  createdOn TEXT,
+  userId INTEGER,
+  isSynced INTEGER DEFAULT 0
+)''');
+
+    // Sync metadata on branches (fresh table may miss them if applySyncColumns
+    // ran before this table existed).
+    await tryAdd('branches', 'uuid', 'TEXT');
+    await tryAdd('branches', 'isDeleted', 'INTEGER DEFAULT 0');
+    await tryAdd('branches', 'deletedAt', 'TEXT');
+    await tryAdd('branches', 'updatedAt', 'TEXT');
+
+    await tryAdd('users', 'homeBranchId', 'INTEGER');
+
+    for (final t in branchedTables) {
+      await tryAdd(t, 'branchId', 'INTEGER');
+    }
+
+    // Ensure one default Main branch exists, then backfill NULLs.
+    final existing = await db.query(
+      'branches',
+      where: 'isDeleted = 0 OR isDeleted IS NULL',
+      limit: 1,
+    );
+    int defaultId;
+    if (existing.isEmpty) {
+      final now = DateTime.now().toIso8601String();
+      defaultId = await db.insert('branches', {
+        'uuid': newUuid(),
+        'name': 'Main',
+        'code': 'MAIN',
+        'isDefault': 1,
+        'isDeleted': 0,
+        'createdOn': now,
+        'updatedAt': now,
+        'isSynced': 0,
+      });
+    } else {
+      defaultId = existing.first['id'] as int;
+      // Prefer an explicit default row when present.
+      final defs = await db.query(
+        'branches',
+        where: 'isDefault = 1 AND (isDeleted = 0 OR isDeleted IS NULL)',
+        limit: 1,
+      );
+      if (defs.isNotEmpty) defaultId = defs.first['id'] as int;
+    }
+
+    for (final t in branchedTables) {
+      try {
+        await db.execute(
+          'UPDATE $t SET branchId = ? WHERE branchId IS NULL',
+          [defaultId],
+        );
+      } catch (_) {}
+    }
+
+    try {
+      await db.execute(
+        'UPDATE users SET homeBranchId = ? WHERE homeBranchId IS NULL',
+        [defaultId],
+      );
+    } catch (_) {}
+  }
 
   /// v4 → v5 additive migration (also run on fresh installs). Adds the sync
   /// metadata columns to every syncable table and backfills existing rows with
@@ -669,10 +792,13 @@ CREATE TABLE IF NOT EXISTS local_plans(
   id INTEGER PRIMARY KEY,
   name TEXT,
   price REAL,
+  compareAtPrice REAL,
   type TEXT,
   durationDays INTEGER,
   hasOnlineBackup INTEGER DEFAULT 0,
   hasMobileApp INTEGER DEFAULT 0,
+  hasMultiBranch INTEGER DEFAULT 0,
+  maxBranches INTEGER DEFAULT 1,
   status INTEGER DEFAULT 1,
   isDefault INTEGER DEFAULT 0
 )''');

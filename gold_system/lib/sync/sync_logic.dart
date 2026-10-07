@@ -48,6 +48,7 @@ bool serverDeleteWins({
 /// reverse (children first).
 const List<String> syncPushOrder = [
   'users',
+  'branches',
   'customers',
   'categories',
   'karigars',

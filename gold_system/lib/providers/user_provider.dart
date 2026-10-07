@@ -915,6 +915,7 @@ class UserProvider extends ChangeNotifier {
               role: user.role,
               parentId: _currentUser!.serverId!,
               permissions: permissions.map((e) => e.toMap()).toList(),
+              homeBranchId: user.homeBranchId,
             );
 
             if (result['success'] == true && result['user'] != null) {
@@ -939,6 +940,7 @@ class UserProvider extends ChangeNotifier {
           role: user.role,
           parentId: _currentUser!.serverId!,
           permissions: permissions.map((e) => e.toMap()).toList(),
+          homeBranchId: user.homeBranchId,
         );
       }
 
@@ -982,6 +984,8 @@ class UserProvider extends ChangeNotifier {
               username: user.username,
               role: user.role,
               permissions: permissions.map((e) => e.toMap()).toList(),
+              password: user.password,
+              homeBranchId: user.homeBranchId,
             );
           }
         } catch (e) {
@@ -994,6 +998,8 @@ class UserProvider extends ChangeNotifier {
           username: user.username,
           role: user.role,
           permissions: permissions.map((e) => e.toMap()).toList(),
+          password: user.password,
+          homeBranchId: user.homeBranchId,
         );
       }
 
@@ -1121,6 +1127,7 @@ class UserProvider extends ChangeNotifier {
             role: user.role,
             parentId: _currentUser!.serverId!,
             permissions: perms.map((e) => e.toMap()).toList(),
+            homeBranchId: user.homeBranchId,
           );
           final serverId = result["user"]?["id"];
           if (serverId != null) {
@@ -1134,6 +1141,7 @@ class UserProvider extends ChangeNotifier {
             username: user.username,
             role: user.role,
             permissions: perms.map((e) => e.toMap()).toList(),
+            homeBranchId: user.homeBranchId,
           );
         }
         await _userService.updateSyncStatus(user.id!, 1);

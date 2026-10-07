@@ -16,6 +16,11 @@ const SidebarComponent = {
           label: "Subscriptions",
           icon: "fas fa-credit-card",
         },
+        {
+          id: "branch-purchases",
+          label: "Branch slots",
+          icon: "fas fa-store",
+        },
         { id: "plans", label: "Plans", icon: "fas fa-tags" },
       ],
     },

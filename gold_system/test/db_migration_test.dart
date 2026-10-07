@@ -81,11 +81,19 @@ void main() {
     // Sync failure queue created.
     expect(await tableExists(db, 'sync_failures'), isTrue);
 
-    // Every syncable table got the columns.
+    // Every syncable table that exists at v5 got the columns. `branches` is
+    // deliberately absent here — it is created by the v10 migration.
+    final absent = <String>[];
     for (final t in DatabaseService.syncableTables) {
+      if (!await tableExists(db, t)) {
+        absent.add(t);
+        continue;
+      }
       expect(await columns(db, t), contains('uuid'),
           reason: '$t should have uuid after migration');
     }
+    expect(absent, ['branches'],
+        reason: 'only the v10 branches table may be missing from a v5 schema');
 
     await db.close();
     await File(path).parent.delete(recursive: true);
@@ -103,11 +111,18 @@ void main() {
         },
       ),
     );
+    final absent = <String>[];
     for (final t in DatabaseService.syncableTables) {
+      if (!await tableExists(db, t)) {
+        absent.add(t);
+        continue;
+      }
       final cols = await columns(db, t);
       expect(cols, containsAll(['uuid', 'isDeleted', 'deletedAt', 'updatedAt']),
           reason: '$t missing sync columns on fresh create');
     }
+    expect(absent, ['branches'],
+        reason: 'only the v10 branches table may be missing from a v5 schema');
     expect(await tableExists(db, 'sync_failures'), isTrue);
     await db.close();
     await File(path).parent.delete(recursive: true);

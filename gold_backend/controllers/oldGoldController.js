@@ -43,12 +43,12 @@ async function ensurePaymentColumns() {
   _paymentColumnsReady = true;
 }
 
-async function ownedCustomer(raw, ownerId) {
+async function ownedCustomer(raw, ownerId, branchId) {
   if (raw == null || raw === "") return null;
   const id = Number(raw);
   const [rows] = await pool.query(
-    `SELECT id FROM customers WHERE id=? AND ownerId=? AND isDeleted=0`,
-    [id, ownerId]
+    `SELECT id FROM customers WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+    [id, ownerId, branchId]
   );
   return rows.length ? id : false;
 }
@@ -70,8 +70,8 @@ exports.getOldGoldPurchases = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT p.*, c.name AS customerName
          FROM old_gold_purchases p LEFT JOIN customers c ON c.id = p.customerId
-        WHERE p.ownerId=? AND p.isDeleted=0 ORDER BY p.id DESC`,
-      [req.ownerId]
+        WHERE p.ownerId=? AND p.branchId=? AND p.isDeleted=0 ORDER BY p.id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, purchases: rows });
   } catch (error) {
@@ -85,8 +85,8 @@ exports.getOldGoldPurchaseById = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT p.*, c.name AS customerName
          FROM old_gold_purchases p LEFT JOIN customers c ON c.id = p.customerId
-        WHERE p.id=? AND p.ownerId=? AND p.isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE p.id=? AND p.ownerId=? AND p.branchId=? AND p.isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Purchase not found" });
@@ -150,7 +150,7 @@ exports.createOldGoldPurchase = async (req, res) => {
   const conn = await pool.getConnection();
   try {
     await ensurePaymentColumns();
-    const customerId = await ownedCustomer(req.body.customerId, req.ownerId);
+    const customerId = await ownedCustomer(req.body.customerId, req.ownerId, req.branchId);
     if (customerId === false) return badRequest(res, "Invalid customer");
     const f = parsePurchase(req, customerId);
     if (f.error) return badRequest(res, f.error);
@@ -159,10 +159,10 @@ exports.createOldGoldPurchase = async (req, res) => {
     await conn.beginTransaction();
     await conn.query(
       `INSERT INTO old_gold_purchases
-        (uuid, ownerId, userId, customerId, grossWeight, stoneWeight, netWeight,
+        (uuid, ownerId, branchId, userId, customerId, grossWeight, stoneWeight, netWeight,
          deductionPercent, finalWeight, purity, weightUnit, rateUsed,
          totalPaid, amountPaid, remainingAmount, paymentStatus)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE customerId=VALUES(customerId), grossWeight=VALUES(grossWeight),
          stoneWeight=VALUES(stoneWeight), netWeight=VALUES(netWeight),
          deductionPercent=VALUES(deductionPercent), finalWeight=VALUES(finalWeight),
@@ -170,7 +170,7 @@ exports.createOldGoldPurchase = async (req, res) => {
          rateUsed=VALUES(rateUsed), totalPaid=VALUES(totalPaid),
          amountPaid=VALUES(amountPaid), remainingAmount=VALUES(remainingAmount),
          paymentStatus=VALUES(paymentStatus), isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, f.customerId, f.grossWeight, f.stoneWeight, f.netWeight,
+      [uuid, req.ownerId, req.branchId, req.userId, f.customerId, f.grossWeight, f.stoneWeight, f.netWeight,
        f.deductionPercent, f.finalWeight, f.purity, f.weightUnit, f.rateUsed,
        f.totalPaid, f.amountPaid, f.remainingAmount, f.paymentStatus]
     );
@@ -178,15 +178,15 @@ exports.createOldGoldPurchase = async (req, res) => {
     // Shop still owes the customer → decrease creditBalance (payable).
     if (f.customerId && f.remainingAmount > 0) {
       await conn.query(
-        `UPDATE customers SET creditBalance = creditBalance - ? WHERE id=? AND ownerId=?`,
-        [f.remainingAmount, f.customerId, req.ownerId]
+        `UPDATE customers SET creditBalance = creditBalance - ? WHERE id=? AND ownerId=? AND branchId=?`,
+        [f.remainingAmount, f.customerId, req.ownerId, req.branchId]
       );
     }
 
     await conn.commit();
     const [rows] = await pool.query(
-      `SELECT * FROM old_gold_purchases WHERE ownerId=? AND uuid=?`,
-      [req.ownerId, uuid]
+      `SELECT * FROM old_gold_purchases WHERE ownerId=? AND branchId=? AND uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({ success: true, message: "Old gold purchase created", purchase: rows[0] });
   } catch (error) {
@@ -202,15 +202,15 @@ exports.updateOldGoldPurchase = async (req, res) => {
   const conn = await pool.getConnection();
   try {
     await ensurePaymentColumns();
-    const customerId = await ownedCustomer(req.body.customerId, req.ownerId);
+    const customerId = await ownedCustomer(req.body.customerId, req.ownerId, req.branchId);
     if (customerId === false) return badRequest(res, "Invalid customer");
     const f = parsePurchase(req, customerId);
     if (f.error) return badRequest(res, f.error);
 
     await conn.beginTransaction();
     const [existing] = await conn.query(
-      `SELECT * FROM old_gold_purchases WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM old_gold_purchases WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (existing.length === 0) {
       await conn.rollback();
@@ -224,31 +224,31 @@ exports.updateOldGoldPurchase = async (req, res) => {
       `UPDATE old_gold_purchases SET customerId=?, grossWeight=?, stoneWeight=?, netWeight=?,
          deductionPercent=?, finalWeight=?, purity=?, weightUnit=?, rateUsed=?,
          totalPaid=?, amountPaid=?, remainingAmount=?, paymentStatus=?
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
       [f.customerId, f.grossWeight, f.stoneWeight, f.netWeight, f.deductionPercent,
        f.finalWeight, f.purity, f.weightUnit, f.rateUsed,
        f.totalPaid, f.amountPaid, f.remainingAmount, f.paymentStatus,
-       req.params.id, req.ownerId]
+       req.params.id, req.ownerId, req.branchId]
     );
 
     // Reverse previous payable, apply new.
     if (prevCustomerId && prevRemaining > 0) {
       await conn.query(
-        `UPDATE customers SET creditBalance = creditBalance + ? WHERE id=? AND ownerId=?`,
-        [prevRemaining, prevCustomerId, req.ownerId]
+        `UPDATE customers SET creditBalance = creditBalance + ? WHERE id=? AND ownerId=? AND branchId=?`,
+        [prevRemaining, prevCustomerId, req.ownerId, req.branchId]
       );
     }
     if (f.customerId && f.remainingAmount > 0) {
       await conn.query(
-        `UPDATE customers SET creditBalance = creditBalance - ? WHERE id=? AND ownerId=?`,
-        [f.remainingAmount, f.customerId, req.ownerId]
+        `UPDATE customers SET creditBalance = creditBalance - ? WHERE id=? AND ownerId=? AND branchId=?`,
+        [f.remainingAmount, f.customerId, req.ownerId, req.branchId]
       );
     }
 
     await conn.commit();
     const [rows] = await pool.query(
-      `SELECT * FROM old_gold_purchases WHERE id=? AND ownerId=?`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM old_gold_purchases WHERE id=? AND ownerId=? AND branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Purchase updated", purchase: rows[0] });
   } catch (error) {
@@ -266,8 +266,8 @@ exports.deleteOldGoldPurchase = async (req, res) => {
     await ensurePaymentColumns();
     await conn.beginTransaction();
     const [existing] = await conn.query(
-      `SELECT * FROM old_gold_purchases WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+      `SELECT * FROM old_gold_purchases WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (existing.length === 0) {
       await conn.rollback();
@@ -278,8 +278,8 @@ exports.deleteOldGoldPurchase = async (req, res) => {
 
     const [result] = await conn.query(
       `UPDATE old_gold_purchases SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       await conn.rollback();
@@ -288,8 +288,8 @@ exports.deleteOldGoldPurchase = async (req, res) => {
 
     if (prev.customerId && prevRemaining > 0) {
       await conn.query(
-        `UPDATE customers SET creditBalance = creditBalance + ? WHERE id=? AND ownerId=?`,
-        [prevRemaining, prev.customerId, req.ownerId]
+        `UPDATE customers SET creditBalance = creditBalance + ? WHERE id=? AND ownerId=? AND branchId=?`,
+        [prevRemaining, prev.customerId, req.ownerId, req.branchId]
       );
     }
 

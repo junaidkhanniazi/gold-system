@@ -12,3 +12,14 @@ gold_backend.zip
 # Remotion video-studio scratch project (586 MB, node_modules is a symlink
 # into another checkout). Lives here for convenience; not part of the app.
 /assan-jewel-video-studio/
+
+# Versioned installer/bundle copies kept beside the canonical
+# gold_system/installer/JewelleryPOSSetup.exe (which stays tracked). Each is a
+# 38-76 MB build output regenerated from the same source, so they bloat the repo
+# and GitHub rejects anything over 100 MB.
+gold_system/installer/JewelleryPOSSetup_*.exe
+gold_system/installer/*.bak.exe
+gold_system/installer/*.aab
+
+# Backend deploy archives — regenerated on demand, not source.
+gold_backend*_deploy.zip

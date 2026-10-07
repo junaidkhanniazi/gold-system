@@ -5,12 +5,12 @@ const { newUuid, badRequest, str, money, weight, round2 } = require("../utils/va
 // balanceAmount is RECOMPUTED server-side = newItemPrice − oldGoldValue (H2);
 // it may legitimately be negative (the shop pays the customer the difference).
 
-async function ownedCustomer(raw, ownerId) {
+async function ownedCustomer(raw, ownerId, branchId) {
   if (raw == null || raw === "") return null;
   const id = Number(raw);
   const [rows] = await pool.query(
-    `SELECT id FROM customers WHERE id=? AND ownerId=? AND isDeleted=0`,
-    [id, ownerId]
+    `SELECT id FROM customers WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+    [id, ownerId, branchId]
   );
   return rows.length ? id : false;
 }
@@ -20,8 +20,8 @@ exports.getExchanges = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT e.*, c.name AS customerName
          FROM exchanges e LEFT JOIN customers c ON c.id = e.customerId
-        WHERE e.ownerId=? AND e.isDeleted=0 ORDER BY e.id DESC`,
-      [req.ownerId]
+        WHERE e.ownerId=? AND e.branchId=? AND e.isDeleted=0 ORDER BY e.id DESC`,
+      [req.ownerId, req.branchId]
     );
     res.json({ success: true, exchanges: rows });
   } catch (error) {
@@ -35,8 +35,8 @@ exports.getExchangeById = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT e.*, c.name AS customerName
          FROM exchanges e LEFT JOIN customers c ON c.id = e.customerId
-        WHERE e.id=? AND e.ownerId=? AND e.isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE e.id=? AND e.ownerId=? AND e.branchId=? AND e.isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (rows.length === 0) {
       return res.status(404).json({ success: false, message: "Exchange not found" });
@@ -72,7 +72,7 @@ function parseExchange(req, customerId) {
 
 exports.createExchange = async (req, res) => {
   try {
-    const customerId = await ownedCustomer(req.body.customerId, req.ownerId);
+    const customerId = await ownedCustomer(req.body.customerId, req.ownerId, req.branchId);
     if (customerId === false) return badRequest(res, "Invalid customer");
     if (customerId == null) return badRequest(res, "Customer is required");
     const f = parseExchange(req, customerId);
@@ -81,22 +81,22 @@ exports.createExchange = async (req, res) => {
 
     await pool.query(
       `INSERT INTO exchanges
-        (uuid, ownerId, userId, customerId, oldGoldWeight, oldGoldPurity, oldGoldRate,
+        (uuid, ownerId, branchId, userId, customerId, oldGoldWeight, oldGoldPurity, oldGoldRate,
          oldGoldValue, newItemPrice, balanceAmount, paymentMethod, paymentStatus, notes)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE customerId=VALUES(customerId), oldGoldWeight=VALUES(oldGoldWeight),
          oldGoldPurity=VALUES(oldGoldPurity), oldGoldRate=VALUES(oldGoldRate),
          oldGoldValue=VALUES(oldGoldValue), newItemPrice=VALUES(newItemPrice),
          balanceAmount=VALUES(balanceAmount), paymentMethod=VALUES(paymentMethod),
          paymentStatus=VALUES(paymentStatus), notes=VALUES(notes), isDeleted=0, deletedAt=NULL`,
-      [uuid, req.ownerId, req.userId, f.customerId, f.oldGoldWeight, f.oldGoldPurity, f.oldGoldRate,
+      [uuid, req.ownerId, req.branchId, req.userId, f.customerId, f.oldGoldWeight, f.oldGoldPurity, f.oldGoldRate,
        f.oldGoldValue, f.newItemPrice, f.balanceAmount, f.paymentMethod, f.paymentStatus, f.notes]
     );
     const [rows] = await pool.query(
       `SELECT e.*, c.name AS customerName
          FROM exchanges e LEFT JOIN customers c ON c.id = e.customerId
-        WHERE e.ownerId=? AND e.uuid=?`,
-      [req.ownerId, uuid]
+        WHERE e.ownerId=? AND e.branchId=? AND e.uuid=?`,
+      [req.ownerId, req.branchId, uuid]
     );
     res.status(201).json({ success: true, message: "Exchange created successfully", exchange: rows[0] });
   } catch (error) {
@@ -107,7 +107,7 @@ exports.createExchange = async (req, res) => {
 
 exports.updateExchange = async (req, res) => {
   try {
-    const customerId = await ownedCustomer(req.body.customerId, req.ownerId);
+    const customerId = await ownedCustomer(req.body.customerId, req.ownerId, req.branchId);
     if (customerId === false) return badRequest(res, "Invalid customer");
     if (customerId == null) return badRequest(res, "Customer is required");
     const f = parseExchange(req, customerId);
@@ -116,9 +116,9 @@ exports.updateExchange = async (req, res) => {
     const [result] = await pool.query(
       `UPDATE exchanges SET customerId=?, oldGoldWeight=?, oldGoldPurity=?, oldGoldRate=?,
          oldGoldValue=?, newItemPrice=?, balanceAmount=?, paymentMethod=?, paymentStatus=?, notes=?
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
       [f.customerId, f.oldGoldWeight, f.oldGoldPurity, f.oldGoldRate, f.oldGoldValue, f.newItemPrice,
-       f.balanceAmount, f.paymentMethod, f.paymentStatus, f.notes, req.params.id, req.ownerId]
+       f.balanceAmount, f.paymentMethod, f.paymentStatus, f.notes, req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Exchange not found" });
@@ -126,8 +126,8 @@ exports.updateExchange = async (req, res) => {
     const [rows] = await pool.query(
       `SELECT e.*, c.name AS customerName
          FROM exchanges e LEFT JOIN customers c ON c.id = e.customerId
-        WHERE e.id=? AND e.ownerId=?`,
-      [req.params.id, req.ownerId]
+        WHERE e.id=? AND e.ownerId=? AND e.branchId=?`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     res.json({ success: true, message: "Exchange updated successfully", exchange: rows[0] });
   } catch (error) {
@@ -140,8 +140,8 @@ exports.deleteExchange = async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE exchanges SET isDeleted=1, deletedAt=NOW()
-        WHERE id=? AND ownerId=? AND isDeleted=0`,
-      [req.params.id, req.ownerId]
+        WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Exchange not found" });

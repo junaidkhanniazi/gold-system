@@ -1,25 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:assan_jewel/core/auth_headers.dart';
 import 'package:assan_jewel/core/json_parsers.dart';
 import 'package:assan_jewel/models/setting_model.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api_constants.dart';
 
 class RemoteSettingsService {
-  /// 🔑 Get Token
-  static Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString("auth_token");
-  }
-
   /// 🔑 Headers
   static Future<Map<String, String>> _headers() async {
-    final token = await _getToken();
-    return {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer $token",
-    };
+    return AuthHeaders.json();
   }
 
   /// ================= GET SETTINGS =================
@@ -95,3 +85,4 @@ class RemoteSettingsService {
     }
   }
 }
+

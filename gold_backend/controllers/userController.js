@@ -17,11 +17,21 @@ exports.createUserWithPermissions = async (req, res) => {
     const password = req.body.password || "";
     const role = str(req.body.role, { max: 20 });
     const permissions = Array.isArray(req.body.permissions) ? req.body.permissions : [];
+    const homeBranchId = req.body.homeBranchId != null
+      ? Number(req.body.homeBranchId)
+      : req.branchId;
 
     if (!name || !username || !email || !password) return badRequest(res, "Missing required fields");
     if (!SUB_ROLES.has(role)) return badRequest(res, "Role must be admin or staff");
     if (password.length < 8) return badRequest(res, "Password must be at least 8 characters");
     if (!EMAIL_RE.test(email)) return badRequest(res, "Invalid email format");
+    if (!homeBranchId) return badRequest(res, "homeBranchId is required for staff");
+
+    const [branchOk] = await pool.query(
+      `SELECT id FROM branches WHERE id=? AND ownerId=? AND isDeleted=0 LIMIT 1`,
+      [homeBranchId, ownerId]
+    );
+    if (!branchOk.length) return badRequest(res, "Invalid homeBranchId");
 
     const [dup] = await pool.query(
       `SELECT id FROM users WHERE email=? OR username=? LIMIT 1`,
@@ -36,9 +46,9 @@ exports.createUserWithPermissions = async (req, res) => {
 
     const userId = await pool.withTransaction(async (conn) => {
       const [r] = await conn.query(
-        `INSERT INTO users (uuid, parentId, name, username, email, password, role, status, tokenVersion)
-         VALUES (?,?,?,?,?,?,?, 'active', 0)`,
-        [uuid, ownerId, name, username, email, hashed, role]
+        `INSERT INTO users (uuid, parentId, name, username, email, password, role, status, tokenVersion, homeBranchId)
+         VALUES (?,?,?,?,?,?,?, 'active', 0, ?)`,
+        [uuid, ownerId, name, username, email, hashed, role, homeBranchId]
       );
       const uid = r.insertId;
       for (const p of permissions) {
@@ -57,7 +67,7 @@ exports.createUserWithPermissions = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "User created successfully",
-      user: { id: userId, name, username, email, role, parentId: ownerId },
+      user: { id: userId, name, username, email, role, parentId: ownerId, homeBranchId },
     });
   } catch (err) {
     if (err && err.code === "ER_DUP_ENTRY") {
@@ -77,8 +87,18 @@ exports.updateUserWithPermissions = async (req, res) => {
     const role = str(req.body.role, { max: 20 });
     const permissions = Array.isArray(req.body.permissions) ? req.body.permissions : [];
     const newPassword = req.body.password;
+    const homeBranchId = req.body.homeBranchId != null
+      ? Number(req.body.homeBranchId)
+      : null;
 
     if (role && !SUB_ROLES.has(role)) return badRequest(res, "Role must be admin or staff");
+    if (!homeBranchId) return badRequest(res, "homeBranchId is required for staff");
+
+    const [branchOk] = await pool.query(
+      `SELECT id FROM branches WHERE id=? AND ownerId=? AND isDeleted=0 LIMIT 1`,
+      [homeBranchId, ownerId]
+    );
+    if (!branchOk.length) return badRequest(res, "Invalid homeBranchId");
 
     const [t] = await pool.query(
       `SELECT id FROM users WHERE id=? AND parentId=?`,
@@ -100,15 +120,15 @@ exports.updateUserWithPermissions = async (req, res) => {
         if (String(newPassword).length < 8) throw new HttpError(400, "Password must be at least 8 characters");
         const hashed = await bcrypt.hash(String(newPassword), 10);
         await conn.query(
-          `UPDATE users SET name=?, username=?, role=?, password=?, tokenVersion=tokenVersion+1
+          `UPDATE users SET name=?, username=?, role=?, password=?, homeBranchId=?, tokenVersion=tokenVersion+1
             WHERE id=? AND parentId=?`,
-          [name, username, role, hashed, targetId, ownerId]
+          [name, username, role, hashed, homeBranchId, targetId, ownerId]
         );
         bumped = true;
       } else {
         await conn.query(
-          `UPDATE users SET name=?, username=?, role=? WHERE id=? AND parentId=?`,
-          [name, username, role, targetId, ownerId]
+          `UPDATE users SET name=?, username=?, role=?, homeBranchId=? WHERE id=? AND parentId=?`,
+          [name, username, role, homeBranchId, targetId, ownerId]
         );
       }
       await conn.query(`DELETE FROM permissions WHERE userId=?`, [targetId]);
@@ -133,7 +153,7 @@ exports.updateUserWithPermissions = async (req, res) => {
 exports.getUsers = async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT id, parentId, name, username, email, role, status
+      `SELECT id, parentId, name, username, email, role, status, homeBranchId
          FROM users WHERE parentId=? AND status<>'inactive'`,
       [req.ownerId]
     );

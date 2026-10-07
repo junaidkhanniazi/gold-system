@@ -12,6 +12,7 @@ const multer = require("multer");
 const pool = require("./models/db");
 const { requireSuperAdmin, verifyToken } = require("./middleware/authMiddleware");
 const { attachOwner } = require("./middleware/attachOwner");
+const { attachBranch } = require("./middleware/attachBranch");
 const {
   checkSubscriptionAccess,
   requireOnlineBackup,
@@ -24,6 +25,7 @@ const subscriptionRoutes = require("./routes/subscriptionRoutes");
 const systemOwnersRoutes = require("./admin_routes/systemOwnersRoutes");
 const systemSubscriptionsRoutes = require("./admin_routes/systemSubscriptionsRoutes");
 const systemPlansRoutes = require("./admin_routes/systemPlansRoutes");
+const systemBranchPurchasesRoutes = require("./admin_routes/systemBranchPurchasesRoutes");
 const systemProfileRoutes = require("./admin_routes/systemProfileRoutes");
 const systemStatsRoutes = require("./admin_routes/systemStatsRoutes");
 const systemReleasesRoutes = require("./admin_routes/systemReleasesRoutes");
@@ -50,6 +52,7 @@ const repairRoutes = require("./routes/repairRoutes");
 const customOrderRoutes = require("./routes/customOrderRoutes");
 const customerLedgerEntryRoutes = require("./routes/customerLedgerEntryRoutes");
 const karigarRoutes = require("./routes/karigarRoutes");
+const branchRoutes = require("./routes/branchRoutes");
 
 const app = express();
 
@@ -147,6 +150,11 @@ app.use(
 );
 app.use(`${API_PREFIX}/system-plans`, requireSuperAdmin, systemPlansRoutes);
 app.use(
+  `${API_PREFIX}/system-branch-purchases`,
+  requireSuperAdmin,
+  systemBranchPurchasesRoutes,
+);
+app.use(
   `${API_PREFIX}/system-profile`,
   requireSuperAdmin,
   systemProfileRoutes
@@ -172,8 +180,8 @@ app.get(`${API_PREFIX}/public/plans`, getPublicPlans);
 app.use(`${API_PREFIX}/auth`, authLimiter, authRoutes);
 
 // Tenant / business surface.
-// Every business router runs through: verifyToken (per-request revocation) →
-// attachOwner (req.ownerId tenant scoping) → and, for writes, checkSubscription.
+// Every business router runs through: verifyToken → attachOwner → attachBranch
+// (per-branch data isolation) → and, for writes, checkSubscription.
 function gateWrites(req, res, next) {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
     return next();
@@ -181,7 +189,8 @@ function gateWrites(req, res, next) {
   return checkSubscriptionAccess(req, res, next);
 }
 const tenant = [verifyToken, attachOwner];
-const tenantWrite = [verifyToken, attachOwner, gateWrites];
+const tenantBranch = [verifyToken, attachOwner, attachBranch];
+const tenantWrite = [verifyToken, attachOwner, attachBranch, gateWrites];
 
 // Subscriptions: only owner-scoped auth — expired owners MUST be able to renew.
 // PUBLIC plan list (landing page + mobile pricing screen). Registered BEFORE the
@@ -194,7 +203,18 @@ app.use(`${API_PREFIX}/subscriptions`, tenant, subscriptionRoutes);
 const accountRoutes = require("./routes/accountRoutes");
 app.use(`${API_PREFIX}/account`, verifyToken, accountRoutes);
 
+// Branches — no attachBranch on the collection (staff filtered in controller).
+// Writes still need an active subscription.
+app.use(
+  `${API_PREFIX}/branches`,
+  verifyToken,
+  attachOwner,
+  gateWrites,
+  branchRoutes,
+);
+
 // Per-module RBAC (requirePermission) gates writes for sub-users; owners bypass.
+// Domain data is isolated per branch via attachBranch.
 app.use(`${API_PREFIX}/settings`, ...tenantWrite, requirePermission("Settings"), settingsRoutes);
 app.use(`${API_PREFIX}/users`, ...tenantWrite, requirePermission("Settings"), userRoutes);
 app.use(`${API_PREFIX}/customers`, ...tenantWrite, requirePermission("Customers"), customerRoutes);
@@ -215,10 +235,12 @@ app.use(`${API_PREFIX}/karigars`, ...tenantWrite, requirePermission("Work"), kar
 app.use(`${API_PREFIX}/releases`, releaseRoutes);
 
 // Sync (desktop only). Gated by online-backup entitlement — server-authoritative.
+// Branch header scopes the pull to the active branch (staff locked to home).
 app.use(
   `${API_PREFIX}/sync`,
   verifyToken,
   attachOwner,
+  attachBranch,
   requireOnlineBackup,
   syncRoutes
 );

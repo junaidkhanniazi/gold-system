@@ -1,4 +1,4 @@
-import 'package:assan_jewel/database/db_helper.dart';
+﻿import 'package:assan_jewel/database/db_helper.dart';
 import 'package:assan_jewel/providers/printer_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,6 +26,7 @@ import 'package:assan_jewel/providers/custom_order_provider.dart';
 import 'package:assan_jewel/providers/karigar_provider.dart';
 import 'package:assan_jewel/providers/sale_provider.dart';
 import 'package:assan_jewel/providers/report_provider.dart';
+import 'package:assan_jewel/providers/branch_provider.dart';
 import 'package:assan_jewel/providers/sync_provider.dart';
 import 'package:assan_jewel/providers/dashboard_provider.dart';
 
@@ -58,6 +59,7 @@ class JewelleryApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ReportProvider()),
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => PrinterProvider()),
+        ChangeNotifierProvider(create: (_) => BranchProvider()),
 
         ChangeNotifierProxyProvider<SubscriptionProvider, UserProvider>(
           create: (context) =>

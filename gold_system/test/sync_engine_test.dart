@@ -35,20 +35,23 @@ void main() {
   sqfliteFfiInit();
   final factory = databaseFactoryFfi;
 
-  Future<Database> openV5() => factory.openDatabase(
+  // The engine syncs every table in its order list, `branches` included, so the
+  // fixture has to carry the v10 multi-branch schema the engine actually meets.
+  Future<Database> openSyncableDb() => factory.openDatabase(
         inMemoryDatabasePath,
         options: OpenDatabaseOptions(
-          version: 5,
+          version: 10,
           onCreate: (db, _) async {
             await DatabaseService.buildBaseSchema(db);
             await DatabaseService.applySyncColumns(db);
+            await DatabaseService.applyBranchColumns(db);
           },
         ),
       );
 
   test('push: parents before children, FK uuids attached, acks cache serverId',
       () async {
-    final db = await openV5();
+    final db = await openSyncableDb();
     final repo = SyncRepository(db);
     final transport = FakeTransport();
     final engine = SyncEngine(repo, transport);
@@ -79,7 +82,7 @@ void main() {
   });
 
   test('pull: applies server upserts and deletions', () async {
-    final db = await openV5();
+    final db = await openSyncableDb();
     final repo = SyncRepository(db);
     // pre-existing synced rows
     await db.insert('customers', {
@@ -114,7 +117,7 @@ void main() {
   });
 
   test('deletes are pushed for locally tombstoned rows', () async {
-    final db = await openV5();
+    final db = await openSyncableDb();
     final repo = SyncRepository(db);
     final transport = FakeTransport();
     final engine = SyncEngine(repo, transport);

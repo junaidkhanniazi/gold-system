@@ -43,33 +43,43 @@ async function seed() {
       if (rows.length) {
         await pool.query(
           `UPDATE plans SET price=?, durationDays=?, type=?, hasOnlineBackup=?,
-             hasMobileApp=?, status=1, isDefault=? WHERE id=?`,
-          [f.price, f.durationDays, f.type, f.hasOnlineBackup, f.hasMobileApp, f.isDefault, rows[0].id]
+             hasMobileApp=?, hasMultiBranch=?, maxBranches=?, status=1, isDefault=? WHERE id=?`,
+          [
+            f.price, f.durationDays, f.type, f.hasOnlineBackup, f.hasMobileApp,
+            f.hasMultiBranch, f.maxBranches, f.isDefault, rows[0].id,
+          ]
         );
         console.log(`↻ updated plan "${name}" (id ${rows[0].id})`);
         return rows[0].id;
       }
       const [res] = await pool.query(
         `INSERT INTO plans
-          (name, price, durationDays, type, hasOnlineBackup, hasMobileApp, status, isDefault)
-         VALUES (?,?,?,?,?,?,1,?)`,
-        [name, f.price, f.durationDays, f.type, f.hasOnlineBackup, f.hasMobileApp, f.isDefault]
+          (name, price, durationDays, type, hasOnlineBackup, hasMobileApp,
+           hasMultiBranch, maxBranches, status, isDefault)
+         VALUES (?,?,?,?,?,?,?,?,1,?)`,
+        [
+          name, f.price, f.durationDays, f.type, f.hasOnlineBackup, f.hasMobileApp,
+          f.hasMultiBranch, f.maxBranches, f.isDefault,
+        ]
       );
       console.log(`✅ created plan "${name}" (id ${res.insertId})`);
       return res.insertId;
     }
 
+    // maxBranches counts the free main branch too, so it is 1 + the extras the
+    // plan may buy (Pro 3, Enterprise 10). Basic stays single-branch: without
+    // cloud backup a second branch could not share data with the first.
     await upsertPlan("Basic", {
-      price: 499, durationDays: 30, type: "monthly",
-      hasOnlineBackup: 0, hasMobileApp: 0, isDefault: 1,
+      price: 999, durationDays: 30, type: "monthly",
+      hasOnlineBackup: 0, hasMobileApp: 0, hasMultiBranch: 0, maxBranches: 1, isDefault: 1,
     });
     await upsertPlan("Pro", {
-      price: 990, durationDays: 30, type: "monthly",
-      hasOnlineBackup: 1, hasMobileApp: 1, isDefault: 0,
+      price: 1999, durationDays: 30, type: "monthly",
+      hasOnlineBackup: 1, hasMobileApp: 1, hasMultiBranch: 1, maxBranches: 4, isDefault: 0,
     });
     await upsertPlan("Enterprise", {
-      price: 9999, durationDays: 365, type: "annual",
-      hasOnlineBackup: 1, hasMobileApp: 1, isDefault: 0,
+      price: 21999, durationDays: 365, type: "annual",
+      hasOnlineBackup: 1, hasMobileApp: 1, hasMultiBranch: 1, maxBranches: 11, isDefault: 0,
     });
 
     // ── 2. Super admin (must reset password on first login) ─────────
