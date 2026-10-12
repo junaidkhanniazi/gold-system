@@ -210,7 +210,7 @@
       .shot-phone img { border-radius: 23px; }
       .tour-tab { transition: color .2s ease, background-color .2s ease, border-color .2s ease; }
       .tour-tab[aria-selected="true"] { background: #0F0F0F; color: #fff; border-color: #0F0F0F; }
-      .tour-stack { display: grid; }
+      .tour-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
       .tour-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; }
       .tour-dots { display: flex; align-items: center; gap: 8px; }
       .tour-arrow { width: 40px; height: 40px; border-radius: 999px; border: 1px solid #E5E2DA; background: #fff; color: #1A1A1A;
@@ -226,7 +226,7 @@
       .tour-dot.is-on { width: 36px; background: #E4D4A8; }
       .tour-dot span { position: absolute; inset: 0; width: 0; background: #A88C4A; border-radius: inherit; }
       .tour-dot.is-on span { width: 100%; }
-      #tour.is-playing .tour-dot.is-on span { width: 0; animation: tour-progress 3s linear forwards; }
+      #tour.is-playing .tour-dot.is-on span { width: 0; animation: tour-progress 2s linear forwards; }
       @keyframes tour-progress { to { width: 100%; } }
       .tour-stack > .tour-panel { grid-area: 1 / 1; transition: opacity .3s ease, visibility .3s; }
       .tour-stack > .tour-panel.is-off { opacity: 0; visibility: hidden; }
@@ -370,7 +370,7 @@
             <div class="lg:col-span-4 order-2 lg:order-1">
               <h3 class="font-serif text-3xl text-ink900 leading-snug">Bill a bridal set in under a minute.</h3>
               <p class="text-textSecondary mt-4 leading-relaxed">Pick the customer and the pieces. Gold value, making charges and stones are worked out at today's rate.</p>
-              <ul class="mt-6 space-y-2.5 text-sm text-ink900">
+              <ul class="hidden lg:block mt-6 space-y-2.5 text-sm text-ink900">
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Rate picked by purity</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Barcode scan and keyboard shortcuts</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Receipt with your logo</li>
@@ -390,7 +390,7 @@
             <div class="lg:col-span-4 order-2 lg:order-1">
               <h3 class="font-serif text-3xl text-ink900 leading-snug">Every piece weighed and tagged.</h3>
               <p class="text-textSecondary mt-4 leading-relaxed">Weight, purity, price and quantity for every piece, with barcode tags ready to print.</p>
-              <ul class="mt-6 space-y-2.5 text-sm text-ink900">
+              <ul class="hidden lg:block mt-6 space-y-2.5 text-sm text-ink900">
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Search by name, barcode or tag</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Purchase and sale value of stock</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Inventory logs for every change</li>
@@ -410,7 +410,7 @@
             <div class="lg:col-span-4 order-2 lg:order-1">
               <h3 class="font-serif text-3xl text-ink900 leading-snug">Buy old gold with the kat on record.</h3>
               <p class="text-textSecondary mt-4 leading-relaxed">Enter weight, purity and the sarafa kat. The app values it at today's rate and gives the customer a receipt.</p>
-              <ul class="mt-6 space-y-2.5 text-sm text-ink900">
+              <ul class="hidden lg:block mt-6 space-y-2.5 text-sm text-ink900">
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Sarafa kat deduction</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Value at the live rate</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Receipt on WhatsApp or PDF</li>
@@ -427,7 +427,7 @@
             <div class="lg:col-span-4 order-2 lg:order-1">
               <h3 class="font-serif text-3xl text-ink900 leading-snug">Today's rate, per tola and per gram.</h3>
               <p class="text-textSecondary mt-4 leading-relaxed">Keep 24K, 22K, 21K and silver rates current. New Sale always bills at the rate for the item's purity.</p>
-              <ul class="mt-6 space-y-2.5 text-sm text-ink900">
+              <ul class="hidden lg:block mt-6 space-y-2.5 text-sm text-ink900">
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Enter per tola or per gram</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Rate history</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Same rates on desktop and mobile</li>
@@ -447,7 +447,7 @@
             <div class="lg:col-span-4 order-2 lg:order-1">
               <h3 class="font-serif text-3xl text-ink900 leading-snug">Know where the month went.</h3>
               <p class="text-textSecondary mt-4 leading-relaxed">Sales, gold, stock and finance reports for any date range, exportable as CSV or PDF.</p>
-              <ul class="mt-6 space-y-2.5 text-sm text-ink900">
+              <ul class="hidden lg:block mt-6 space-y-2.5 text-sm text-ink900">
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Sales and payments</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Gold in and out</li>
                 <li class="flex items-center gap-2"><i class="fas fa-check text-gold700 text-xs"></i>Expenses and balances</li>
@@ -1166,7 +1166,7 @@
         const tabs = Array.from(tour.querySelectorAll('[role="tab"]'));
         const dotsWrap = tour.querySelector(".tour-dots");
         if (!tabs.length) return;
-        const INTERVAL = 3000;
+        const INTERVAL = 2000;
         let current = 0, timer = null, inView = false;
 
         const dots = tabs.map((t, i) => {
