@@ -1,0 +1,126 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="shell.css"><style>
+.content{display:flex;flex-direction:column}
+#screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.pgh{display:flex;align-items:center;padding-bottom:20px}
+.pgh .tt{flex:1}
+.pgh h1{color:var(--ink700)}
+.pgh .sub{color:var(--ink500);margin-top:2px}
+.pgh .acts{display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;gap:6px;border-radius:10px;
+  font-size:12px;font-weight:500;line-height:1;white-space:nowrap;color:var(--ink700)}
+.btn i{font-size:14px}
+.btn.pri{background:var(--gold500);color:var(--ink900)}
+.btn.sec{background:var(--surface0);border:1px solid var(--ink100)}
+.guide{width:32px;height:32px;border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.guide i{font-size:16px}
+.tb{display:flex;align-items:center;margin-bottom:12px}
+.tb .cnt{margin-left:16px;color:var(--ink500)}
+/* AppTable */
+.tbl{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;overflow:hidden}
+.th,.tr{display:flex;align-items:center}
+.th{height:44px;flex:none;background:var(--surface2);border-bottom:1px solid var(--ink100)}
+.body{flex:1;min-height:0;overflow:hidden}
+.tr{min-height:56px;border-bottom:1px solid var(--ink100);background:var(--surface0)}
+.cl{padding:12px 16px;display:flex;align-items:center;flex:none}
+.cl.w130{width:130px}.cl.w110{width:110px}.cl.w70{width:70px}.cl.fx{flex:2;min-width:0}
+.cl.r{justify-content:flex-end}
+.th .cl{gap:4px}
+.th .cl .t-label{color:var(--ink500)}
+.th .cl i{font-size:12px;color:var(--ink300)}
+.th .cl i.on{color:var(--gold700)}
+.rate{font-family:var(--mono);font-size:13px;line-height:18px;font-weight:600;color:var(--ink900)}
+.rate.hl{color:var(--gold800)}
+.mono{font-family:var(--mono);font-size:13px;line-height:18px;color:var(--ink700)}
+.dt{color:var(--ink500)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;border:1px solid var(--successSoft);
+  background:var(--successSoft);color:var(--success);font-size:11px;font-weight:500;line-height:11px}
+.chip .d{width:6px;height:6px;border-radius:50%;background:var(--success)}
+.ria{width:32px;height:32px;margin:0 1px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.ria i{font-size:17px}
+.ft{height:48px;flex:none;padding:0 16px;display:flex;align-items:center;background:var(--surface1);border-top:1px solid var(--ink100)}
+.ft .sp{flex:1}
+.ft .t-label{color:var(--ink500)}
+.dens{display:flex;align-items:center;gap:2px;margin-left:8px}
+.dp{width:28px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.dp i{font-size:14px}.dp.on{background:var(--gold100);color:var(--gold800)}
+.vsep{width:1px;height:18px;background:var(--ink100);margin:0 16px}
+.dd{display:flex;align-items:center;gap:2px;margin-left:8px;font-size:12px;font-weight:500;color:var(--ink700)}
+.dd i{font-size:16px;color:var(--ink500)}
+.nb{width:28px;height:28px;border-radius:6px;border:1px solid var(--ink100);background:var(--surface0);display:flex;align-items:center;justify-content:center}
+.nb i{font-size:16px}
+.pg{margin:0 8px;color:var(--ink700)}
+</style></head>
+<body data-active="Gold Rates"><main id="screen">
+
+<div class="pgh">
+  <div class="tt"><h1 class="t-h1">Gold rates</h1><div class="sub t-body">186 entries · all synced</div></div>
+  <div class="acts">
+    <span class="guide"><i class="mir">help_outline</i></span>
+    <span class="btn"><i class="mio">table_chart</i>CSV</span>
+    <span class="btn"><i class="mio">picture_as_pdf</i>PDF</span>
+    <span class="btn sec"><i class="mio">cloud_sync</i>Sync</span>
+    <span class="btn pri"><i class="mir">add</i>Update rate</span>
+  </div>
+</div>
+
+<div class="tb">
+  <span class="btn sec"><i class="mir">calendar_today</i>All dates</span>
+  <span class="cnt t-small">186 matching</span>
+</div>
+
+<div class="tbl">
+  <div class="th">
+    <div class="cl w130 r"><span class="t-label">24K</span><i class="mir">unfold_more</i></div>
+    <div class="cl w130 r"><span class="t-label">22K</span><i class="mir">unfold_more</i></div>
+    <div class="cl w130 r"><span class="t-label">21K</span><i class="mir">unfold_more</i></div>
+    <div class="cl w130 r"><span class="t-label">SILVER</span><i class="mir">unfold_more</i></div>
+    <div class="cl fx"><span class="t-label">DATE</span><i class="mir on">arrow_downward</i></div>
+    <div class="cl w110"><span class="t-label">STATUS</span></div>
+    <div class="cl w70 r"><span class="t-label"></span></div>
+  </div>
+  <div class="body" id="rows"></div>
+  <div class="ft">
+    <span class="t-small" style="color:var(--ink500)">Showing 1–25 of 186</span>
+    <span class="sp"></span>
+    <span class="t-label">DENSITY</span>
+    <span class="dens"><span class="dp on"><i class="mir">density_medium</i></span><span class="dp"><i class="mir">density_small</i></span></span>
+    <span class="vsep"></span>
+    <span class="t-label">ROWS</span><span class="dd">25<i class="mir">expand_more</i></span>
+    <span style="width:16px"></span>
+    <span class="nb" style="color:var(--ink300)"><i class="mir">chevron_left</i></span>
+    <span class="pg t-smallStrong">Page 1 of 8</span>
+    <span class="nb" style="color:var(--ink700)"><i class="mir">chevron_right</i></span>
+  </div>
+</div>
+
+</main>
+<script>
+// Rates stored per gram. Today = DEMO_DATA (Rs 412,500 / tola 24K), yesterday Rs 409,800 / tola.
+// [day of Oct, time, 24K, 22K, 21K, silver] - newest first (table sorted by Date desc).
+const R = [
+  [12,'10:12',35365,32418,30945,416],
+  [11,'10:04',35134,32206,30742,411],
+  [10,'10:21',35020,32102,30643,409],
+  [9,'09:58',35185,32253,30787,412],
+  [8,'10:09',34960,32047,30590,408],
+  [7,'10:15',34875,31969,30516,406],
+  [6,'09:51',34910,32001,30546,407],
+  [5,'10:02',34730,31836,30389,404],
+  [4,'10:26',34655,31767,30323,403],
+  [3,'10:07',34720,31827,30380,404],
+  [2,'09:55',34580,31698,30258,401],
+  [1,'10:11',34495,31620,30183,400],
+];
+const f = n => n.toLocaleString('en-US');
+document.getElementById('rows').innerHTML = R.map(r => `
+  <div class="tr">
+    <div class="cl w130 r"><span class="rate">Rs ${f(r[2])}</span></div>
+    <div class="cl w130 r"><span class="rate hl">Rs ${f(r[3])}</span></div>
+    <div class="cl w130 r"><span class="rate">Rs ${f(r[4])}</span></div>
+    <div class="cl w130 r"><span class="mono">Rs ${f(r[5])}</span></div>
+    <div class="cl fx"><span class="t-small dt">${r[0]} Oct 2026 · ${r[1]}</span></div>
+    <div class="cl w110"><span class="chip"><span class="d"></span>Synced</span></div>
+    <div class="cl w70 r"><span class="ria"><i class="mio">edit</i></span></div>
+  </div>`).join('');
+</script>
+<script src="shell.js"></script></body></html>

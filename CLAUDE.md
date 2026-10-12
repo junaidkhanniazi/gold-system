@@ -8,7 +8,7 @@ This is a two-project monorepo for a **jewellery shop POS / management SaaS** (p
 
 - **`gold_system/`** — Flutter client. Dart package name is **`assan_jewel`** (so imports are `package:assan_jewel/...`, not `gold_system`). Targets desktop (Windows/Linux/macOS), mobile (Android/iOS), and web from one codebase.
 - **`gold_backend/`** — Node.js (Express 5) + MySQL REST API. The SaaS backend, plus a server-rendered marketing site (landing page, blog, legal pages) in `public/`.
-- **`store_assets/`** — app-store listing collateral (Play Store / App Store screenshots, feature graphics, icons) generated from the app's real screens via `node generate.js`; HTML sources in `html/`, copy in `STORE_LISTING.md`.
+- **`store_assets/`** — app-store listing collateral (Play Store / App Store screenshots, feature graphics, icons) generated from the app's real screens via `node generate.js`; HTML sources in `html/`, copy in `STORE_LISTING.md`. `store_assets/web_screens/` holds raw (unframed) HTML recreations of desktop + mobile screens with shared demo data (`DEMO_DATA.md`, desktop shell in `shell.js`); `node render.js [filter]` renders them via headless Chrome into `gold_backend/public/screenshots/`, which the landing page uses. Re-render when those screens change.
 
 The git repo is rooted at the monorepo top level, but there is no top-level build tooling — each project is built independently.
 

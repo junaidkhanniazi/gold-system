@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile Inventory</title>
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="mobile.css">
+<style>
+/* mobile_inventory_screen.dart */
+.srch{padding:12px}
+.list{padding:0 12px 80px;display:flex;flex-direction:column;gap:8px}
+.ir{background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;padding:12px}
+.ir .top{display:flex;align-items:flex-start}
+.th{width:64px;height:64px;flex:none;border-radius:6px;background:linear-gradient(135deg,var(--gold50),var(--gold100));display:flex;align-items:center;justify-content:center}
+.th i{font-size:22px;color:var(--gold500)}
+.th{overflow:hidden}.th img{width:64px;height:64px;object-fit:cover;display:block}
+.ir .info{flex:1;min-width:0;margin-left:10px}
+.ir .n{font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.ir .c{margin-top:2px;font-size:12px;line-height:16px;color:var(--ink500)}
+.ir .tag{margin-top:4px;display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;color:var(--gold700)}
+.ir .tag i{font-size:12px}
+.ir .sep{margin:10px 0;height:1px;background:var(--ink100)}
+.mets{display:flex}
+.met{flex:1}
+.met .l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500)}
+.met .v{margin-top:2px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink700);white-space:nowrap}
+.acts{margin-top:10px;display:flex;justify-content:flex-end;gap:6px}
+.ai{padding:7px;border-radius:8px;display:flex}
+.ai i{font-size:18px}
+.a1{background:rgba(168,133,63,.12)}.a1 i{color:var(--gold600)}
+.a2{background:rgba(92,96,104,.12)}.a2 i{color:var(--ink500)}
+.a3{background:rgba(138,107,45,.12)}.a3 i{color:var(--gold700)}
+.a4{background:rgba(178,58,47,.12)}.a4 i{color:var(--danger)}
+</style></head>
+<body>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span class="sp"></span><i class="mi">signal_wifi_4_bar</i><i class="mi">signal_cellular_4_bar</i><i class="mi bat">battery_full</i></div>
+  <div class="ab">
+    <div class="abtn"><i class="mir">menu</i></div>
+    <div class="tt"><div class="t">Inventory</div><div class="s">248 items</div></div>
+    <div class="abtn"><i class="mio">filter_alt</i></div>
+    <div class="abtn"><i class="mir">ios_share</i></div>
+    <div class="abtn"><i class="mir">help_outline</i></div>
+  </div>
+  <div class="bd">
+    <div class="srch"><div class="fld"><span class="pre"><i class="mir">search</i></span><span class="hint">Search item, tag or barcode…</span></div></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="fab"><i class="mir">add</i><span>Add item</span></div>
+  <div class="gnav"></div>
+</div>
+<script>
+const items=[
+ ['Bridal Set Kundan','Sets','22k','NJ-1042','54.9','1939926',1],
+ ['Kangan Pair Jaali','Bangles','22k','NJ-1043','31.25','1094108',1],
+ ['Jhumkay Polki','Earrings','21k','NJ-1047','11.3','391640',1],
+ ['Gents Ring Plain','Rings','21k','NJ-1051','7.94','260445',0],
+ ['Rope Chain 20"','Chains','22k','NJ-1053','15.63','542162',1],
+];
+document.getElementById('list').innerHTML=items.map(([n,c,p,t,w,pr,q])=>`
+<div class="ir"><div class="top"><div class="th"><img src="products/${t}.jpg" alt=""></div><div class="info">
+<div class="n ell">${n}</div><div class="c ell">${c} · ${p}</div><div class="tag"><i class="mio">sell</i>${t}</div></div></div>
+<div class="sep"></div>
+<div class="mets"><div class="met"><div class="l">WEIGHT</div><div class="v">${w}g</div></div><div class="met"><div class="l">PRICE</div><div class="v">Rs ${pr}.0</div></div><div class="met"><div class="l">STOCK</div><div class="v">${q}</div></div></div>
+<div class="acts"><div class="ai a1"><i class="mio">visibility</i></div><div class="ai a2"><i class="mio">print</i></div><div class="ai a3"><i class="mio">edit</i></div><div class="ai a4"><i class="mir">delete_outline</i></div></div></div>`).join('');
+</script>
+</body></html>

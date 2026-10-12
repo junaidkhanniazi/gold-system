@@ -1,0 +1,102 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile New Sale</title>
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="mobile.css">
+<style>
+/* mobile_new_sale_screen.dart, scrolled to the end of the sale */
+.pad{padding:12px 12px 24px}
+.st{padding:0 2px;font-size:16px;line-height:24px;font-weight:600;color:var(--ink700)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pc{aspect-ratio:.74;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.pc .im{flex:1;border-radius:12px 12px 0 0;background:linear-gradient(135deg,var(--gold50),var(--gold100));display:flex;align-items:center;justify-content:center}
+.pc .im i{font-size:28px;color:var(--gold500)}
+.pc .im{position:relative;overflow:hidden}.pc .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pc .bt{padding:8px}
+.pc .n{font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.pc .m{margin-top:2px;font-size:12px;line-height:16px;color:var(--ink500)}
+.pc .add{margin-top:8px;padding:7px 0;border-radius:6px;background:rgba(198,161,90,.12);text-align:center;
+  font-size:11px;line-height:14px;font-weight:600;letter-spacing:1.2px;color:var(--gold700)}
+.cust{display:flex;gap:8px}
+.cust .dd{flex:1 1 0;min-width:0;padding:0 12px}
+.cust .btn{flex:none}
+.cust .btn{height:48px}
+.ci{display:flex;align-items:center;padding:10px;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px}
+.ci .b{width:40px;height:40px;border-radius:6px;background:rgba(198,161,90,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.ci .b i{font-size:18px;color:var(--gold700)}
+.ci .t{flex:1;min-width:0;margin-left:10px}
+.ci .n{font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.ci .m{margin-top:2px;font-size:12px;line-height:16px;color:var(--ink500)}
+.ci .del{padding:6px;display:flex}.ci .del i{font-size:20px;color:var(--danger)}
+.bill{padding:12px}
+.brow{display:flex;justify-content:space-between;align-items:center}
+.brow .l{font-size:14px;line-height:20px;color:var(--ink500)}
+.brow .v{font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.gt{display:flex;justify-content:space-between;align-items:center}
+.gt .l{font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.gt .v{font-size:20px;line-height:28px;font-weight:600;color:var(--gold700)}
+.payr{display:flex;gap:8px}
+.payr .dd{flex:2;height:56px;padding:0 12px}
+.payr .fld{flex:3;height:56px;padding-left:12px}
+.full{margin-right:4px;min-width:48px;height:32px;padding:2px 8px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--gold700)}
+</style></head>
+<body>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span class="sp"></span><i class="mi">signal_wifi_4_bar</i><i class="mi">signal_cellular_4_bar</i><i class="mi bat">battery_full</i></div>
+  <div class="ab">
+    <div class="abtn"><i class="mir">menu</i></div>
+    <div class="tt"><div class="t">New sale</div><div class="s">3 in cart</div></div>
+    <div class="abtn"><i class="mir">qr_code_scanner</i></div>
+    <div class="abtn"><i class="mir">help_outline</i></div>
+  </div>
+  <div class="bd end"><div class="pad">
+    <div class="grid">
+      <div class="pc"><div class="im"><img src="products/NJ-1058.jpg" alt=""></div><div class="bt"><div class="n ell">Tikka Jhoomar</div><div class="m ell">8.12g · NJ-1058</div><div class="add">+ ADD</div></div></div>
+      <div class="pc"><div class="im"><img src="products/NJ-1060.jpg" alt=""></div><div class="bt"><div class="n ell">Nath Bridal</div><div class="m ell">2.88g · NJ-1060</div><div class="add">+ ADD</div></div></div>
+      <div class="pc"><div class="im"><img src="products/NJ-1062.jpg" alt=""></div><div class="bt"><div class="n ell">Ladies Ring Diamond</div><div class="m ell">3.64g · NJ-1062</div><div class="add">+ ADD</div></div></div>
+      <div class="pc"><div class="im"><img src="products/NJ-1066.jpg" alt=""></div><div class="bt"><div class="n ell">Bracelet Italian</div><div class="m ell">10.47g · NJ-1066</div><div class="add">+ ADD</div></div></div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="st">Customer</div>
+    <div style="height:8px"></div>
+    <div class="cust">
+      <div class="dd"><div class="v">Ayesha Khan</div><i class="mir">keyboard_arrow_down</i></div>
+      <div class="btn bsec"><i class="mio">person_add_alt_1</i>Add</div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="st">Order items</div>
+    <div style="height:8px"></div>
+    <div class="ci"><div class="b"><i class="mio">shopping_bag</i></div><div class="t"><div class="n ell">Rope Chain 20"</div><div class="m">15.63g · Rs 542162</div></div><div class="del"><i class="mir">delete_outline</i></div></div>
+    <div style="height:8px"></div>
+    <div class="ci"><div class="b"><i class="mio">shopping_bag</i></div><div class="t"><div class="n ell">Locket Ayat-ul-Kursi</div><div class="m">4.21g · Rs 150128</div></div><div class="del"><i class="mir">delete_outline</i></div></div>
+    <div style="height:8px"></div>
+    <div class="ci"><div class="b"><i class="mio">shopping_bag</i></div><div class="t"><div class="n ell">Nath Bridal</div><div class="m">2.88g · Rs 106435</div></div><div class="del"><i class="mir">delete_outline</i></div></div>
+
+    <div style="height:20px"></div>
+    <div class="st">Billing</div>
+    <div style="height:8px"></div>
+    <div class="box bill">
+      <div class="brow"><span class="l">Sub total</span><span class="v">Rs 798725</span></div>
+      <div style="height:12px"></div>
+      <div class="fld"><span class="flab w">Discount</span><span class="pre"><i class="mio">discount</i></span><span class="val"><span class="px">Rs </span>725</span></div>
+      <div style="height:12px"></div>
+      <div class="hr"></div>
+      <div style="height:12px"></div>
+      <div class="gt"><span class="l">Grand total</span><span class="v">Rs 798000</span></div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="st">Payment</div>
+    <div style="height:8px"></div>
+    <div class="payr">
+      <div class="dd"><div class="v st">Cash</div><i class="mir">keyboard_arrow_down</i></div>
+      <div class="fld"><span class="flab">Received</span><span class="val"><span class="px">Rs </span>798000</span><span class="full">FULL</span></div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="btn pri lg full"><i class="mir">check_circle_outline</i>Complete sale</div>
+  </div></div>
+  <div class="gnav"></div>
+</div>
+</body></html>

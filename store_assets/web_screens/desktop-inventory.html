@@ -1,0 +1,167 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="shell.css"><style>
+/* InventoryScreen (screens/inventory/inventory_screen.dart) */
+#screen{height:100%;display:flex;flex-direction:column}
+
+/* PageHeader */
+.ph{display:flex;align-items:center;padding-bottom:20px}
+.ph .tx{flex:1;min-width:0}
+.ph .tt{color:var(--ink700)}
+.ph .st{margin-top:2px;color:var(--ink500)}
+.acts{display:flex;align-items:center;gap:8px}
+.guide{width:32px;height:32px;border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.guide i{font-size:16px}
+.btn{height:32px;padding:0 12px;border-radius:10px;display:flex;align-items:center;gap:6px;font-size:12px;line-height:1;font-weight:500;color:var(--ink700)}
+.btn i{font-size:14px}
+.btn.sec{background:var(--surface0);border:1px solid var(--ink100)}
+.btn.pri{background:var(--gold500);color:var(--ink900)}
+
+/* ScreenKpiStrip */
+.kpis{display:flex;gap:12px;padding-bottom:16px}
+.kpi{flex:1;min-width:0;position:relative;background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;padding:12px;overflow:hidden}
+.kpi .tone{position:absolute;left:0;right:0;top:0;height:3px}
+.kpi .in{min-height:76px}
+.kpi .top{display:flex;align-items:center}
+.kpi .lb{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.kpi .ib{width:24px;height:24px;border-radius:6px;background:var(--gold50);display:flex;align-items:center;justify-content:center;color:var(--gold700)}
+.kpi .ib i{font-size:13px}
+.kpi .v{margin-top:8px;font-family:var(--mono);font-size:18px;line-height:1.2;font-weight:600;color:var(--ink900);white-space:nowrap}
+
+/* Search TextField (theme InputDecoration) */
+.search{height:44px;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center}
+.search i{width:40px;text-align:center;color:var(--ink400)}
+.search span{color:var(--ink300)}
+
+/* AppFilterBar */
+.filters{display:flex;gap:8px;margin-top:8px}
+.fb{height:32px;padding:0 12px;border:1px solid var(--ink100);border-radius:10px;background:var(--surface0);display:flex;align-items:center;color:var(--ink700)}
+.fb i{font-size:14px}
+.fb .l{margin-left:6px;font-size:12px;line-height:16px;font-weight:500;white-space:pre}
+.fb .a{font-size:12px;line-height:16px;margin-right:4px}
+
+/* AppTable */
+.tbl{flex:1;min-height:0;margin-top:12px;background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.th{height:44px;flex:none;background:var(--surface2);border-bottom:1px solid var(--ink100);display:flex;align-items:center}
+.th .c{padding:12px 16px;display:flex;align-items:center;gap:4px;text-transform:uppercase}
+.th .c.r{justify-content:flex-end}
+.th .c i{font-size:12px;color:var(--ink300);text-transform:none;letter-spacing:0}
+.th .c i.on{color:var(--gold700)}
+.body{flex:1;min-height:0;overflow:hidden}
+.tr{min-height:56px;display:flex;align-items:stretch;background:var(--surface0);border-bottom:1px solid var(--ink100)}
+.tr .acc{width:3px;flex:none;background:var(--warning)}
+.tr .c{padding:12px 16px;display:flex;align-items:center;min-width:0}
+.tr .c.r{justify-content:flex-end}
+.sp3{width:3px;flex:none}
+.f3{flex:3 1 0;min-width:0}.f2{flex:2 1 0;min-width:0}
+.w80{width:80px;flex:none}.w100{width:100px;flex:none}.w130{width:130px;flex:none}.w70{width:70px;flex:none}.w110{width:110px;flex:none}.w192{width:192px;flex:none}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mono{font-family:var(--mono);font-size:13px;line-height:18px;color:var(--ink700)}
+.mono.b{font-weight:600}
+.q-d{color:var(--danger)}.q-w{color:var(--warning)}.q-n{color:var(--ink900)}
+.chip{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid;font-size:11px;line-height:1;font-weight:500;white-space:nowrap}
+.chip .d{width:6px;height:6px;border-radius:50%;margin-right:6px}
+.chip.ok{background:var(--successSoft);border-color:var(--successSoft);color:var(--success)}.chip.ok .d{background:var(--success)}
+.chip.wn{background:var(--warningSoft);border-color:var(--warningSoft);color:var(--warning)}.chip.wn .d{background:var(--warning)}
+.ra{display:flex}
+.ra span{width:32px;height:32px;margin:0 1px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.ra span i{font-size:17px}
+.ra span.dg{color:var(--danger)}
+.tf{height:48px;flex:none;padding:0 16px;background:var(--surface1);border-top:1px solid var(--ink100);display:flex;align-items:center}
+.tf .sp{flex:1}
+.pill{width:28px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.pill i{font-size:14px}.pill.on{background:var(--gold100);color:var(--gold800)}
+.vsep{width:1px;height:18px;background:var(--ink100);margin:0 16px}
+.nav{width:28px;height:28px;border-radius:6px;border:1px solid var(--ink100);background:var(--surface0);display:flex;align-items:center;justify-content:center;color:var(--ink700)}
+.nav i{font-size:16px}.nav.off{color:var(--ink300)}
+</style></head>
+<body data-active="Jewellery Items"><main id="screen">
+
+<div class="ph">
+  <div class="tx">
+    <div class="t-h1 tt">Inventory</div>
+    <div class="t-body st">260 items · 1412.6 g · Rs 43,812,450 purchase · 1 pending sync</div>
+  </div>
+  <div class="acts">
+    <div class="guide"><i class="mir">help_outline</i></div>
+    <div class="btn"><i class="mio">table_chart</i>CSV</div>
+    <div class="btn"><i class="mio">picture_as_pdf</i>PDF</div>
+    <div class="btn sec"><i class="mio">cloud_sync</i>Sync</div>
+    <div class="btn pri"><i class="mir">add</i>Add item</div>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="tone" style="background:var(--gold500)"></div><div class="in"><div class="top"><span class="t-label lb">Items</span><span class="ib"><i class="mio">diamond</i></span></div><div class="v">260</div></div></div>
+  <div class="kpi"><div class="tone" style="background:var(--gold500)"></div><div class="in"><div class="top"><span class="t-label lb">Gold weight</span><span class="ib"><i class="mir">scale</i></span></div><div class="v">1412.6 g</div></div></div>
+  <div class="kpi"><div class="in"><div class="top"><span class="t-label lb">Purchase value</span><span class="ib"><i class="mio">account_balance_wallet</i></span></div><div class="v">Rs 43,812,450</div></div></div>
+  <div class="kpi"><div class="in"><div class="top"><span class="t-label lb">Sale value</span><span class="ib"><i class="mio">sell</i></span></div><div class="v">Rs 49,206,300</div></div></div>
+  <div class="kpi"><div class="in"><div class="top"><span class="t-label lb">In stock</span><span class="ib"><i class="mio">inventory_2</i></span></div><div class="v">248</div></div></div>
+  <div class="kpi"><div class="tone" style="background:var(--warning)"></div><div class="in"><div class="top"><span class="t-label lb">Low / out</span><span class="ib"><i class="mir">warning_amber</i></span></div><div class="v">38 / 12</div></div></div>
+</div>
+
+<div class="search"><i class="mir">search</i><span class="t-body">Search by name, barcode or tag…</span></div>
+
+<div class="filters">
+  <div class="fb"><i class="mio">category</i><span class="l">Category: </span><span class="a">All</span><i class="mir">expand_more</i></div>
+  <div class="fb"><i class="mio">workspace_premium</i><span class="l">Purity: </span><span class="a">All</span><i class="mir">expand_more</i></div>
+  <div class="fb"><i class="mio">inventory_2</i><span class="l">Stock: </span><span class="a">All</span><i class="mir">expand_more</i></div>
+  <div class="fb"><i class="mio">cloud_sync</i><span class="l">Sync: </span><span class="a">All</span><i class="mir">expand_more</i></div>
+</div>
+
+<div class="tbl">
+  <div class="th">
+    <div class="sp3"></div>
+    <div class="c f3 t-label">Name<i class="mir on">arrow_upward</i></div>
+    <div class="c f2 t-label">Category<i class="mir">unfold_more</i></div>
+    <div class="c w80 t-label">Purity<i class="mir">unfold_more</i></div>
+    <div class="c w100 r t-label">Weight<i class="mir">unfold_more</i></div>
+    <div class="c w130 r t-label">Price<i class="mir">unfold_more</i></div>
+    <div class="c w70 r t-label">Qty<i class="mir">unfold_more</i></div>
+    <div class="c w110 t-label">Status</div>
+    <div class="c w192 r t-label"></div>
+  </div>
+  <div class="body" id="rows"></div>
+  <div class="tf">
+    <span class="t-small" style="color:var(--ink500)">Showing 1–25 of 260</span>
+    <span class="sp"></span>
+    <span class="t-label">DENSITY</span><span style="width:8px"></span>
+    <span class="pill on"><i class="mir">density_medium</i></span><span style="width:2px"></span>
+    <span class="pill"><i class="mir">density_small</i></span>
+    <span class="vsep"></span>
+    <span class="t-label">ROWS</span><span style="width:8px"></span>
+    <span class="t-smallStrong" style="color:var(--ink700)">25</span><i class="mir" style="font-size:16px;color:var(--ink500)">expand_more</i>
+    <span style="width:16px"></span>
+    <span class="nav off"><i class="mir">chevron_left</i></span>
+    <span class="t-smallStrong" style="margin:0 8px;color:var(--ink700)">Page 1 of 11</span>
+    <span class="nav"><i class="mir">chevron_right</i></span>
+  </div>
+</div>
+
+</main>
+<script>
+// [name, category, purity, netWeight (Dart double toString), salePrice (Dart double toString), qty, synced]
+const ITEMS = [
+  ['Bracelet Italian', 'Bracelets', '21k', '10.47', '346500.0', 5, false],
+  ['Bridal Set Kundan', 'Sets', '22k', '54.9', '1940000.0', 1, true],
+  ['Gents Ring Plain', 'Rings', '21k', '7.94', '260500.0', 0, true],
+  ['Jhumkay Polki', 'Earrings', '21k', '11.3', '391600.0', 3, true],
+  ['Kangan Pair Jaali', 'Bangles', '22k', '31.25', '1094000.0', 2, true],
+  ['Ladies Ring Diamond', 'Rings', '18k', '3.64', '185000.0', 3, true],
+  ['Locket Ayat-ul-Kursi', 'Pendants', '22k', '4.21', '150100.0', 6, true],
+  ['Nath Bridal', 'Nose pins', '22k', '2.88', '106400.0', 2, true],
+  ['Rope Chain 20"', 'Chains', '22k', '15.63', '542200.0', 4, true],
+  ['Tikka Jhoomar', 'Sets', '21k', '8.12', '278900.0', 1, true],
+];
+const qc = q => q <= 1 ? 'q-d' : q <= 3 ? 'q-w' : 'q-n';
+document.getElementById('rows').innerHTML = ITEMS.map(([n, c, p, w, pr, q, s]) => `
+  <div class="tr">${s ? '' : '<div class="acc"></div>'}
+    <div class="c f3"><span class="t-bodyStrong ell" style="color:var(--ink700)">${n}</span></div>
+    <div class="c f2"><span class="t-body ell">${c}</span></div>
+    <div class="c w80"><span class="t-body">${p}</span></div>
+    <div class="c w100 r"><span class="mono">${w} g</span></div>
+    <div class="c w130 r"><span class="mono b">${pr}</span></div>
+    <div class="c w70 r"><span class="mono b ${qc(q)}">${q}</span></div>
+    <div class="c w110"><span class="chip ${s ? 'ok' : 'wn'}"><span class="d"></span>${s ? 'Synced' : 'Pending'}</span></div>
+    <div class="c w192 r"><div class="ra"><span><i class="mio">visibility</i></span><span><i class="mio">print</i></span><span><i class="mio">edit</i></span><span class="dg"><i class="mir">delete_outline</i></span></div></div>
+  </div>`).join('');
+</script>
+<script src="shell.js"></script></body></html>

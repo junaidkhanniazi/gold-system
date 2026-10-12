@@ -1,0 +1,171 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="shell.css"><style>
+/* dashboard.dart: SingleChildScrollView padding LTRB(4,4,4,32) */
+#screen{padding:4px 4px 32px}
+.pgh{display:flex;align-items:center;padding-bottom:20px}
+.pgh .tt{flex:1}
+.pgh h1{color:var(--ink700)}
+.pgh .sub{color:var(--ink500);margin-top:2px}
+.pgh .acts{display:flex;align-items:center;gap:8px}
+/* AppButton */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;gap:8px;border-radius:10px;
+  font-size:14px;font-weight:500;line-height:1;white-space:nowrap}
+.btn i{font-size:16px}
+.btn.sm{height:32px;padding:0 12px;gap:6px;font-size:12px}.btn.sm i{font-size:14px}
+.btn.pri{background:var(--gold500);color:var(--ink900)}
+.btn.sec{background:var(--surface0);border:1px solid var(--ink100);color:var(--ink700)}
+.guide{width:32px;height:32px;border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.guide i{font-size:16px}
+/* AppCard */
+.card{background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;padding:16px;position:relative;overflow:hidden}
+.card.inv{background:var(--ink900);border-color:var(--onInkDivider);padding:24px}
+.card .tone{position:absolute;left:0;right:0;top:0;height:3px;background:var(--gold500)}
+/* Hero row */
+.hero{display:flex;gap:16px;align-items:stretch}
+.hero .rd{flex:3;min-width:0}.hero .pd{flex:2;min-width:0}
+.rd .top{display:flex;align-items:flex-start}
+.rd .top .l{flex:1}
+.rd .lbl{color:var(--gold400)}
+.rd .big{display:flex;align-items:flex-end;margin-top:8px}
+.rd .big .v{color:var(--onInkHigh)}
+.rd .big .u{color:var(--onInkMedium);margin-left:8px;padding-bottom:6px}
+.pill{margin-left:12px;margin-bottom:5px;display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:6px;
+  background:rgba(47,143,94,.16);color:var(--success)}
+.pill i{font-size:13px}
+.rd .note{color:var(--onInkMedium);margin-top:4px}
+.rd .hr{height:1px;background:var(--onInkDivider);margin:20px 0 16px}
+.rd .cols{display:flex;align-items:flex-start}
+.rd .col{flex:1}
+.rd .vdiv{width:1px;height:74px;margin:0 16px;background:var(--onInkDivider)}
+.rd .col .h{color:var(--onInkLow);margin-bottom:8px}
+.rd .rr{display:flex;padding:2px 0}
+.rd .rr .k{flex:1;color:var(--onInkMedium)}
+.rd .rr .n{font-family:var(--mono);font-size:14px;line-height:18px;font-weight:600;color:var(--onInkHigh);align-self:center}
+.rd .col.mut .rr .n{color:var(--onInkMedium)}
+/* AppChip */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid;font-size:12px;font-weight:500;line-height:12px;white-space:nowrap}
+.chip .d{width:6px;height:6px;border-radius:50%}
+.chip.gold{background:var(--gold50);border-color:var(--gold100);color:var(--gold800)}.chip.gold .d{background:var(--gold500)}
+.chip.warn{background:var(--warningSoft);border-color:var(--warningSoft);color:var(--warning)}.chip.warn .d{background:var(--warning)}
+.chip.dense{padding:3px 8px;font-size:11px;line-height:11px}
+/* Pending today */
+.pd .hd{display:flex;align-items:center;margin-bottom:16px}
+.pd .hd .t-label{flex:1}
+.prow{display:flex;align-items:center}
+.ibox{width:32px;height:32px;border-radius:6px;background:var(--gold50);display:flex;align-items:center;justify-content:center;color:var(--gold700)}
+.ibox i{font-size:16px}
+.prow .t-body{flex:1;margin-left:12px}
+.prow .c{font-family:var(--mono);font-size:16px;line-height:18px;font-weight:600;color:var(--ink900)}
+.dv{height:1px;background:var(--ink100);margin:11.5px 0}
+/* Section */
+.sec-t{color:var(--ink700);margin-bottom:12px}
+.secn{margin-bottom:24px}
+/* Overview grid: 4 cols (w<1280), childAspectRatio 1.7, spacing 12 */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{padding:12px;aspect-ratio:1.7}
+.stat .r1{display:flex;align-items:center}
+.stat .r1 .t-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .sib{width:24px;height:24px;border-radius:6px;background:var(--gold50);display:flex;align-items:center;justify-content:center;color:var(--gold700)}
+.stat .sib i{font-size:13px}
+.stat .v{margin-top:8px;font-family:var(--mono);font-size:18px;line-height:1.2;font-weight:600;color:var(--ink900)}
+.stat .dl{margin-top:4px;display:flex;align-items:center;gap:2px;color:var(--ink500)}
+.stat .dl i{font-size:14px}
+/* Category grid (3 cols at 1144px) */
+.cmeta{display:flex;margin-bottom:12px}
+.cmeta .a{flex:1;color:var(--ink500)}.cmeta .b{color:var(--gold700)}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cc .r{display:flex;align-items:flex-start;gap:8px}
+.cc .r .t-h3{flex:1;color:var(--ink700)}
+.cc .m{display:flex;margin-top:12px}
+.cc .m>div{flex:1}
+.cc .m .n{font-family:var(--mono);font-size:20px;line-height:18px;font-weight:700;color:var(--ink700)}
+.cc .m .s{color:var(--ink500)}
+</style></head>
+<body data-active="Dashboard"><main id="screen">
+
+<div class="pgh">
+  <div class="tt"><h1 class="t-h1">Good morning</h1><div class="sub t-body">Monday, 12 Oct 2026</div></div>
+  <div class="acts">
+    <span class="btn sec sm"><i class="mir">calendar_today</i>Today</span>
+    <span style="width:8px"></span>
+    <span class="btn pri"><i class="mir">point_of_sale</i>New sale</span>
+    <span style="width:8px"></span>
+    <span class="guide"><i class="mir">help_outline</i></span>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="card inv rd">
+    <div class="top">
+      <div class="l">
+        <div class="t-label lbl">TODAY'S GOLD RATE</div>
+        <div class="big">
+          <span class="t-display v">35,365</span><span class="t-body u">/g · 24K</span>
+          <span class="pill t-smallStrong"><i class="mir">arrow_upward</i>+231 vs yesterday</span>
+        </div>
+        <div class="t-body note">Applied automatically across POS, old gold and exchange.</div>
+      </div>
+      <span class="btn pri" style="margin-left:16px"><i class="mir">edit</i>Update today's rate</span>
+    </div>
+    <div class="hr"></div>
+    <div class="cols">
+      <div class="col">
+        <div class="t-label h">TODAY</div>
+        <div class="rr"><span class="k t-body">22K</span><span class="n">32,418</span></div>
+        <div class="rr"><span class="k t-body">21K</span><span class="n">30,945</span></div>
+        <div class="rr"><span class="k t-body">Silver</span><span class="n">416</span></div>
+      </div>
+      <div class="vdiv"></div>
+      <div class="col mut">
+        <div class="t-label h">PREVIOUS · 11 OCT</div>
+        <div class="rr"><span class="k t-body">24K</span><span class="n">35,134</span></div>
+        <div class="rr"><span class="k t-body">22K</span><span class="n">32,206</span></div>
+        <div class="rr"><span class="k t-body">21K</span><span class="n">30,742</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card pd">
+    <div class="hd"><span class="t-label">Pending today</span><span class="chip gold"><span class="d"></span>10 open</span></div>
+    <div class="prow"><span class="ibox"><i class="mir">build</i></span><span class="t-body">Repairs</span><span class="c">3</span></div>
+    <div class="dv"></div>
+    <div class="prow"><span class="ibox"><i class="mir">design_services</i></span><span class="t-body">Custom orders</span><span class="c">4</span></div>
+    <div class="dv"></div>
+    <div class="prow"><span class="ibox"><i class="mir">workspace_premium</i></span><span class="t-body">Old gold today</span><span class="c">3</span></div>
+  </div>
+</div>
+<div style="height:24px"></div>
+
+<div class="secn">
+  <div class="t-h3 sec-t">Today's overview</div>
+  <div class="grid">
+    <div class="card stat"><span class="tone"></span><div class="r1"><span class="t-label">GOLD IN SHOP</span><span class="sib"><i class="mir">scale</i></span></div>
+      <div class="v">1412.6 g</div><div class="dl"><i class="mir">remove</i><span class="t-smallStrong">Jew 1394.2g · Old 18.4g</span></div></div>
+    <div class="card stat"><span class="tone"></span><div class="r1"><span class="t-label">PURCHASE VALUE</span><span class="sib"><i class="mir">account_balance_wallet</i></span></div>
+      <div class="v">43,812,400</div><div class="dl"><i class="mir">remove</i><span class="t-smallStrong">Jew 43,300,100 · Old 512,300</span></div></div>
+    <div class="card stat"><span class="tone"></span><div class="r1"><span class="t-label">SALES AMOUNT</span><span class="sib"><i class="mir">shopping_bag</i></span></div>
+      <div class="v">1,184,600</div></div>
+    <div class="card stat"><div class="r1"><span class="t-label">PAYMENTS</span><span class="sib"><i class="mir">payments</i></span></div>
+      <div class="v">992,350</div></div>
+    <div class="card stat"><div class="r1"><span class="t-label">EXPENSES</span><span class="sib"><i class="mir">money_off</i></span></div>
+      <div class="v">14,500</div></div>
+    <div class="card stat"><div class="r1"><span class="t-label">PROFIT</span><span class="sib"><i class="mir">trending_up</i></span></div>
+      <div class="v">86,400</div></div>
+    <div class="card stat"><div class="r1"><span class="t-label">SALES COUNT</span><span class="sib"><i class="mir">receipt_long</i></span></div>
+      <div class="v">6</div></div>
+  </div>
+</div>
+
+<div class="secn">
+  <div class="t-h3 sec-t">Stock by category</div>
+  <div class="cmeta"><span class="a t-body">8 categories · 248 pieces on hand</span><span class="b t-bodyStrong">Total value 52,486,900</span></div>
+  <div class="cgrid">
+    <div class="card cc"><div class="r"><span class="ibox"><i class="mir">category</i></span><span class="t-h3">Sets</span><span class="chip warn dense"><span class="d"></span>1 low</span></div>
+      <div class="m"><div><div class="n">24</div><div class="s t-small">products</div></div><div><div class="n">26</div><div class="s t-small">pieces</div></div></div></div>
+    <div class="card cc"><div class="r"><span class="ibox"><i class="mir">category</i></span><span class="t-h3">Bangles</span></div>
+      <div class="m"><div><div class="n">31</div><div class="s t-small">products</div></div><div><div class="n">38</div><div class="s t-small">pieces</div></div></div></div>
+    <div class="card cc"><div class="r"><span class="ibox"><i class="mir">category</i></span><span class="t-h3">Earrings</span></div>
+      <div class="m"><div><div class="n">46</div><div class="s t-small">products</div></div><div><div class="n">52</div><div class="s t-small">pieces</div></div></div></div>
+  </div>
+</div>
+
+</main><script src="shell.js"></script></body></html>

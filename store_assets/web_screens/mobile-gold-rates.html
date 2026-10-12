@@ -1,0 +1,49 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile Gold Rates</title>
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="mobile.css">
+<style>
+/* mobile_gold_rates_screen.dart */
+.flt{padding:12px 12px 8px}
+.list{padding:0 12px 80px;display:flex;flex-direction:column;gap:8px}
+.rc{background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;overflow:hidden}
+.rc .hd{padding:10px 12px;background:var(--surface1);border-radius:12px 12px 0 0;display:flex;align-items:center}
+.rc .hd>i{font-size:14px;color:var(--ink500)}
+.rc .hd .d{flex:1;margin-left:6px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.rc .ed{padding:7px;border-radius:8px;background:rgba(198,161,90,.14);display:flex}
+.rc .ed i{font-size:16px;color:var(--gold700)}
+.rc .bdy{padding:12px;display:flex;justify-content:space-around}
+.ch{display:flex;flex-direction:column;align-items:center}
+.ch .l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500)}
+.ch .v{margin-top:4px;font-size:14px;line-height:20px;font-weight:500;color:var(--gold700)}
+.ch .u{margin-top:2px;font-size:9px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500)}
+</style></head>
+<body>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span class="sp"></span><i class="mi">signal_wifi_4_bar</i><i class="mi">signal_cellular_4_bar</i><i class="mi bat">battery_full</i></div>
+  <div class="ab">
+    <div class="abtn"><i class="mir">menu</i></div>
+    <div class="tt"><div class="t">Gold rates</div><div class="s">186 entries</div></div>
+  </div>
+  <div class="bd">
+    <div class="flt"><div class="btn bsec full"><i class="mir">calendar_today</i>Filter by date</div></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="fab"><i class="mir">add</i><span>New rate</span></div>
+  <div class="gnav"></div>
+</div>
+<script>
+// Stored per-gram rates (GoldCalc.rateToPerGram), newest first.
+const rows=[
+ ['12 Oct 2026',35365,32418,30945,416],
+ ['11 Oct 2026',35134,32206,30742,414],
+ ['10 Oct 2026',35050,32129,30669,414],
+ ['09 Oct 2026',35185,32253,30787,412],
+ ['08 Oct 2026',34970,32056,30599,410],
+ ['07 Oct 2026',34885,31978,30524,409],
+ ['06 Oct 2026',34760,31863,30415,407],
+];
+document.getElementById('list').innerHTML=rows.map(([d,a,b,c,s])=>`
+<div class="rc"><div class="hd"><i class="mir">calendar_today</i><span class="d">${d}</span><div class="ed"><i class="mio">edit</i></div></div>
+<div class="bdy">${[['24K',a],['22K',b],['21K',c],['SILVER',s]].map(([l,v])=>`<div class="ch"><div class="l">${l}</div><div class="v">${v}</div><div class="u">PKR</div></div>`).join('')}</div></div>`).join('');
+</script>
+</body></html>

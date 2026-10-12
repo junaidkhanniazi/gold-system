@@ -1,0 +1,140 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"><style>
+/* OldGoldScreen (screens/old_gold/old_gold_screen.dart) */
+#screen{height:100%;display:flex;flex-direction:column;min-width:0}
+
+/* PageHeader */
+.ph{display:flex;align-items:center;padding-bottom:20px}
+.ph .tx{flex:1;min-width:0}
+.ph .tt{color:var(--ink700)}
+.ph .st{margin-top:2px;color:var(--ink500)}
+.acts{display:flex;align-items:center;gap:8px}
+.guide{width:32px;height:32px;border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.guide i{font-size:16px}
+.btn{height:32px;padding:0 12px;border-radius:10px;display:flex;align-items:center;gap:6px;font-size:12px;line-height:1;font-weight:500;color:var(--ink700)}
+.btn i{font-size:14px}
+.btn.sec{background:var(--surface0);border:1px solid var(--ink100)}
+.btn.pri{background:var(--gold500);color:var(--ink900)}
+
+/* AppSearchBar (theme InputDecoration) */
+.search{height:44px;flex:none;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center}
+.search i{width:40px;text-align:center;color:var(--ink400)}
+.search span{color:var(--ink300)}
+
+/* AppTable */
+.tbl{flex:1;min-height:0;min-width:0;margin-top:12px;background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.th{height:44px;flex:none;background:var(--surface2);border-bottom:1px solid var(--ink100);display:flex;align-items:center}
+.th .c{padding:12px 16px;display:flex;align-items:center;gap:4px;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.th .c.r{justify-content:flex-end}
+.th .c i{font-size:12px;color:var(--ink300);text-transform:none;letter-spacing:0}
+.th .c .lt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.body{flex:1;min-height:0;overflow:hidden}
+.tr{min-height:56px;display:flex;align-items:stretch;background:var(--surface0);border-bottom:1px solid var(--ink100)}
+.tr .acc{width:3px;flex:none;background:var(--warning)}
+.tr .c{padding:12px 16px;display:flex;align-items:center;min-width:0}
+.tr .c.r{justify-content:flex-end}
+.sp3{width:3px;flex:none}
+.th .c.f3,.tr .c.f3{flex:3 1 0;min-width:0}
+.w130{width:130px;flex:none}.w120{width:120px;flex:none}.w110{width:110px;flex:none}.w100{width:100px;flex:none}.w192{width:192px;flex:none}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mono{font-family:var(--mono);font-size:13px;line-height:18px;color:var(--ink700);white-space:nowrap}
+.mono.b{font-weight:600}
+.chip{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid;font-size:11px;line-height:1;font-weight:500;white-space:nowrap}
+.chip.ok{background:var(--successSoft);border-color:var(--successSoft);color:var(--success)}
+.chip.wn{background:var(--warningSoft);border-color:var(--warningSoft);color:var(--warning)}
+.chip.dg{background:var(--dangerSoft);border-color:var(--dangerSoft);color:var(--danger)}
+/* _Actions: FittedBox(scaleDown) of 5 x (32 + 2 margin) = 170px into 160px */
+.ra{display:flex;transform:scale(.9412);transform-origin:right center}
+.ra span{width:32px;height:32px;margin:0 1px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.ra span i{font-size:17px}
+.ra span .fa-whatsapp{font-size:14px;color:#25D366}
+.ra span.dg{color:var(--danger)}
+.tf{height:48px;flex:none;padding:0 16px;background:var(--surface1);border-top:1px solid var(--ink100);display:flex;align-items:center}
+.tf .sp{flex:1}
+.pill{width:28px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.pill i{font-size:14px}.pill.on{background:var(--gold100);color:var(--gold800)}
+.vsep{width:1px;height:18px;background:var(--ink100);margin:0 16px}
+.nav{width:28px;height:28px;border-radius:6px;border:1px solid var(--ink100);background:var(--surface0);display:flex;align-items:center;justify-content:center;color:var(--ink700)}
+.nav i{font-size:16px}.nav.off{color:var(--ink300)}
+</style></head>
+<body data-active="Old Gold Purchase"><main id="screen">
+
+<div class="ph">
+  <div class="tx">
+    <div class="t-h1 tt">Old gold purchases</div>
+    <div class="t-body st">37 purchases · 1 pending sync</div>
+  </div>
+  <div class="acts">
+    <div class="guide"><i class="mir">help_outline</i></div>
+    <div class="btn"><i class="mio">table_chart</i>CSV</div>
+    <div class="btn"><i class="mio">picture_as_pdf</i>PDF</div>
+    <div class="btn sec"><i class="mio">cloud_sync</i>Sync</div>
+    <div class="btn pri"><i class="mir">add</i>Record purchase</div>
+  </div>
+</div>
+
+<div class="search"><i class="mir">search</i><span class="t-body">Search by customer…</span></div>
+
+<div class="tbl">
+  <div class="th">
+    <div class="sp3"></div>
+    <div class="c f3 t-label"><span class="lt">Customer</span><i class="mir">unfold_more</i></div>
+    <div class="c w130 r t-label"><span class="lt">Pure Gold</span><i class="mir">unfold_more</i></div>
+    <div class="c w120 r t-label"><span class="lt">Rate</span><i class="mir">unfold_more</i></div>
+    <div class="c w120 r t-label"><span class="lt">Total due</span><i class="mir">unfold_more</i></div>
+    <div class="c w120 r t-label"><span class="lt">Still to pay</span><i class="mir">unfold_more</i></div>
+    <div class="c w110 t-label"><span class="lt">Date</span><i class="mir">unfold_more</i></div>
+    <div class="c w100 t-label"><span class="lt">Payout</span></div>
+    <div class="c w100 t-label"><span class="lt">Sync</span></div>
+    <div class="c w192 r t-label"></div>
+  </div>
+  <div class="body" id="rows"></div>
+  <div class="tf">
+    <span class="t-small" style="color:var(--ink500)">Showing 1–25 of 37</span>
+    <span class="sp"></span>
+    <span class="t-label">DENSITY</span><span style="width:8px"></span>
+    <span class="pill on"><i class="mir">density_medium</i></span><span style="width:2px"></span>
+    <span class="pill"><i class="mir">density_small</i></span>
+    <span class="vsep"></span>
+    <span class="t-label">ROWS</span><span style="width:8px"></span>
+    <span class="t-smallStrong" style="color:var(--ink700)">25</span><i class="mir" style="font-size:16px;color:var(--ink500)">expand_more</i>
+    <span style="width:16px"></span>
+    <span class="nav off"><i class="mir">chevron_left</i></span>
+    <span class="t-smallStrong" style="margin:0 8px;color:var(--ink700)">Page 1 of 2</span>
+    <span class="nav"><i class="mir">chevron_right</i></span>
+  </div>
+</div>
+
+</main>
+<script>
+// Provider order = local `id DESC` (newest first). Pure gold = net x karat/24
+// (GoldCalc.valuateOldGold); rate = per-gram rate for that karat.
+// [customer|null, pureGold, rate, totalDue, stillToPay, date, status, synced]
+const fmt = n => 'Rs ' + n.toLocaleString('en-US');
+const ROWS = [
+  ['Rabia Noor', '2.61', 26524, 80900, 0, '12 Oct', 'paid', false],
+  ['Kashif Mehmood', '4.48', 30945, 151800, 51800, '12 Oct', 'partial', true],
+  ['Mehwish Iqbal', '8.98', 32418, 279600, 0, '12 Oct', 'paid', true],
+  ['Ayesha Khan', '11.37', 32206, 349435, 0, '11 Oct', 'paid', true],
+  ['Usman Tariq', '5.91', 30710, 181381, 31381, '10 Oct', 'partial', true],
+  ['Bilal Ahmed', '3.94', 32150, 120964, 0, '9 Oct', 'paid', true],
+  ['Sana Rafiq', '5.91', 26320, 181476, 0, '7 Oct', 'paid', true],
+  ['Fahad Qureshi', '2.50', 34980, 76519, 0, '5 Oct', 'paid', true],
+  ['Mehwish Iqbal', '3.41', 30600, 104423, 0, '3 Oct', 'paid', true],
+  [null, '1.70', 32050, 51881, 0, '2 Oct', 'paid', true],
+];
+const tone = s => s === 'paid' ? 'ok' : s === 'partial' ? 'wn' : 'dg';
+document.getElementById('rows').innerHTML = ROWS.map(([n, pg, rate, tot, rem, d, st, sy]) => `
+  <div class="tr">${sy ? '' : '<div class="acc"></div>'}
+    <div class="c f3">${n ? `<span class="t-bodyStrong ell" style="color:var(--ink700)">${n}</span>` : '<span class="t-body ell" style="color:var(--ink500)">Walk-in</span>'}</div>
+    <div class="c w130 r"><span class="mono">${pg} g</span></div>
+    <div class="c w120 r"><span class="mono">${fmt(rate)}</span></div>
+    <div class="c w120 r"><span class="mono b">${fmt(tot)}</span></div>
+    <div class="c w120 r"><span class="mono" style="color:${rem > 0 ? 'var(--warning)' : 'var(--ink500)'}">${fmt(rem)}</span></div>
+    <div class="c w110"><span class="t-small" style="color:var(--ink500)">${d}</span></div>
+    <div class="c w100"><span class="chip ${tone(st)}">${st}</span></div>
+    <div class="c w100"><span class="chip ${sy ? 'ok' : 'wn'}">${sy ? 'Synced' : 'Pending'}</span></div>
+    <div class="c w192 r"><div class="ra"><span><i class="mio">visibility</i></span><span><i class="fa-brands fa-whatsapp"></i></span><span><i class="mio">picture_as_pdf</i></span><span><i class="mio">edit</i></span><span class="dg"><i class="mir">delete_outline</i></span></div></div>
+  </div>`).join('');
+</script>
+<script src="shell.js"></script></body></html>

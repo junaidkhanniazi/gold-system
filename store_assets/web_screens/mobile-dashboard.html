@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile Dashboard</title>
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="mobile.css">
+<style>
+/* mobile_dashboard_screen.dart */
+.pad{padding:16px 16px 24px}
+.chip-on{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:20px;flex:none;
+  background:rgba(47,143,94,.18);border:1px solid rgba(47,143,94,.4)}
+.chip-on .d{width:7px;height:7px;border-radius:50%;background:var(--success)}
+.chip-on span{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--success)}
+
+.rb{padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,var(--ink900),var(--ink800));
+  box-shadow:0 6px 14px rgba(15,17,21,.2);display:flex;align-items:center}
+.rb .ic{width:38px;height:38px;border-radius:6px;background:rgba(198,161,90,.18);display:flex;align-items:center;justify-content:center;flex:none}
+.rb .ic i{font-size:18px;color:var(--gold400)}
+.rb .rates{flex:1;display:flex;align-items:center;justify-content:space-evenly;margin-left:12px}
+.rb .ri{display:flex;flex-direction:column;align-items:center}
+.rb .ri .l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:rgba(255,255,255,.6)}
+.rb .ri .v{margin-top:2px;font-size:14px;line-height:20px;font-weight:500;color:#fff;white-space:nowrap}
+.rb .vd{width:1px;height:30px;background:rgba(255,255,255,.12)}
+.rb .ed{margin-left:8px;font-size:15px;color:var(--gold400)}
+.chg{margin-top:8px;display:flex;align-items:center;gap:6px}
+.chg i{font-size:14px;color:var(--success)}
+.chg span{font-size:12px;line-height:16px;color:var(--ink500)}
+
+.st{padding:0 4px;font-size:16px;line-height:24px;font-weight:600;color:var(--ink700)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qt{aspect-ratio:.95;padding:8px;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+.qt .b{width:40px;height:40px;border-radius:6px;background:rgba(198,161,90,.14);display:flex;align-items:center;justify-content:center}
+.qt .b i{font-size:20px;color:var(--gold700)}
+.qt .n{margin-top:6px;font-size:12px;line-height:16px;font-weight:500;color:var(--ink700)}
+
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stile{aspect-ratio:1.75;padding:12px;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;
+  display:flex;flex-direction:column;justify-content:space-between}
+.stile .r{display:flex;align-items:center;justify-content:space-between}
+.stile .l{flex:1;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stile .ib{padding:5px;border-radius:6px;display:flex}
+.stile .ib i{font-size:14px}
+.stile .v{font-size:16px;line-height:24px;font-weight:600;color:var(--ink700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.cat{background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;padding:8px 16px}
+.cr{display:flex;align-items:center;padding:12px 0}
+.cr .ci{width:32px;height:32px;border-radius:6px;background:var(--gold50);display:flex;align-items:center;justify-content:center;flex:none}
+.cr .ci i{font-size:16px;color:var(--gold700)}
+.cr .cmid{flex:1;min-width:0;margin-left:12px}
+.cr .nm{display:flex;align-items:center}
+.cr .nm b{flex:1;font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.cr .sub{margin-top:2px;font-size:12px;line-height:16px;color:var(--ink500)}
+.cr .mv{margin-left:8px;font-family:var(--mono);font-size:13px;line-height:18px;font-weight:600;color:var(--gold700)}
+.lowc{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;background:var(--warningSoft);border:1px solid var(--warningSoft);
+  font-size:11px;line-height:11px;font-weight:500;color:var(--warning)}
+.lowc::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--warning)}
+</style></head>
+<body>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span class="sp"></span><i class="mi">signal_wifi_4_bar</i><i class="mi">signal_cellular_4_bar</i><i class="mi bat">battery_full</i></div>
+  <div class="ab">
+    <div class="abtn"><i class="mir">menu</i></div>
+    <div class="tt"><div class="t">Dashboard</div><div class="s">Today at a glance</div></div>
+    <div class="ibtn"><i class="mir" style="font-size:20px;color:var(--ink500)">calendar_today</i></div>
+    <div class="chip-on"><div class="d"></div><span>Online</span></div>
+    <div class="abtn"><i class="mir">help_outline</i></div>
+  </div>
+  <div class="bd"><div class="pad">
+    <div class="rb">
+      <div class="ic"><i class="mir">show_chart</i></div>
+      <div class="rates">
+        <div class="ri"><div class="l">24K</div><div class="v">Rs 35365</div></div><div class="vd"></div>
+        <div class="ri"><div class="l">22K</div><div class="v">Rs 32418</div></div><div class="vd"></div>
+        <div class="ri"><div class="l">21K</div><div class="v">Rs 30945</div></div><div class="vd"></div>
+        <div class="ri"><div class="l">SILVER</div><div class="v">Rs 416</div></div>
+      </div>
+      <i class="mir ed">edit</i>
+    </div>
+    <div class="chg"><i class="mir">arrow_upward</i><span>24K up Rs 231 vs 11 Oct</span></div>
+
+    <div style="height:20px"></div>
+    <div class="st">Quick actions</div>
+    <div style="height:12px"></div>
+    <div class="qa">
+      <div class="qt"><div class="b"><i class="mio">shopping_bag</i></div><div class="n">New sale</div></div>
+      <div class="qt"><div class="b"><i class="mio">person_add_alt_1</i></div><div class="n">Customer</div></div>
+      <div class="qt"><div class="b"><i class="mio">diamond</i></div><div class="n">Inventory</div></div>
+      <div class="qt"><div class="b"><i class="mio">account_balance_wallet</i></div><div class="n">Expense</div></div>
+      <div class="qt"><div class="b"><i class="mio">workspace_premium</i></div><div class="n">Old gold</div></div>
+      <div class="qt"><div class="b"><i class="mir">swap_horiz</i></div><div class="n">Exchange</div></div>
+      <div class="qt"><div class="b"><i class="mio">build</i></div><div class="n">Repair</div></div>
+      <div class="qt"><div class="b"><i class="mio">design_services</i></div><div class="n">Custom</div></div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="st">Today's overview</div>
+    <div style="height:12px"></div>
+    <div class="sg">
+      <div class="stile"><div class="r"><div class="l">Gold in shop</div><div class="ib" style="background:rgba(168,133,63,.14)"><i class="mir" style="color:var(--gold600)">scale</i></div></div><div class="v">1412.6 g</div></div>
+      <div class="stile"><div class="r"><div class="l">Purchase value</div><div class="ib" style="background:rgba(138,107,45,.14)"><i class="mir" style="color:var(--gold700)">account_balance_wallet</i></div></div><div class="v">Rs 40968300</div></div>
+      <div class="stile"><div class="r"><div class="l">Sales amount</div><div class="ib" style="background:rgba(47,143,94,.14)"><i class="mio" style="color:var(--success)">payments</i></div></div><div class="v">Rs 1184600</div></div>
+      <div class="stile"><div class="r"><div class="l">Sales count</div><div class="ib" style="background:rgba(168,133,63,.14)"><i class="mio" style="color:var(--gold600)">shopping_bag</i></div></div><div class="v">6</div></div>
+      <div class="stile"><div class="r"><div class="l">Payments</div><div class="ib" style="background:rgba(185,124,31,.14)"><i class="mio" style="color:var(--warning)">receipt_long</i></div></div><div class="v">Rs 1032400</div></div>
+      <div class="stile"><div class="r"><div class="l">Expenses</div><div class="ib" style="background:rgba(178,58,47,.14)"><i class="mir" style="color:var(--danger)">trending_down</i></div></div><div class="v">Rs 14500</div></div>
+      <div class="stile"><div class="r"><div class="l">Profit</div><div class="ib" style="background:rgba(138,107,45,.14)"><i class="mir" style="color:var(--gold700)">trending_up</i></div></div><div class="v">Rs 1170100</div></div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="st">Stock by category</div>
+    <div style="height:12px"></div>
+    <div class="cat">
+      <div class="cr"><div class="ci"><i class="mir">category</i></div><div class="cmid"><div class="nm"><b>Sets</b><span class="lowc">14 low</span></div><div class="sub">14 products · 14 pcs · 482.36 g</div></div><div class="mv">16,184,250</div></div>
+      <div class="hr"></div>
+      <div class="cr"><div class="ci"><i class="mir">category</i></div><div class="cmid"><div class="nm"><b>Bangles</b><span class="lowc">31 low</span></div><div class="sub">31 products · 31 pcs · 356.9 g</div></div><div class="mv">12,402,600</div></div>
+    </div>
+  </div></div>
+  <div class="gnav"></div>
+</div>
+</body></html>

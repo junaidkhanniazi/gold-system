@@ -1,0 +1,154 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="shell.css"><style>
+#screen{height:100%;display:flex;flex-direction:column;color:var(--ink700)}
+.btn{display:inline-flex;align-items:center;border-radius:var(--r-md);font-weight:500;line-height:1;color:var(--ink700);white-space:nowrap}
+.btn.sm{height:32px;padding:0 12px;gap:6px;font-size:12px}.btn.sm i{font-size:14px}
+.btn.md{height:40px;padding:0 16px;gap:8px;font-size:14px}.btn.md i{font-size:16px}
+.btn.sec{background:var(--surface0);border:1px solid var(--ink100)}
+.btn.ghost{background:transparent}
+
+/* PageHeader */
+.ph{display:flex;align-items:center;padding-bottom:20px}
+.ph .tx{flex:1}
+.ph .sub{margin-top:2px;color:var(--ink500)}
+.ph .acts{display:flex;align-items:center;gap:8px}
+.guide{width:32px;height:32px;border:1px solid var(--ink100);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.guide i{font-size:16px}
+
+/* Cards */
+.card{position:relative;background:var(--surface0);border:1px solid var(--ink100);border-radius:var(--r-lg);overflow:hidden}
+.card .tone{position:absolute;left:0;right:0;top:0;height:3px}
+
+/* StatCard */
+.kpis{display:flex;gap:12px}
+.kpi{flex:1;min-width:0;padding:16px}
+.kpi .in{min-height:108px}
+.kpi .lr{display:flex;align-items:center}
+.kpi .lr .t-label{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .ib{width:28px;height:28px;border-radius:var(--r-sm);background:var(--gold50);display:flex;align-items:center;justify-content:center;color:var(--gold700)}
+.kpi .ib i{font-size:15px}
+.kpi .v{margin-top:12px;font-family:var(--mono);font-size:18px;line-height:1.2;font-weight:600;color:var(--ink900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Toolbar */
+.tb{margin-top:24px;padding:16px}
+.tb .r1{display:flex;align-items:center}
+.tb .lab{margin-bottom:8px}
+.pick{min-width:280px;background:var(--surface0);border:1px solid var(--ink100);border-radius:var(--r-md);padding:0 12px;height:26px;display:flex;align-items:center}
+.pick .sel{flex:1;display:flex;align-items:center;gap:8px}
+.pick .sel i{font-size:14px;color:var(--ink500)}
+.pick .dd{font-size:24px;color:var(--ink500)}
+.chips{margin-top:12px;display:flex;gap:8px}
+.chip{padding:3px 8px;border-radius:999px;background:var(--surface2);border:1px solid var(--ink100);font-size:11px;line-height:1;font-weight:500;color:var(--ink700)}
+
+/* AppTable */
+.tbl{margin-top:12px;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface0);border:1px solid var(--ink100);border-radius:var(--r-lg);overflow:hidden}
+.th,.tr{display:flex;align-items:center}
+.th{height:44px;flex:none;background:var(--surface2);border-bottom:1px solid var(--ink100)}
+.th>div,.tr>div{padding:0 16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th>div{color:var(--ink500)}
+.tbody{flex:1;min-height:0;overflow:hidden}
+.tr{min-height:56px;border-bottom:1px solid var(--ink100)}
+.r{text-align:right}
+.f2{flex:2}.f3{flex:3}
+.mono13{font-family:var(--mono);font-size:13px;line-height:18px}
+.tf{height:48px;flex:none;background:var(--surface1);border-top:1px solid var(--ink100);padding:0 16px;display:flex;align-items:center}
+.tf .sp{flex:1}
+.pill{width:28px;height:24px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:var(--ink500)}
+.pill i{font-size:14px}.pill.on{background:var(--gold100);color:var(--gold800)}
+.vdiv{width:1px;height:18px;background:var(--ink100);margin:0 16px}
+.nb{width:28px;height:28px;border-radius:var(--r-sm);border:1px solid var(--ink100);background:var(--surface0);display:flex;align-items:center;justify-content:center}
+.nb i{font-size:16px}
+</style></head>
+<body data-active="Reports"><main id="screen">
+
+<div class="ph">
+  <div class="tx">
+    <div class="t-h1">Reports &amp; analytics</div>
+    <div class="t-body sub">12 Sep 2026 → 12 Oct 2026</div>
+  </div>
+  <div class="acts">
+    <div class="guide"><i class="mir">help_outline</i></div>
+    <div class="btn sm sec"><i class="mir">refresh</i>Refresh</div>
+    <div class="btn sm ghost"><i class="mio">table_chart</i>CSV</div>
+    <div class="btn sm ghost"><i class="mio">picture_as_pdf</i>PDF</div>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="card kpi"><div class="tone" style="background:var(--gold500)"></div><div class="in">
+    <div class="lr"><span class="t-label">REVENUE</span><span class="ib"><i class="mir">trending_up</i></span></div>
+    <div class="v">Rs 18,742,350</div></div></div>
+  <div class="card kpi"><div class="in">
+    <div class="lr"><span class="t-label">EXPENSES</span><span class="ib"><i class="mir">money_off</i></span></div>
+    <div class="v">Rs 386,450</div></div></div>
+  <div class="card kpi"><div class="tone" style="background:var(--success)"></div><div class="in">
+    <div class="lr"><span class="t-label">PROFIT</span><span class="ib"><i class="mir">savings</i></span></div>
+    <div class="v">Rs 18,355,900</div></div></div>
+  <div class="card kpi"><div class="in">
+    <div class="lr"><span class="t-label">GOLD SOLD</span><span class="ib"><i class="mio">shopping_bag</i></span></div>
+    <div class="v">512.4 g</div></div></div>
+  <div class="card kpi"><div class="in">
+    <div class="lr"><span class="t-label">GOLD PURCHASED</span><span class="ib"><i class="mio">workspace_premium</i></span></div>
+    <div class="v">146.8 g</div></div></div>
+  <div class="card kpi"><div class="in">
+    <div class="lr"><span class="t-label">GOLD EXCHANGED</span><span class="ib"><i class="mir">swap_horiz</i></span></div>
+    <div class="v">38.2 g</div></div></div>
+</div>
+
+<div class="card tb">
+  <div class="r1">
+    <div style="flex:1">
+      <div class="t-label lab">REPORT</div>
+      <div class="pick"><div class="sel t-body"><i class="mio">receipt_long</i>Sales summary</div><i class="mir dd">expand_more</i></div>
+    </div>
+    <div style="width:24px"></div>
+    <div>
+      <div class="t-label lab">DATE RANGE</div>
+      <div class="btn md sec"><i class="mir">calendar_today</i>12 Sep 2026 → 12 Oct 2026</div>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip">Today</span><span class="chip">Last 7 days</span><span class="chip">Last 30 days</span><span class="chip">This month</span><span class="chip">This year</span>
+  </div>
+</div>
+
+<div class="tbl">
+  <div class="th t-label">
+    <div class="f2">INVOICE</div><div class="f3">CUSTOMER</div><div class="f2 r">TOTAL</div><div class="f2 r">DISCOUNT</div>
+    <div class="f2 r">FINAL</div><div class="f2">STATUS</div><div class="f2">METHOD</div><div class="f2">DATE</div>
+  </div>
+  <div class="tbody" id="rows"></div>
+  <div class="tf">
+    <span class="t-small" style="color:var(--ink500)">Showing 1–25 of 64</span><span class="sp"></span>
+    <span class="t-label">DENSITY</span><span style="width:8px"></span>
+    <span class="pill on"><i class="mir">density_medium</i></span><span style="width:2px"></span>
+    <span class="pill"><i class="mir">density_small</i></span>
+    <span class="vdiv"></span>
+    <span class="t-label">ROWS</span><span style="width:8px"></span>
+    <span class="t-smallStrong">25</span><i class="mir" style="font-size:16px;color:var(--ink500)">expand_more</i>
+    <span style="width:16px"></span>
+    <span class="nb"><i class="mir" style="color:var(--ink300)">chevron_left</i></span><span style="width:8px"></span>
+    <span class="t-smallStrong">Page 1 of 3</span><span style="width:8px"></span>
+    <span class="nb"><i class="mir" style="color:var(--ink700)">chevron_right</i></span>
+  </div>
+</div>
+
+</main>
+<script>
+(function(){
+  const R=[
+    ['INV-2026-0418','Ayesha Khan',415750,3000,412750,'PAID','CASH','12 Oct 2026'],
+    ['INV-2026-0417','Bilal Ahmed',186400,0,186400,'PARTIAL','CASH','12 Oct 2026'],
+    ['INV-2026-0416','—',97300,1000,96300,'PAID','CASH','12 Oct 2026'],
+    ['INV-2026-0415','Sana Rafiq',272900,4000,268900,'PAID','BANK','12 Oct 2026'],
+    ['INV-2026-0414','Usman Tariq',152250,0,152250,'UNPAID','CASH','12 Oct 2026'],
+    ['INV-2026-0413','Rabia Noor',68000,0,68000,'PAID','CASH','12 Oct 2026'],
+    ['INV-2026-0412','Fahad Qureshi',534800,5000,529800,'PAID','BANK','11 Oct 2026'],
+  ];
+  const f=n=>'Rs '+n.toLocaleString('en-US');
+  document.getElementById('rows').innerHTML=R.map(r=>`<div class="tr">
+    <div class="f2 t-bodyStrong">${r[0]}</div><div class="f3 t-body">${r[1]}</div>
+    <div class="f2 r mono13">${f(r[2])}</div><div class="f2 r mono13">${f(r[3])}</div><div class="f2 r mono13">${f(r[4])}</div>
+    <div class="f2 t-body">${r[5]}</div><div class="f2 t-body">${r[6]}</div><div class="f2 t-body">${r[7]}</div></div>`).join('');
+})();
+</script>
+<script src="shell.js"></script></body></html>

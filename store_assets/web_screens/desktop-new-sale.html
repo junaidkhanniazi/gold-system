@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Sale</title>
+<link rel="stylesheet" href="shell.css">
+<style>
+/* NewSaleScreen (screens/sales/new_sale_screen.dart) is pushed via
+ * MaterialPageRoute outside MainLayout, so it owns the whole window. */
+body{width:100vw;height:100vh;display:flex;flex-direction:column;background:var(--surface1)}
+
+/* ── _HeaderStrip ── */
+.hs{height:56px;flex:none;background:var(--ink900);border-bottom:1px solid rgba(255,255,255,.133);
+  box-shadow:0 4px 14px rgba(0,0,0,.2);padding:0 16px;display:flex;align-items:center;position:relative;z-index:2}
+.hs .back{padding:8px;display:flex;color:#fff}
+.hs .mark{width:28px;height:28px;border-radius:7px;background:rgba(198,161,90,.14);display:flex;align-items:center;justify-content:center;margin-left:8px}
+.hs .mark i{font-size:14px;color:var(--gold400)}
+.hs .lbl{font-size:11px;line-height:14px;font-weight:600}
+.hs .vd{width:1px;height:22px;background:rgba(255,255,255,.12);margin:0 12px}
+.hs .rate{display:flex;align-items:center;gap:5px}
+.hs .rate .k{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:rgba(255,255,255,.6)}
+.hs .rate .v{font-size:12px;line-height:16px;font-weight:500;color:#fff}
+.hs .sp{flex:1}
+.hs .kb{padding:8px;display:flex}
+.hs .kb i{font-size:18px;color:rgba(255,255,255,.7)}
+.hs .chip{display:flex;align-items:center;gap:5px;font-size:12px;line-height:16px;color:rgba(255,255,255,.7)}
+.hs .chip i{font-size:13px;color:rgba(255,255,255,.6)}
+
+/* ── body ── */
+.bodyw{flex:1;min-height:0;padding:16px 20px;display:flex;gap:20px;align-items:stretch}
+.pp{flex:1;min-width:0;display:flex;flex-direction:column}
+.tb{display:flex;align-items:center}
+.search{flex:1;height:44px;background:#fff;border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center}
+.search i{width:48px;text-align:center;font-size:18px;color:var(--ink500)}
+.search span{font-size:13px;color:var(--ink500)}
+.purity{margin-left:12px;height:44px;padding:0 12px;background:#fff;border:1px solid var(--ink100);border-radius:10px;
+  display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink700)}
+.purity i{font-size:18px;color:var(--ink500)}
+.scan{margin-left:10px;height:44px;padding:0 16px;background:var(--gold700);border-radius:10px;display:flex;align-items:center;gap:8px;
+  color:#fff;font-size:13px;font-weight:600}
+.scan i{font-size:17px}
+.badge{margin-top:10px;align-self:flex-start;padding:7px 12px;background:var(--gold50);border:1px solid rgba(198,161,90,.3);border-radius:8px;
+  display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:var(--gold700)}
+.badge i{font-size:14px;color:var(--gold500)}
+.grid{margin-top:14px;flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:226px;gap:14px}
+.card{background:var(--surface0);border:1px solid var(--ink100);border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.05);overflow:hidden;display:flex;flex-direction:column}
+.card .img{height:120px;flex:none;background:var(--surface1);display:flex;align-items:center;justify-content:center;border-radius:13px 13px 0 0}
+.card .img i{font-size:36px;color:rgba(198,161,90,.55)}
+.card .img{overflow:hidden}.card .img img{width:100%;height:100%;object-fit:cover;display:block}
+.card .info{padding:8px 10px 10px}
+.card .nm{font-size:13px;line-height:20px;font-weight:500;color:var(--ink700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta{margin-top:2px;display:flex;align-items:center;gap:3px}
+.card .meta i{font-size:11px;color:var(--ink500)}
+.card .meta .tag{flex:1;font-size:11px;line-height:16px;color:var(--ink500)}
+.card .meta .wt{font-size:11px;line-height:16px;font-weight:500;color:var(--gold700)}
+.card .add{margin-top:8px;height:32px;border-radius:8px;background:var(--gold500);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;color:var(--ink900)}
+
+/* ── _CartPanel ── */
+.cp{width:420px;flex:none;background:#fff;border:1px solid var(--ink100);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.08);
+  display:flex;flex-direction:column;overflow:hidden}
+.ch{flex:none;padding:14px 18px;background:var(--ink900);display:flex;align-items:center}
+.ch .ic{width:32px;height:32px;border-radius:8px;background:linear-gradient(90deg,var(--gold300),var(--gold700));display:flex;align-items:center;justify-content:center}
+.ch .ic i{font-size:16px;color:var(--ink900)}
+.ch .tt{margin-left:10px;font-size:15px;line-height:24px;font-weight:600;color:#fff}
+.ch .sp{flex:1}
+.ch .cnt{padding:3px 10px;border-radius:20px;background:rgba(198,161,90,.18);border:1px solid rgba(198,161,90,.35);
+  font-size:11px;line-height:14px;font-weight:600;letter-spacing:1.1px;color:var(--gold300)}
+.cs{flex:1;min-height:0;overflow:hidden;padding:16px}
+.sl{font-size:10px;line-height:12px;font-weight:700;letter-spacing:1.2px;color:var(--ink500)}
+.cust{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cust .dd{flex:1;height:48px;padding:0 14px;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center;gap:8px}
+.cust .dd .mir{font-size:16px;color:var(--ink500)}
+.cust .dd span{flex:1;font-size:14px;color:var(--ink700)}
+.cust .dd .mi{font-size:18px;color:var(--ink500)}
+.iab{width:44px;height:44px;border-radius:8px;border:1px solid var(--ink100);background:var(--surface1);display:flex;align-items:center;justify-content:center}
+.iab i{font-size:18px;color:var(--gold500)}
+.items{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.tile{background:var(--surface1);border:1px solid var(--ink100);border-radius:10px;padding:12px;display:flex;align-items:center}
+.qty{width:30px;height:30px;flex:none;border-radius:6px;background:rgba(198,161,90,.12);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:var(--gold700)}
+.det{flex:1;min-width:0;margin-left:10px}
+.det .n{font-size:13px;line-height:17px;font-weight:600;color:var(--ink700)}
+.chips{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 5px}
+.mc{padding:2px 6px;background:#fff;border:1px solid var(--ink100);border-radius:4px;font-size:10px;line-height:13px;color:var(--ink500)}
+.pr{margin-left:8px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pr .p{font-size:14px;line-height:18px;font-weight:700;color:var(--ink700)}
+.pr i{font-size:16px;color:var(--danger)}
+.tot{margin-top:16px;padding:14px;background:var(--surface1);border:1px solid var(--ink100);border-radius:10px}
+.sr{display:flex;justify-content:space-between;font-size:13px;line-height:17px}
+.sr .l{color:var(--ink500)}.sr .v{font-weight:600;color:var(--ink700)}
+.disc{margin-top:10px;display:flex;align-items:center;gap:12px}
+.disc .l{font-size:13px;font-weight:500;color:var(--ink500)}
+.disc .f{flex:1;height:44px;padding:0 12px;background:var(--surface0);border:1px solid var(--ink100);border-radius:8px;display:flex;align-items:center}
+.disc .f .pf{font-size:13px;font-weight:500;color:var(--ink500)}
+.disc .f .vv{flex:1;text-align:right;font-size:14px;font-weight:600;color:var(--ink700)}
+.dv{height:1px;background:var(--ink100);margin:10px 0}
+.tp{display:flex;justify-content:space-between;align-items:center}
+.tp .l{font-size:14px;font-weight:700;color:var(--ink700)}
+.tp .v{font-size:18px;line-height:24px;font-weight:800;color:var(--gold500)}
+.pm{margin-top:8px;height:44px;padding:0 12px;background:var(--surface1);border:1px solid var(--ink100);border-radius:8px;display:flex;align-items:center;gap:8px}
+.pm .mio{font-size:16px;color:var(--ink500)}
+.pm span{flex:1;font-size:13px;font-weight:500;color:var(--ink700)}
+.pm .mi{font-size:18px;color:var(--ink500)}
+.payrow{margin-top:10px;display:flex;gap:8px;align-items:flex-start}
+.amt{position:relative;flex:1;height:56px;padding:0 14px;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;display:flex;align-items:center;margin-top:0}
+.amt .fl{position:absolute;left:10px;top:-8px;padding:0 4px;font-size:12px;line-height:14px;color:var(--ink500);
+  background:linear-gradient(to bottom,var(--surface1) 0,var(--surface1) 8px,var(--surface0) 8px)}
+.amt .pf{font-size:13px;font-weight:500;color:var(--ink500)}
+.amt .vv{font-size:14px;font-weight:600;color:var(--ink700)}
+.full{height:56px;padding:0 16px;border:1.3px solid var(--gold500);border-radius:10px;display:flex;align-items:center;
+  font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--gold500)}
+.cb{flex:none;padding:0 16px 16px}
+.cb div{height:52px;border-radius:12px;background:var(--gold500);display:flex;align-items:center;justify-content:center;gap:8px;
+  color:#fff;font-size:15px;font-weight:700;letter-spacing:.3px}
+.cb i{font-size:20px}
+
+/* ── _ShortcutHintBar ── */
+.hb{flex:none;padding:8px 20px;background:var(--ink900);border-top:1px solid #1F1F1F;display:flex;align-items:center}
+.hk{display:flex;align-items:center;margin-right:14px}
+.kc{padding:2px 6px;background:#111;border:1px solid rgba(138,107,45,.4);border-radius:4px;font-family:var(--mono);font-size:10px;line-height:13px;font-weight:700;color:var(--gold300)}
+.pl{padding:0 3px;font-size:10px;color:#555}
+.hk .t{margin-left:6px;font-size:11px;font-weight:500;color:#B0B0B0}
+.hb .sp{flex:1}
+.va{padding:4px 8px;display:flex;align-items:center;gap:4px}
+.va .t{font-size:11px;line-height:14px;font-weight:600;letter-spacing:1.2px;color:var(--gold400)}
+</style>
+</head>
+<body>
+
+<!-- HEADER STRIP -->
+<div class="hs">
+  <div class="back"><i class="mir" style="font-size:16px">arrow_back_ios_new</i></div>
+  <div class="mark"><i class="mio">diamond</i></div>
+  <span class="lbl" style="margin-left:8px;color:#fff;letter-spacing:1.8px">NEW SALE</span>
+  <div class="vd"></div>
+  <i class="mir" style="font-size:14px;color:var(--gold400)">show_chart</i>
+  <span class="lbl" style="margin-left:6px;color:var(--gold400);letter-spacing:1.6px">TODAY'S RATES</span>
+  <div style="width:8px"></div>
+  <div class="rate"><span class="k">24K</span><span class="v">35365.0</span></div>
+  <div class="vd"></div>
+  <div class="rate"><span class="k">22K</span><span class="v">32418.0</span></div>
+  <div class="vd"></div>
+  <div class="rate"><span class="k">21K</span><span class="v">30945.0</span></div>
+  <div class="vd"></div>
+  <div class="rate"><span class="k">Silver</span><span class="v">416.0</span></div>
+  <div class="sp"></div>
+  <div class="kb"><i class="mir">keyboard</i></div>
+  <div style="width:8px"></div>
+  <div class="chip"><i class="mir">calendar_today</i>12/10/2026</div>
+  <div style="width:12px"></div>
+  <div class="chip"><i class="mir">access_time</i>11:42</div>
+</div>
+
+<div class="bodyw">
+  <!-- PRODUCT PANEL -->
+  <div class="pp">
+    <div class="tb">
+      <div class="search"><i class="mi">search</i><span>Search item, tag or barcode…</span></div>
+      <div class="purity">22K Gold<i class="mi">keyboard_arrow_down</i></div>
+      <div class="scan"><i class="mi">qr_code_scanner</i>Scan</div>
+    </div>
+    <div class="badge"><i class="mio">monetization_on</i>Active rate: 22K @ Rs 32418/g</div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- CART PANEL -->
+  <div class="cp">
+    <div class="ch">
+      <div class="ic"><i class="mio">shopping_cart</i></div>
+      <span class="tt">Current Sale</span>
+      <span class="sp"></span>
+      <span class="cnt">3 items</span>
+    </div>
+    <div class="cs">
+      <div class="sl">CUSTOMER</div>
+      <div class="cust">
+        <div class="dd"><i class="mir">person_outline</i><span>Ayesha Khan</span><i class="mi">keyboard_arrow_down</i></div>
+        <div class="iab"><i class="mio">person_add_alt_1</i></div>
+      </div>
+
+      <div class="sl" style="margin-top:16px">ITEMS</div>
+      <div class="items">
+        <div class="tile">
+          <div class="qty">1</div>
+          <div class="det"><div class="n">Bridal Set Kundan</div>
+            <div class="chips"><span class="mc">Net 54.9g</span><span class="mc">Polish 1.1g</span><span class="mc">Total 56g</span><span class="mc">Mkng 159210</span><span class="mc">Stn 25000</span></div></div>
+          <div class="pr"><span class="p">Rs 1999618</span><i class="mi">delete_outline</i></div>
+        </div>
+        <div class="tile">
+          <div class="qty">1</div>
+          <div class="det"><div class="n">Jhumkay Polki</div>
+            <div class="chips"><span class="mc">Net 11.3g</span><span class="mc">Total 11.3g</span><span class="mc">Mkng 41810</span></div></div>
+          <div class="pr"><span class="p">Rs 408133</span><i class="mi">delete_outline</i></div>
+        </div>
+        <div class="tile">
+          <div class="qty">1</div>
+          <div class="det"><div class="n">Locket Ayat-ul-Kursi</div>
+            <div class="chips"><span class="mc">Net 4.21g</span><span class="mc">Total 4.21g</span><span class="mc">Mkng 13472</span></div></div>
+          <div class="pr"><span class="p">Rs 149952</span><i class="mi">delete_outline</i></div>
+        </div>
+      </div>
+
+      <div class="tot">
+        <div class="sr"><span class="l">Subtotal</span><span class="v">Rs 2557703</span></div>
+        <div class="disc"><span class="l">Discount</span>
+          <div class="f"><span class="pf">Rs&nbsp;</span><span class="vv">7703</span></div></div>
+        <div class="dv"></div>
+        <div class="tp"><span class="l">Total Payable</span><span class="v">Rs 2550000</span></div>
+      </div>
+
+      <div class="sl" style="margin-top:16px">PAYMENT</div>
+      <div class="pm"><i class="mio">account_balance</i><span>Bank Transfer</span><i class="mi">keyboard_arrow_down</i></div>
+      <div class="payrow">
+        <div class="amt"><span class="fl">Amount received</span><span class="pf">Rs&nbsp;</span><span class="vv">2550000</span></div>
+        <div class="full">Full</div>
+      </div>
+    </div>
+    <div class="cb"><div><i class="mi">check_circle_outline</i>Complete Sale</div></div>
+  </div>
+</div>
+
+<!-- SHORTCUT HINT BAR -->
+<div class="hb">
+  <div class="hk"><span class="kc">F1</span><span class="t">Search</span></div>
+  <div class="hk"><span class="kc">F2</span><span class="t">Scan</span></div>
+  <div class="hk"><span class="kc">Ctrl</span><span class="pl">+</span><span class="kc">A</span><span class="t">Select product</span></div>
+  <div class="hk"><span class="kc">Ctrl</span><span class="pl">+</span><span class="kc">Enter</span><span class="t">Complete sale</span></div>
+  <div class="sp"></div>
+  <div class="va"><span class="t">View all</span><span class="kc">F12</span></div>
+</div>
+
+<script>
+const ITEMS = [
+  ['Bridal Set Kundan','NJ-1042',54.9],['Kangan Pair Jaali','NJ-1043',31.25],['Jhumkay Polki','NJ-1047',11.3],
+  ['Gents Ring Plain','NJ-1051',7.94],['Rope Chain 20"','NJ-1053',15.63],['Locket Ayat-ul-Kursi','NJ-1055',4.21],
+  ['Tikka Jhoomar','NJ-1058',8.12],['Nath Bridal','NJ-1060',2.88],['Ladies Ring Diamond','NJ-1062',3.64],
+  ['Bracelet Italian','NJ-1066',10.47],
+];
+document.getElementById('grid').innerHTML = ITEMS.map(([n,t,w]) =>
+  `<div class="card"><div class="img"><img src="products/${t}.jpg" alt=""></div><div class="info">
+   <div class="nm">${n}</div>
+   <div class="meta"><i class="mio">sell</i><span class="tag">${t}</span><span class="wt">${w.toFixed(2)}g</span></div>
+   <div class="add">Add to Cart</div></div></div>`).join('');
+</script>
+</body>
+</html>
