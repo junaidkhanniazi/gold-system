@@ -226,7 +226,7 @@
       .tour-dot.is-on { width: 36px; background: #E4D4A8; }
       .tour-dot span { position: absolute; inset: 0; width: 0; background: #A88C4A; border-radius: inherit; }
       .tour-dot.is-on span { width: 100%; }
-      #tour.is-playing .tour-dot.is-on span { width: 0; animation: tour-progress 6s linear forwards; }
+      #tour.is-playing .tour-dot.is-on span { width: 0; animation: tour-progress 3s linear forwards; }
       @keyframes tour-progress { to { width: 100%; } }
       .tour-stack > .tour-panel { grid-area: 1 / 1; transition: opacity .3s ease, visibility .3s; }
       .tour-stack > .tour-panel.is-off { opacity: 0; visibility: hidden; }
@@ -1166,7 +1166,7 @@
         const tabs = Array.from(tour.querySelectorAll('[role="tab"]'));
         const dotsWrap = tour.querySelector(".tour-dots");
         if (!tabs.length) return;
-        const INTERVAL = 6000;
+        const INTERVAL = 3000;
         let current = 0, timer = null, inView = false;
 
         const dots = tabs.map((t, i) => {
