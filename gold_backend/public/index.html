@@ -211,7 +211,14 @@
       .tour-tab { transition: color .2s ease, background-color .2s ease, border-color .2s ease; }
       .tour-tab[aria-selected="true"] { background: #0F0F0F; color: #fff; border-color: #0F0F0F; }
       .tour-stack { display: grid; }
-      .tour-dots { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+      .tour-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; }
+      .tour-dots { display: flex; align-items: center; gap: 8px; }
+      .tour-arrow { width: 40px; height: 40px; border-radius: 999px; border: 1px solid #E5E2DA; background: #fff; color: #1A1A1A;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer;
+        transition: border-color .2s ease, background-color .2s ease, transform .15s ease; }
+      .tour-arrow:hover { border-color: #C6A769; background: #FBF7EE; }
+      .tour-arrow:active { transform: scale(.94); }
+      .tour-arrow:focus-visible { outline: 2px solid #A88C4A; outline-offset: 3px; }
       .tour-dot { position: relative; width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #E5E2DA;
         overflow: hidden; cursor: pointer; transition: width .3s ease, background-color .3s ease; }
       .tour-dot:hover { background: #D6BF85; }
@@ -454,7 +461,11 @@
             </figure>
           </div>
           </div>
-          <div class="tour-dots" aria-label="Screens"></div>
+          <div class="tour-nav">
+            <button type="button" class="tour-arrow" data-dir="-1" aria-label="Previous screen"><i class="fas fa-chevron-left"></i></button>
+            <div class="tour-dots" aria-label="Screens"></div>
+            <button type="button" class="tour-arrow" data-dir="1" aria-label="Next screen"><i class="fas fa-chevron-right"></i></button>
+          </div>
         </div>
       </div>
     </section>
@@ -1148,16 +1159,15 @@
       }, { threshold: 0.12 });
       document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-      // Product tour: tabs + dots + autoplay (pauses on hover/focus, off-screen,
-      // hidden tab, and is disabled for prefers-reduced-motion).
+      // Product tour: tabs + dots + prev/next + autoplay. Autoplay only pauses
+      // while the section is off-screen or the browser tab is hidden.
       (function () {
         const tour = document.getElementById("tour");
         const tabs = Array.from(tour.querySelectorAll('[role="tab"]'));
         const dotsWrap = tour.querySelector(".tour-dots");
         if (!tabs.length) return;
         const INTERVAL = 6000;
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let current = 0, timer = null, hovering = false, inView = false;
+        let current = 0, timer = null, inView = false;
 
         const dots = tabs.map((t, i) => {
           const d = document.createElement("button");
@@ -1183,7 +1193,7 @@
             dots[j].setAttribute("aria-current", on ? "true" : "false");
           });
         }
-        const running = () => !reduce && inView && !hovering && !document.hidden;
+        const running = () => inView && !document.hidden;
         function restart() {
           clearTimeout(timer);
           tour.classList.toggle("is-playing", running());
@@ -1203,10 +1213,10 @@
           });
         });
         const stage = tour.querySelector(".tour-stage");
-        stage.addEventListener("mouseenter", () => { hovering = true; restart(); });
-        stage.addEventListener("mouseleave", () => { hovering = false; restart(); });
-        stage.addEventListener("focusin", () => { hovering = true; restart(); });
-        stage.addEventListener("focusout", () => { hovering = false; restart(); });
+        tour.querySelectorAll(".tour-arrow").forEach((b) => b.addEventListener("click", () => {
+          select((current + Number(b.dataset.dir) + tabs.length) % tabs.length);
+          restart();
+        }));
         document.addEventListener("visibilitychange", restart);
         new IntersectionObserver((es) => { inView = es[0].isIntersecting; restart(); }, { threshold: 0.35 }).observe(stage);
 
