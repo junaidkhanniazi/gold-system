@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile Old Gold</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="mobile.css">
+<style>
+/* mobile_old_rates_screen/mobile_old_gold_screen.dart */
+/* Font Awesome (loaded for the WhatsApp glyph) defines .fab = Brands font; restore the FAB. */
+.phone .fab{font-family:var(--sans);line-height:normal}
+.srch{padding:12px}
+.list{padding:0 12px 80px;display:flex;flex-direction:column;gap:8px}
+.pc{background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;padding:12px}
+.pc .top{display:flex;align-items:center}
+.pc .av{width:36px;height:36px;flex:none;border-radius:6px;background:rgba(198,161,90,.14);display:flex;align-items:center;justify-content:center}
+.pc .av i{font-size:18px;color:var(--gold700)}
+.pc .nm{flex:1;min-width:0;margin-left:10px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.pc .mets{margin-top:10px;display:flex}
+.pc .met{flex:1;min-width:0}
+.pc .met .l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500)}
+.pc .met .v{margin-top:2px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink700);white-space:nowrap}
+.pc .met .v.ok{color:var(--success)}
+.pc .sep{margin-top:10px;height:1px;background:var(--ink100)}
+.pc .acts{margin-top:8px;display:flex;justify-content:flex-end;gap:6px}
+.ai{padding:7px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.ai i{font-size:18px}
+.ai.wa{width:30px;height:30px;padding:0}
+.ai.wa i{font-size:16px;color:#25D366}
+.a1{background:rgba(168,133,63,.12)}.a1 i{color:var(--gold600)}
+.aw{background:rgba(37,211,102,.12)}
+.a2{background:rgba(92,96,104,.12)}.a2 i{color:var(--ink500)}
+.a3{background:rgba(138,107,45,.12)}.a3 i{color:var(--gold700)}
+.a4{background:rgba(178,58,47,.12)}.a4 i{color:var(--danger)}
+</style></head>
+<body>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span class="sp"></span><i class="mi">signal_wifi_4_bar</i><i class="mi">signal_cellular_4_bar</i><i class="mi bat">battery_full</i></div>
+  <div class="ab">
+    <div class="abtn"><i class="mir">menu</i></div>
+    <div class="tt"><div class="t">Old gold</div><div class="s">37 purchases</div></div>
+  </div>
+  <div class="bd">
+    <div class="srch"><div class="fld"><span class="pre"><i class="mir">search</i></span><span class="hint">Search customer…</span></div></div>
+    <div class="list" id="list"></div>
+  </div>
+  <div class="fab"><i class="mir">add</i><span>Add purchase</span></div>
+  <div class="gnav"></div>
+</div>
+<script>
+// Same purchases as desktop-old-gold.html (newest first).
+// [customer, finalWeight (toStringAsFixed(3)), rateUsed, totalPaid] -- totals are
+// printed with toStringAsFixed(0), i.e. ungrouped, exactly as the Dart card does.
+const rows=[
+ ['Rabia Noor','2.608',26524,80900],
+ ['Kashif Mehmood','4.482',30945,151800],
+ ['Mehwish Iqbal','8.976',32418,279600],
+ ['Ayesha Khan','11.374',32206,349435],
+ ['Usman Tariq','5.913',30710,181381],
+ ['Bilal Ahmed','3.941',32150,120964],
+];
+document.getElementById('list').innerHTML=rows.map(([n,w,r,p])=>`
+<div class="pc"><div class="top"><div class="av"><i class="mio">account_balance</i></div><div class="nm ell">${n}</div></div>
+<div class="mets"><div class="met"><div class="l">WEIGHT</div><div class="v">${w} g</div></div><div class="met"><div class="l">RATE</div><div class="v">Rs ${r}</div></div><div class="met"><div class="l">PAID</div><div class="v ok">Rs ${p}</div></div></div>
+<div class="sep"></div>
+<div class="acts"><div class="ai a1"><i class="mio">visibility</i></div><div class="ai wa aw"><i class="fa-brands fa-whatsapp"></i></div><div class="ai a2"><i class="mio">print</i></div><div class="ai a3"><i class="mio">edit</i></div><div class="ai a4"><i class="mir">delete_outline</i></div></div></div>`).join('');
+</script>
+</body></html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mobile Reports</title>
+<link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="mobile.css">
+<style>
+/* mobile_reports_screens/mobile_reports_screen.dart */
+.rp{height:100%;padding:12px;display:flex;flex-direction:column}
+.kpis{display:flex;gap:8px}
+.kt{flex:1;min-width:0;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;padding:10px}
+.kt .lr{display:flex;align-items:center;gap:4px}
+.kt .lr i{font-size:14px}
+.kt .lr span{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500)}
+.kt .v{margin-top:4px;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dts{margin-top:12px;display:flex;gap:8px}
+.dt{flex:1;min-width:0;background:var(--surface0);border:1px solid var(--ink100);border-radius:6px;padding:10px 12px;display:flex;align-items:center;gap:8px}
+.dt>i{font-size:14px;color:var(--gold600)}
+.dt .l{font-size:11px;line-height:14px;font-weight:600;letter-spacing:.6px;color:var(--ink500)}
+.dt .d{font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.pick{margin-top:12px;height:50px;flex:none;background:var(--surface0);border:1px solid var(--ink100);border-radius:6px;padding:0 12px;display:flex;align-items:center}
+.pick .ic{font-size:16px;color:var(--gold700)}
+.pick .lb{flex:1;margin-left:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--ink700)}
+.pick .ar{font-size:18px;color:#757575}
+.tw{margin-top:12px;flex:1;min-height:0;background:var(--surface0);border:1px solid var(--ink100);border-radius:10px;overflow:hidden}
+table.dtb{border-collapse:collapse;white-space:nowrap}
+.dtb th{height:44px;background:var(--surface1);text-align:left;font-size:12px;line-height:16px;font-weight:500;letter-spacing:1.1px;color:var(--ink700);border-bottom:1px solid var(--ink100)}
+.dtb td{height:44px;font-size:12px;line-height:16px;color:var(--ink700);border-bottom:1px solid var(--ink100)}
+.dtb th,.dtb td{padding:0 8px}
+.dtb th:first-child,.dtb td:first-child{padding-left:12px}
+.dtb th:last-child,.dtb td:last-child{padding-right:12px}
+</style></head>
+<body>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span class="sp"></span><i class="mi">signal_wifi_4_bar</i><i class="mi">signal_cellular_4_bar</i><i class="mi bat">battery_full</i></div>
+  <div class="ab">
+    <div class="abtn"><i class="mir">menu</i></div>
+    <div class="tt"><div class="t">Reports</div><div class="s">12 Sep 2026 → 12 Oct 2026</div></div>
+    <div class="abtn"><i class="mir">refresh</i></div>
+    <div class="abtn"><i class="mir">ios_share</i></div>
+    <div class="abtn"><i class="mir">help_outline</i></div>
+  </div>
+  <div class="bd">
+    <div class="rp">
+      <div class="kpis">
+        <div class="kt"><div class="lr"><i class="mir" style="color:var(--success)">trending_up</i><span>REVENUE</span></div><div class="v" style="color:var(--success)">Rs 18,742,350</div></div>
+        <div class="kt"><div class="lr"><i class="mio" style="color:var(--danger)">money_off</i><span>EXPENSES</span></div><div class="v" style="color:var(--danger)">Rs 386,450</div></div>
+        <div class="kt"><div class="lr"><i class="mio" style="color:var(--gold700)">account_balance_wallet</i><span>PROFIT</span></div><div class="v" style="color:var(--gold700)">Rs 18,355,900</div></div>
+      </div>
+      <div class="dts">
+        <div class="dt"><i class="mir">calendar_today</i><div><div class="l">FROM</div><div class="d">12 Sep 2026</div></div></div>
+        <div class="dt"><i class="mir">calendar_today</i><div><div class="l">TO</div><div class="d">12 Oct 2026</div></div></div>
+      </div>
+      <div class="pick"><i class="mio ic">receipt_long</i><span class="lb">Sales summary</span><i class="mir ar">keyboard_arrow_down</i></div>
+      <div class="tw"><table class="dtb" id="tb"></table></div>
+    </div>
+  </div>
+  <div class="gnav"></div>
+</div>
+<script>
+// Sales summary rows (same invoices as desktop-reports.html; customer-less
+// sales read "Walk-in" from MobileReportComputer). Money = 'Rs ' + decimalPattern.
+const R=[
+ ['INV-2026-0418','Ayesha Khan',415750,412750,'PAID','12 Oct 2026'],
+ ['INV-2026-0417','Bilal Ahmed',186400,186400,'PARTIAL','12 Oct 2026'],
+ ['INV-2026-0416','Walk-in',97300,96300,'PAID','12 Oct 2026'],
+ ['INV-2026-0415','Sana Rafiq',272900,268900,'PAID','12 Oct 2026'],
+ ['INV-2026-0414','Usman Tariq',152250,152250,'UNPAID','12 Oct 2026'],
+ ['INV-2026-0413','Rabia Noor',68000,68000,'PAID','12 Oct 2026'],
+ ['INV-2026-0412','Fahad Qureshi',534800,529800,'PAID','11 Oct 2026'],
+ ['INV-2026-0411','Mehwish Iqbal',322600,320000,'PAID','11 Oct 2026'],
+ ['INV-2026-0410','Kashif Mehmood',241500,241500,'PARTIAL','11 Oct 2026'],
+ ['INV-2026-0409','Walk-in',58900,58900,'PAID','10 Oct 2026'],
+ ['INV-2026-0408','Ayesha Khan',1126400,1116400,'PAID','10 Oct 2026'],
+ ['INV-2026-0407','Bilal Ahmed',89750,89750,'PAID','9 Oct 2026'],
+];
+const f=n=>'Rs '+n.toLocaleString('en-US');
+document.getElementById('tb').innerHTML=
+ '<tr>'+['Invoice','Customer','Total','Final','Status','Date'].map(c=>`<th>${c}</th>`).join('')+'</tr>'+
+ R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${f(r[2])}</td><td>${f(r[3])}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('');
+</script>
+</body></html>
