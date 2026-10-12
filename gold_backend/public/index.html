@@ -205,20 +205,21 @@
         border-bottom: 1px solid rgba(255,255,255,.06); color: rgba(255,255,255,.55); font-size: 11px; }
       .shot-bar .ttl { flex: 1; font-family: Inter, system-ui, sans-serif; letter-spacing: .02em; }
       .shot-bar i { font-size: 10px; }
-      /* Phone frame scales with its width (screens are 975x2110, ~1:2.16):
-         thin even bezel, proportional corners, punch-hole camera, side keys. */
-      .shot-phone { padding: 2.6%; border-radius: 14% / 6.6%;
-        background: linear-gradient(145deg,#3b3e45 0%,#17181c 30%,#0d0e10 70%,#2b2e34 100%);
-        box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), 0 0 0 1px rgba(15,17,21,.55),
-          0 24px 48px -16px rgba(15,17,21,.55), 0 10px 20px -10px rgba(15,17,21,.35); }
-      .shot-phone img { border-radius: 11.6% / 5.4%; background: #FBFAF7; }
-      .shot-phone::after { content: ""; position: absolute; left: 50%; top: 3.6%; width: 3.6%; aspect-ratio: 1;
-        transform: translateX(-50%); border-radius: 50%; background: #0b0c0e;
-        box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
-      .shot-phone::before { content: ""; position: absolute; right: -1.6%; top: 21%; width: 1.6%; height: 9%;
-        border-radius: 0 3px 3px 0; background: #26282d; }
-      .shot-phone .vol { position: absolute; right: -1.6%; top: 33%; width: 1.6%; height: 15%;
-        border-radius: 0 3px 3px 0; background: #26282d; }
+      /* Phone frame. Bezel comes from the image margin (margin % resolves
+         against the phone's own width; padding % would use the parent's),
+         so it stays a thin ~2.5% ring at any size. Screens are 975x2110. */
+      .shot-phone { border-radius: 13.5% / 6.4%;
+        background: linear-gradient(150deg,#2c2e33 0%,#111215 35%,#0b0c0e 70%,#24262b 100%);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 1px rgba(10,11,13,.6),
+          0 22px 44px -18px rgba(15,17,21,.55), 0 8px 18px -10px rgba(15,17,21,.35); }
+      .shot-phone img { width: 95%; margin: 2.5%; border-radius: 11.4% / 5.3%; background: #FBFAF7; }
+      .shot-phone::after { content: ""; position: absolute; left: 50%; top: 2.3%; width: 3.2%; aspect-ratio: 1;
+        transform: translateX(-50%); border-radius: 50%; background: #050506;
+        box-shadow: 0 0 0 1px rgba(255,255,255,.05); }
+      .shot-phone::before { content: ""; position: absolute; right: -2px; top: 20%; width: 2px; height: 7%;
+        border-radius: 0 2px 2px 0; background: #2a2c31; }
+      .shot-phone .vol { position: absolute; right: -2px; top: 30%; width: 2px; height: 12%;
+        border-radius: 0 2px 2px 0; background: #2a2c31; }
       .tour-tab { transition: color .2s ease, background-color .2s ease, border-color .2s ease; }
       .tour-tab[aria-selected="true"] { background: #0F0F0F; color: #fff; border-color: #0F0F0F; }
       .tour-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -311,7 +312,7 @@
             <div class="shot-bar" aria-hidden="true"><span class="ttl">Assan Jewel</span><i class="fas fa-minus"></i><i class="far fa-square"></i><i class="fas fa-xmark"></i></div>
             <img src="/screenshots/desktop-dashboard.png" width="2160" height="1350" alt="Assan Jewel desktop app dashboard with today's gold rate, sales and pending work" class="block w-full h-auto" fetchpriority="high" />
           </div>
-          <div class="shot-phone absolute bottom-0 right-2 sm:right-6 lg:right-10 w-[34%] sm:w-[20%] max-w-[230px]"><span class="vol" aria-hidden="true"></span>
+          <div class="shot-phone absolute bottom-0 right-3 sm:right-8 lg:right-12 w-[30%] sm:w-[19%] max-w-[230px]"><span class="vol" aria-hidden="true"></span>
             <img src="/screenshots/mobile-dashboard.png" width="975" height="2110" alt="Assan Jewel mobile app dashboard" class="block w-full h-auto" fetchpriority="high" />
           </div>
         </figure>
@@ -392,7 +393,7 @@
                 <div class="shot-bar" aria-hidden="true"><span class="ttl">Assan Jewel</span><i class="fas fa-minus"></i><i class="far fa-square"></i><i class="fas fa-xmark"></i></div>
                 <img src="/screenshots/desktop-new-sale.png" width="2160" height="1350" alt="Assan Jewel desktop app: New Sale screen with customer, items and totals" class="block w-full h-auto" loading="lazy" />
               </a>
-                <div class="shot-phone absolute -bottom-6 right-1 sm:right-[-1.5rem] w-[33%] sm:w-[24%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
+                <div class="shot-phone absolute -bottom-6 right-3 sm:right-6 w-[30%] sm:w-[22%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
                   <img src="/screenshots/mobile-new-sale.png" width="975" height="2110" alt="Assan Jewel mobile app: New Sale screen with customer, items and totals" class="block w-full h-auto" loading="lazy" />
                 </div>
             </figure>
@@ -412,7 +413,7 @@
                 <div class="shot-bar" aria-hidden="true"><span class="ttl">Assan Jewel</span><i class="fas fa-minus"></i><i class="far fa-square"></i><i class="fas fa-xmark"></i></div>
                 <img src="/screenshots/desktop-inventory.png" width="2160" height="1350" alt="Assan Jewel desktop app: Jewellery items list with weights, karat and status" class="block w-full h-auto" loading="lazy" />
               </a>
-                <div class="shot-phone absolute -bottom-6 right-1 sm:right-[-1.5rem] w-[33%] sm:w-[24%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
+                <div class="shot-phone absolute -bottom-6 right-3 sm:right-6 w-[30%] sm:w-[22%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
                   <img src="/screenshots/mobile-inventory.png" width="975" height="2110" alt="Assan Jewel mobile app: Jewellery items list with weights, karat and status" class="block w-full h-auto" loading="lazy" />
                 </div>
             </figure>
@@ -432,7 +433,7 @@
                 <div class="shot-bar" aria-hidden="true"><span class="ttl">Assan Jewel</span><i class="fas fa-minus"></i><i class="far fa-square"></i><i class="fas fa-xmark"></i></div>
                 <img src="/screenshots/desktop-old-gold.png" width="2160" height="1350" alt="Assan Jewel desktop app: Old gold purchase screen with weights, kat and amounts" class="block w-full h-auto" loading="lazy" />
               </a>
-                <div class="shot-phone absolute -bottom-6 right-1 sm:right-[-1.5rem] w-[33%] sm:w-[24%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
+                <div class="shot-phone absolute -bottom-6 right-3 sm:right-6 w-[30%] sm:w-[22%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
                   <img src="/screenshots/mobile-old-gold.png" width="975" height="2110" alt="Assan Jewel mobile app: Old gold purchase screen with weights, kat and amounts" class="block w-full h-auto" loading="lazy" />
                 </div>
             </figure>
@@ -452,7 +453,7 @@
                 <div class="shot-bar" aria-hidden="true"><span class="ttl">Assan Jewel</span><i class="fas fa-minus"></i><i class="far fa-square"></i><i class="fas fa-xmark"></i></div>
                 <img src="/screenshots/desktop-gold-rates.png" width="2160" height="1350" alt="Assan Jewel desktop app: Gold rates screen with 24K, 22K, 21K and silver" class="block w-full h-auto" loading="lazy" />
               </a>
-                <div class="shot-phone absolute -bottom-6 right-1 sm:right-[-1.5rem] w-[33%] sm:w-[24%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
+                <div class="shot-phone absolute -bottom-6 right-3 sm:right-6 w-[30%] sm:w-[22%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
                   <img src="/screenshots/mobile-gold-rates.png" width="975" height="2110" alt="Assan Jewel mobile app: Gold rates screen with 24K, 22K, 21K and silver" class="block w-full h-auto" loading="lazy" />
                 </div>
             </figure>
@@ -472,7 +473,7 @@
                 <div class="shot-bar" aria-hidden="true"><span class="ttl">Assan Jewel</span><i class="fas fa-minus"></i><i class="far fa-square"></i><i class="fas fa-xmark"></i></div>
                 <img src="/screenshots/desktop-reports.png" width="2160" height="1350" alt="Assan Jewel desktop app: Reports screen with sales and gold summaries" class="block w-full h-auto" loading="lazy" />
               </a>
-                <div class="shot-phone absolute -bottom-6 right-1 sm:right-[-1.5rem] w-[33%] sm:w-[24%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
+                <div class="shot-phone absolute -bottom-6 right-3 sm:right-6 w-[30%] sm:w-[22%] max-w-[190px]"><span class="vol" aria-hidden="true"></span>
                   <img src="/screenshots/mobile-reports.png" width="975" height="2110" alt="Assan Jewel mobile app: Reports screen with sales and gold summaries" class="block w-full h-auto" loading="lazy" />
                 </div>
             </figure>
