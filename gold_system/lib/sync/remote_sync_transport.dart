@@ -5,7 +5,9 @@ import 'package:assan_jewel/core/api_constants.dart';
 import 'package:assan_jewel/core/auth_headers.dart';
 import 'package:assan_jewel/core/json_parsers.dart';
 import 'package:assan_jewel/sync/sync_engine.dart';
+import 'package:assan_jewel/sync/sync_logic.dart';
 import 'package:assan_jewel/sync/sync_repository.dart';
+import 'package:assan_jewel/sync/sync_status.dart';
 
 /// REST implementation of [SyncTransport].
 ///
@@ -55,8 +57,39 @@ class RemoteSyncTransport implements SyncTransport {
     'customer_ledger_entries': 'entry',
   };
 
+  /// The tables this transport actually sends. Rows of any other table never
+  /// leave `isSynced = 0`, so they must not be counted as "waiting".
+  static Iterable<String> get pushTables => _endpoint.keys;
+
+  /// Rows the last push left unsynced, and why. Cleared by the caller before
+  /// a run.
+  final List<SyncIssue> issues = [];
+
   Future<Map<String, String>> _headers() async {
     return AuthHeaders.json();
+  }
+
+  static bool _ok(int code) => code >= 200 && code < 300;
+
+  /// A refusal, with the server's own reason when it gave one.
+  static SyncHttpException _refusal(http.Response resp) {
+    final data = safeJson(resp.body);
+    final msg = data is Map ? (data['message'] ?? data['error']) : null;
+    return SyncHttpException(resp.statusCode, msg?.toString());
+  }
+
+  /// A local parent reference → the parent's server id. [pending] only when
+  /// the parent exists here but has not been pushed yet: a missing parent
+  /// (deleted locally, or an empty reference) can never sync, so the row is
+  /// sent as-is and the server's answer is shown instead of waiting for ever.
+  Future<({bool pending, int? sid})> _parent(
+      String table, Object? localId) async {
+    if (localId == null) return (pending: false, sid: null);
+    final r = await repo.db.query(table,
+        columns: ['serverId'], where: 'id = ?', whereArgs: [localId], limit: 1);
+    if (r.isEmpty) return (pending: false, sid: null);
+    final sid = parseIntOrNull(r.first['serverId']);
+    return (pending: sid == null, sid: sid);
   }
 
   @override
@@ -66,21 +99,52 @@ class RemoteSyncTransport implements SyncTransport {
     if (ep == null) return const []; // pull-only / server-generated table
     final headers = await _headers();
     final acks = <ServerAck>[];
+    if (table == 'sales') {
+      // Lines/payments carry their uuid up so the server's copies match
+      // these rows on the next pull instead of arriving as duplicates.
+      await repo.ensureUuids('sale_items');
+      await repo.ensureUuids('payments');
+    }
 
     for (final row in rows) {
       final uuid = row['uuid'] as String?;
       if (uuid == null) continue;
+      final label = '${row['name'] ?? row['invoiceNumber'] ?? row['title'] ?? uuid}';
       final body = Map<String, dynamic>.from(row);
+
+      // The server resolves references by ITS ids, never by local SQLite ids.
+      // A parent that has not reached the server yet holds this row back.
+      String? waitingFor;
+      for (final fkCol in (fkUuidFields[table] ?? const {}).keys) {
+        if (row[fkCol] == null) continue;
+        final parent = fkParentTable[fkCol]!;
+        final ref = await _parent(parent, row[fkCol]);
+        if (ref.pending) waitingFor ??= parent;
+        body[fkCol] = ref.sid;
+      }
 
       // Sales push as a transactional nested unit (server recomputes + decrements).
       if (table == 'sales') {
         final saleId = row['id'];
-        body['items'] = await repo.db.query('sale_items',
+        final items = <Map<String, dynamic>>[];
+        for (final it in await repo.db.query('sale_items',
             where: 'saleId=? AND (isDeleted=0 OR isDeleted IS NULL)',
-            whereArgs: [saleId]);
+            whereArgs: [saleId])) {
+          final line = Map<String, dynamic>.from(it);
+          final ref = await _parent('jewellery_items', it['itemId']);
+          if (ref.pending) waitingFor ??= 'jewellery_items';
+          line['itemId'] = ref.sid;
+          items.add(line);
+        }
+        body['items'] = items;
         body['payments'] = await repo.db.query('payments',
             where: 'saleId=? AND (isDeleted=0 OR isDeleted IS NULL)',
             whereArgs: [saleId]);
+      }
+
+      if (waitingFor != null) {
+        issues.add(SyncIssue.waiting(table, uuid, label, waitingFor));
+        continue;
       }
 
       try {
@@ -88,33 +152,44 @@ class RemoteSyncTransport implements SyncTransport {
             .post(Uri.parse('${baseUrl}/$ep'),
                 headers: headers, body: jsonEncode(body))
             .timeout(const Duration(seconds: 20));
+        if (!_ok(resp.statusCode)) throw _refusal(resp); // stays unsynced
         final data = safeJson(resp.body);
         final entity = data is Map ? data[_respKey[table]] : null;
         final serverId = entity is Map ? parseIntOrNull(entity['id']) : null;
         acks.add(ServerAck(uuid, serverId));
-      } catch (_) {
-        // Leave unsynced; the next run retries. Do not ack.
+      } catch (e) {
+        // Stays unsynced; the next run retries.
+        issues.add(SyncIssue.fromError(table, label, e, uuid: uuid));
       }
     }
     return acks;
   }
 
+  /// Throws if any delete did not go through, so the engine keeps the
+  /// tombstones. Re-sending one that did succeed is harmless: a 404 counts.
   @override
   Future<void> pushDeletes(
       String table, List<Map<String, dynamic>> tombstones) async {
     final ep = _endpoint[table];
     if (ep == null) return;
     final headers = await _headers();
+    Object? firstFailure;
     for (final t in tombstones) {
       final serverId = t['serverId'];
       if (serverId == null) continue; // never reached the server; nothing to delete
       try {
-        await http
+        final resp = await http
             .delete(Uri.parse('${baseUrl}/$ep/$serverId'),
                 headers: headers)
             .timeout(const Duration(seconds: 20));
-      } catch (_) {}
+        if (!_ok(resp.statusCode) && resp.statusCode != 404) {
+          throw _refusal(resp);
+        }
+      } catch (e) {
+        firstFailure ??= e;
+      }
     }
+    if (firstFailure != null) throw firstFailure;
   }
 
   @override
@@ -124,8 +199,12 @@ class RemoteSyncTransport implements SyncTransport {
     final resp = await http
         .get(Uri.parse('${baseUrl}/sync/pull$qs'), headers: headers)
         .timeout(const Duration(seconds: 60));
+    // A refusal (401/402/500…) must not read as "nothing changed".
+    if (!_ok(resp.statusCode)) throw _refusal(resp);
     final data = safeJson(resp.body);
-    if (data is! Map || data['tables'] is! Map) return const PullResult();
+    if (data is! Map || data['tables'] is! Map) {
+      throw Exception('unexpected response from /sync/pull');
+    }
 
     final tables = <String, TableChanges>{};
     (data['tables'] as Map).forEach((k, v) {

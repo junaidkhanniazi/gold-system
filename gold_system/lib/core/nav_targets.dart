@@ -226,7 +226,20 @@ const List<NavTarget> kNavTargets = [
     requiresOwner: true,
     keywords: ['plan', 'billing', 'license'],
   ),
+
+  // ── Sync (everyone on desktop) ─────────────────────────────────────
+  NavTarget(
+    index: kSyncScreenIndex,
+    title: 'Sync',
+    icon: Icons.cloud_sync_rounded,
+    module: '',
+    group: 'System',
+    keywords: ['backup', 'server', 'upload', 'pending', 'offline', 'mobile'],
+  ),
 ];
+
+/// Shell index of the Sync status screen.
+const int kSyncScreenIndex = 23;
 
 /// Look up a target by its index. Returns `null` if not registered.
 NavTarget? navTargetForIndex(int index) {

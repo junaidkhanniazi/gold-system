@@ -6,6 +6,7 @@ import 'package:assan_jewel/database/db_helper.dart';
 import 'package:assan_jewel/sync/remote_sync_transport.dart';
 import 'package:assan_jewel/sync/sync_engine.dart';
 import 'package:assan_jewel/sync/sync_repository.dart';
+import 'package:assan_jewel/sync/sync_status.dart';
 
 /// Ready-to-wire entry point for the rebuilt offline sync engine (desktop).
 ///
@@ -13,19 +14,29 @@ import 'package:assan_jewel/sync/sync_repository.dart';
 /// and a single global "Sync now" action — replacing the scattered per-screen
 /// sync buttons. Gated on reachability + token + the online-backup entitlement
 /// (which the server also enforces). Persists the pull cursor across runs.
+/// Every finished run is reported to [SyncMonitor] for the Sync screen.
 ///
 /// NOTE: end-to-end behaviour must be smoke-tested on a desktop build before
 /// switching providers over to it; the engine internals are unit-tested
 /// (test/sync_*_test.dart) but the live network round-trip is not.
 class SyncService {
   static SyncEngine? _engine;
-  static const _cursorKey = 'sync_cursor';
+  static RemoteSyncTransport? _transport;
+  // v2: one full re-pull so rows mirrored before the pull matched by serverId
+  // adopt the server's uuid (see SyncRepository.applyServerRow).
+  static const _cursorKey = 'sync_cursor_v2';
+
+  // Claimed before the first await, so two triggers (timer, reconnect,
+  // login, "Sync now") can never interleave and clobber each other's record.
+  static bool _busy = false;
+
+  static bool get isRunning => _busy;
 
   static Future<SyncEngine> _engineFor() async {
     if (_engine != null) return _engine!;
     final db = await DatabaseService().database;
     final repo = SyncRepository(db);
-    final transport = RemoteSyncTransport(repo, () async {
+    final transport = _transport = RemoteSyncTransport(repo, () async {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString('auth_token');
     });
@@ -43,26 +54,70 @@ class SyncService {
     }
   }
 
-  /// True only on desktop, when reachable, signed in, and the plan includes
-  /// online backup (the server re-checks /sync too — never trust the client).
-  static Future<bool> canSync() async {
-    if (!PlatformHelper.isDesktop) return false;
+  /// Why this computer cannot sync right now, or null if it can. The server
+  /// re-checks /sync too — never trust the client.
+  static Future<String?> blockedReason() async {
+    if (!PlatformHelper.isDesktop) return 'Sync runs on the desktop app only';
     final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
-    if (token == null) return false;
-    if (!await _hasOnlineBackup()) return false;
-    return NetworkHelper.isConnected();
+    if (prefs.getString('auth_token') == null) return 'Not signed in';
+    if (!await _hasOnlineBackup()) {
+      return 'Online backup is not on this plan';
+    }
+    if (!await NetworkHelper.isConnected()) return 'No internet connection';
+    return null;
   }
 
-  /// Run a full push-then-pull cycle. Returns the new cursor, or null if it
-  /// was gated out / already running. Safe to call from any trigger.
-  static Future<String?> syncAll() async {
+  static Future<bool> canSync() async => await blockedReason() == null;
+
+  /// Re-count what is still only on this computer (local data only).
+  static Future<void> refreshPending() async {
+    if (!PlatformHelper.isDesktop) return;
+    try {
+      await SyncMonitor.instance.load(); // last session's problems, too
+      final db = await DatabaseService().database;
+      SyncMonitor.instance
+          .setPending(await SyncPending.read(db, RemoteSyncTransport.pushTables));
+    } catch (_) {}
+  }
+
+  /// Run a full pull-then-push cycle. Returns the new cursor, or null if it
+  /// was gated out / already running / the pull failed. Safe to call from
+  /// any trigger; [manual] marks a press of "Sync now" in the record.
+  static Future<String?> syncAll({bool manual = false}) async {
+    if (_busy) return null;
+    _busy = true;
+    try {
+      return await _run(manual);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  static Future<String?> _run(bool manual) async {
     if (!await canSync()) return null;
     final prefs = await SharedPreferences.getInstance();
     final since = prefs.getString(_cursorKey);
     final engine = await _engineFor();
-    final cursor = await engine.syncAll(since: since);
-    if (cursor != null) await prefs.setString(_cursorKey, cursor);
+
+    final monitor = SyncMonitor.instance;
+    await monitor.load();
+    final db = await DatabaseService().database;
+    final tables = RemoteSyncTransport.pushTables;
+    final before = await SyncPending.read(db, tables);
+    monitor.started();
+    _transport!.issues.clear();
+    String? cursor;
+    try {
+      cursor = await engine.syncAll(since: since);
+      if (cursor != null) await prefs.setString(_cursorKey, cursor);
+    } finally {
+      await monitor.finished(
+        newIssues: [...engine.errors, ..._transport!.issues],
+        before: before,
+        after: await SyncPending.read(db, tables),
+        manual: manual,
+      );
+    }
     return cursor;
   }
 }

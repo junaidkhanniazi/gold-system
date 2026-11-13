@@ -177,8 +177,20 @@ class SyncRepository {
     if (uuid == null) return;
     final cols = await _columns(table);
 
-    final existing =
+    var existing =
         await db.query(table, where: 'uuid = ?', whereArgs: [uuid], limit: 1);
+    // A row first mirrored by a per-domain provider has the server's id cached
+    // but a locally-stamped uuid. Match it by serverId and adopt the server's
+    // uuid, or the pull inserts a duplicate and child FKs stop resolving.
+    final sid = serverRow['serverId'] ?? serverRow['id'];
+    if (existing.isEmpty && sid != null && cols.contains('serverId')) {
+      existing = await db.query(table,
+          where: 'serverId = ?', whereArgs: [sid], limit: 1);
+      if (existing.isNotEmpty) {
+        await db.update(table, {'uuid': uuid},
+            where: 'id = ?', whereArgs: [existing.first['id']]);
+      }
+    }
     final localExists = existing.isNotEmpty;
     final localIsSynced =
         localExists ? ((existing.first['isSynced'] as int?) ?? 0) : 1;
@@ -200,7 +212,6 @@ class SyncRepository {
       if (serverRow.containsKey(c)) data[c] = serverRow[c];
     }
     // server's own id → local serverId cache
-    final sid = serverRow['serverId'] ?? serverRow['id'];
     if (cols.contains('serverId') && sid != null) data['serverId'] = sid;
 
     // inbound FK remap: parent uuid → local id

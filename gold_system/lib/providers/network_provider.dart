@@ -6,6 +6,12 @@ import 'package:assan_jewel/sync/sync_service.dart';
 class NetworkProvider extends ChangeNotifier {
   bool _isOnline = true;
   late StreamSubscription<List<ConnectivityResult>> _subscription;
+  // Desktop changes reach the server, and mobile changes reach the desktop,
+  // within a couple of minutes without anyone pressing Sync. No-op on mobile.
+  final Timer _syncTimer = Timer.periodic(
+    const Duration(minutes: 2),
+    (_) => unawaited(SyncService.syncAll().catchError((_) => null)),
+  );
 
   bool get isOnline => _isOnline;
 
@@ -38,6 +44,7 @@ class NetworkProvider extends ChangeNotifier {
   @override
   void dispose() {
     _subscription.cancel();
+    _syncTimer.cancel();
     super.dispose();
   }
 }

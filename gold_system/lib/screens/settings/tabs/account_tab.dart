@@ -6,7 +6,7 @@ import '../../../core/platform_helper.dart';
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
 import '../../../providers/user_provider.dart';
-import '../../../sync/sync_service.dart';
+import '../../sync/sync_status_screen.dart';
 import 'change_password_dialog.dart';
 
 /// "Account" tab inside the Shop Settings screen. Shows the signed-in user's
@@ -225,17 +225,8 @@ class AccountTab extends StatelessWidget {
     );
   }
 
-  static Future<void> _syncNow(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(const SnackBar(content: Text('Syncing…')));
-    final cursor = await SyncService.syncAll();
-    if (!context.mounted) return;
-    messenger.showSnackBar(SnackBar(
-      content: Text(cursor != null
-          ? 'Sync complete.'
-          : 'Sync unavailable (offline, not signed in, or plan has no online backup).'),
-    ));
-  }
+  static Future<void> _syncNow(BuildContext context) =>
+      SyncStatusScreen.syncNow(context);
 
   static Future<void> _confirmReset(BuildContext context) async {
     final ok = await showDialog<bool>(

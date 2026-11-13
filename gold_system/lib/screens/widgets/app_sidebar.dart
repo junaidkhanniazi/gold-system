@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_routes.dart';
+import '../../core/nav_targets.dart';
 import '../../design_system/tokens/tokens.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/user_provider.dart';
@@ -374,6 +375,14 @@ class _AppSidebarState extends State<AppSidebar>
                   ),
                 ],
               ),
+
+            _menuItem(
+              icon: Icons.cloud_sync_outlined,
+              activeIcon: Icons.cloud_sync_rounded,
+              title: 'Sync',
+              index: kSyncScreenIndex,
+              alwaysShow: true,
+            ),
           ],
         ),
       ),

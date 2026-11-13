@@ -11,7 +11,10 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/sale_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../models/branch_model.dart';
+import '../../core/nav_targets.dart';
+import '../../sync/sync_status.dart';
 import '../sales/new_sale_screen.dart';
+import 'main_layout.dart';
 
 /// Top header for the desktop shell. Forms a continuous L-shape with the
 /// sidebar: same [DsColors.ink900] surface, hair-line gold divider at the
@@ -58,7 +61,19 @@ class AppHeader extends StatelessWidget {
             _BranchSwitcher(branches: branches),
             const SizedBox(width: DsSpacing.md),
           ],
-          _SyncPill(isOnline: network.isOnline, isSyncing: sync.isSyncing),
+          ListenableBuilder(
+            listenable: SyncMonitor.instance,
+            builder: (context, _) {
+              final m = SyncMonitor.instance;
+              return _SyncPill(
+                isOnline: network.isOnline,
+                isSyncing: sync.isSyncing || m.running,
+                waiting: m.pending.total,
+                notSent: m.issues.length,
+                onTap: () => MainLayout.goTo(context, kSyncScreenIndex),
+              );
+            },
+          ),
           const SizedBox(width: DsSpacing.md),
           _NewSaleButton(),
           const SizedBox(width: DsSpacing.lg),
@@ -253,10 +268,19 @@ class _KeyHint extends StatelessWidget {
 
 // â”€â”€â”€ Sync / network status pill â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _SyncPill extends StatelessWidget {
-  const _SyncPill({required this.isOnline, required this.isSyncing});
+  const _SyncPill({
+    required this.isOnline,
+    required this.isSyncing,
+    required this.waiting,
+    required this.notSent,
+    required this.onTap,
+  });
 
   final bool isOnline;
   final bool isSyncing;
+  final int waiting;
+  final int notSent;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -265,14 +289,30 @@ class _SyncPill extends StatelessWidget {
     if (isSyncing) {
       dot = DsColors.gold400;
       label = 'Syncingâ€¦';
-    } else if (isOnline) {
-      dot = DsColors.success;
-      label = 'Online';
-    } else {
+    } else if (!isOnline) {
       dot = DsColors.warning;
-      label = 'Offline';
+      label = waiting > 0 ? 'Offline · $waiting waiting' : 'Offline';
+    } else if (notSent > 0) {
+      dot = DsColors.danger;
+      label = '$notSent not sent';
+    } else if (waiting > 0) {
+      dot = DsColors.gold400;
+      label = '$waiting waiting';
+    } else {
+      dot = DsColors.success;
+      label = 'Synced';
     }
 
+    return Tooltip(
+      message: 'Open Sync',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(onTap: onTap, child: _pill(dot, label)),
+      ),
+    );
+  }
+
+  Widget _pill(Color dot, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: DsSpacing.md,

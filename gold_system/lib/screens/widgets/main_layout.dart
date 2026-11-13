@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_routes.dart';
 import '../../core/nav_targets.dart';
+import '../../sync/sync_service.dart';
 import 'trial_gate.dart';
 import '../../design_system/components/command_palette.dart';
 import '../../design_system/tokens/tokens.dart';
@@ -40,6 +41,7 @@ import '../sales/new_sale_screen.dart';
 import '../sales/payments_screen.dart';
 import '../sales/sales_history_screen.dart';
 import '../settings/shop_settings_screen.dart';
+import '../sync/sync_status_screen.dart';
 import '../users/user_screen.dart';
 import 'app_footer.dart';
 import 'app_header.dart';
@@ -61,6 +63,12 @@ class MainLayout extends StatefulWidget {
         ?.openCustomerLedger(customerId);
   }
 
+  /// Switches the shell to the screen at [index] (see `kNavTargets`). No-op
+  /// if this context is not under a [MainLayout].
+  static void goTo(BuildContext context, int index) {
+    context.findAncestorStateOfType<_MainLayoutState>()?.changeScreen(index);
+  }
+
   @override
   State<MainLayout> createState() => _MainLayoutState();
 }
@@ -80,6 +88,8 @@ class _MainLayoutState extends State<MainLayout> {
       if (!mounted) return;
       context.read<BranchProvider>().load();
     });
+    // Header pill needs the waiting count before the first sync pass ends.
+    SyncService.refreshPending();
   }
 
   Future<void> _restoreSelectedIndex() async {
@@ -177,6 +187,8 @@ class _MainLayoutState extends State<MainLayout> {
           key: ValueKey(_ledgerCustomerId),
           customerId: _ledgerCustomerId,
         );
+      case kSyncScreenIndex:
+        return const SyncStatusScreen();
       default:
         return const Center(child: Text('Page Not Found'));
     }
