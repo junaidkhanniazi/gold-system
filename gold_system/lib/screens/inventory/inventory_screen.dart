@@ -419,7 +419,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               ),
               AppTableColumn<JewelleryItemModel>(
                 label: 'Purity',
-                width: 80,
+                width: 100,
                 sortBy: (i) => i.purity ?? '',
                 cell: (i) => Text(
                   i.purity ?? '—',
@@ -442,7 +442,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 align: TextAlign.right,
                 sortBy: (i) => i.salePrice,
                 cell: (i) => Text(
-                  '${i.salePrice}',
+                  'Rs ${NumberFormat.decimalPattern('en_IN').format(i.salePrice.round())}',
                   style: DsType.mono(weight: FontWeight.w600),
                 ),
               ),
