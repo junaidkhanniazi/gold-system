@@ -429,6 +429,7 @@ class _OverviewStatsGrid extends StatelessWidget {
         value: _DashboardScreenState._fmt(dashboard.todayPayments),
         mono: true,
         icon: Icons.payments_rounded,
+        tone: DsColors.gold500, // same top strip as the other overview cards
       ),
       StatCard(
         compact: true,
@@ -436,6 +437,7 @@ class _OverviewStatsGrid extends StatelessWidget {
         value: _DashboardScreenState._fmt(dashboard.todayExpenses),
         mono: true,
         icon: Icons.money_off_rounded,
+        tone: DsColors.gold500, // same top strip as the other overview cards
       ),
       StatCard(
         compact: true,
@@ -445,6 +447,7 @@ class _OverviewStatsGrid extends StatelessWidget {
         icon: dashboard.todayProfit < 0
             ? Icons.trending_down_rounded
             : Icons.trending_up_rounded,
+        tone: dashboard.todayProfit < 0 ? DsColors.danger : DsColors.gold500,
       ),
       StatCard(
         compact: true,
@@ -452,6 +455,7 @@ class _OverviewStatsGrid extends StatelessWidget {
         value: '${dashboard.todaySalesCount}',
         mono: true,
         icon: Icons.receipt_long_rounded,
+        tone: DsColors.gold500,
       ),
     ];
 

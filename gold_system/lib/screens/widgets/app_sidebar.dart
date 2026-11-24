@@ -273,6 +273,14 @@ class _AppSidebarState extends State<AppSidebar>
                   title: 'Gold Rates',
                   index: 10,
                 ),
+                // Gold Lab was only reachable from Ctrl+K; testers looked
+                // for it under Inventory.
+                _SectionItem(
+                  icon: Icons.biotech_outlined,
+                  activeIcon: Icons.biotech_rounded,
+                  title: 'Gold Lab',
+                  index: 16,
+                ),
               ],
             ),
 

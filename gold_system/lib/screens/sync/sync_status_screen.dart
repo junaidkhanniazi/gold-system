@@ -444,16 +444,21 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
           for (var i = 0; i < cells.length; i++)
             Expanded(
               flex: flex[i],
-              child: Text(
-                cells[i],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: i == 3 ? TextAlign.end : TextAlign.start,
-                style: i == 4 && !header
-                    ? DsType.smallStrong(
-                        color: warn ? DsColors.danger : DsColors.warning,
-                      )
-                    : base,
+              // Amount is right-aligned and Status left-aligned; without a
+              // gap they ran together ("Rs 12,120Waiting").
+              child: Padding(
+                padding: EdgeInsets.only(left: i == 4 ? DsSpacing.lg : 0),
+                child: Text(
+                  cells[i],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: i == 3 ? TextAlign.end : TextAlign.start,
+                  style: i == 4 && !header
+                      ? DsType.smallStrong(
+                          color: warn ? DsColors.danger : DsColors.warning,
+                        )
+                      : base,
+                ),
               ),
             ),
         ],

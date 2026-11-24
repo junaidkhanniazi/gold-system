@@ -174,7 +174,7 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
               ),
             ),
             AppFormSection(
-              title: 'Weights & advance',
+              title: 'Weights',
               padding: const EdgeInsets.only(bottom: DsSpacing.lg),
               child: AppFormRow(
                 children: [

@@ -16,7 +16,8 @@ class AppScaffoldMessenger extends ScaffoldMessenger {
 class _AppScaffoldMessengerState extends ScaffoldMessengerState {
   static final _error = RegExp(
     r'fail|error|invalid|cannot|can.t|could not|denied|refused|already|'
-    r'required|not found|unable|wrong|missing|expired',
+    r'required|not found|unable|wrong|missing|expired|is used by|'
+    r'not allowed|use digits|valid ',
     caseSensitive: false,
   );
 
