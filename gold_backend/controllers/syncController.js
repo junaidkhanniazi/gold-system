@@ -113,7 +113,10 @@ exports.fullSync = async (req, res) => {
     res.json({
       success: true,
       ownerId,
-      users: allUsers,
+      // Deleted (deactivated) sub-users stay out of the device's user list;
+      // otherwise every login brought them back (APP-04). allUsers is still
+      // used above so their past records sync.
+      users: allUsers.filter((u) => u.status !== "inactive"),
       data: {
 
         categories: categories[0],
@@ -430,7 +433,13 @@ exports.changes = async (req, res) => {
          FROM users WHERE (id = ? OR parentId = ?) ${userCursor}`,
       userParams
     );
-    tables.users = { upserts: users, deletions: [] };
+    // Deactivated sub-users go out as deletions so devices drop them (APP-04).
+    tables.users = {
+      upserts: users.filter((u) => u.status !== "inactive"),
+      deletions: users
+        .filter((u) => u.status === "inactive" && u.uuid)
+        .map((u) => ({ uuid: u.uuid, deletedAt: u.updatedAt || u.createdOn })),
+    };
 
     res.json({
       success: true,
