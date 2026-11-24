@@ -219,11 +219,11 @@ class _CommandHintState extends State<_CommandHint> {
           const SizedBox(width: DsSpacing.sm),
           Expanded(
             child: Text(
-              'Search anythingâ€¦',
+              'Search anything...',
               style: DsType.small(color: DsColors.onInkMedium),
             ),
           ),
-          _KeyHint(text: 'âŒ˜'),
+          _KeyHint(text: 'Ctrl'),
           const SizedBox(width: 2),
           _KeyHint(text: 'K'),
         ],
@@ -288,7 +288,7 @@ class _SyncPill extends StatelessWidget {
     final String label;
     if (isSyncing) {
       dot = DsColors.gold400;
-      label = 'Syncingâ€¦';
+      label = 'Syncing...';
     } else if (!isOnline) {
       dot = DsColors.warning;
       label = waiting > 0 ? 'Offline · $waiting waiting' : 'Offline';

@@ -33,7 +33,8 @@ class _MobileAddCategoryModalState extends State<MobileAddCategoryModal> {
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
     try {
-      await context.read<CategoryProvider>().addCategory(
+      final provider = context.read<CategoryProvider>();
+      final ok = await provider.addCategory(
             CategoryModel(
               name: _nameCtrl.text.trim(),
               description: _descCtrl.text.trim(),
@@ -41,6 +42,13 @@ class _MobileAddCategoryModalState extends State<MobileAddCategoryModal> {
             ),
           );
       if (!mounted) return;
+      if (!ok) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(
+          SnackBar(content: Text(provider.errorMessage ?? 'Failed to add category.')),
+        );
+        return;
+      }
       navigator.pop();
       messenger.showSnackBar(
         const SnackBar(content: Text('Category created.')),

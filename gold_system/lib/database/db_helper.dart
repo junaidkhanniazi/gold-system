@@ -85,7 +85,7 @@ class DatabaseService {
 
     return openDatabase(
       path,
-      version: 11,
+      version: 12,
       onCreate: (db, version) async {
         debugPrint("🔥 Creating tables...");
         await buildBaseSchema(db);
@@ -93,6 +93,7 @@ class DatabaseService {
         await applyOldGoldPaymentColumns(db);
         await applySyncColumns(db); // uuid / isDeleted / deletedAt / updatedAt
         await applyBranchColumns(db); // branches + branchId isolation
+        await applyCustomOrderPriceColumns(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -135,6 +136,10 @@ class DatabaseService {
         if (oldVersion < 11) {
           debugPrint("🔄 Migrating DB: plan compare-at price + branch limits...");
           await applyPlanBranchColumns(db);
+        }
+        if (oldVersion < 12) {
+          debugPrint("🔄 Migrating DB: custom order price + discount...");
+          await applyCustomOrderPriceColumns(db);
         }
       },
     );
@@ -278,6 +283,18 @@ class DatabaseService {
   /// v10 → v11 additive migration: the cached plan rows gained the pricing-page
   /// fields (struck-through price, branch allowance), so a desktop reading plans
   /// from SQLite shows the same card as the website.
+  /// v11 → v12: custom orders carry an agreed price and discount so the
+  /// customer ledger can charge price − discount against the advance.
+  static Future<void> applyCustomOrderPriceColumns(Database db) async {
+    for (final col in ['totalPrice', 'discount']) {
+      try {
+        await db.execute('ALTER TABLE custom_orders ADD COLUMN $col REAL DEFAULT 0');
+      } catch (e) {
+        debugPrint("⏩ custom_orders.$col already exists, skipping ($e)");
+      }
+    }
+  }
+
   static Future<void> applyPlanBranchColumns(Database db) async {
     Future<void> tryAdd(String column, String ddl) async {
       try {

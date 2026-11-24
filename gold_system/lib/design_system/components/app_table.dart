@@ -235,11 +235,18 @@ class _AppTableState<T> extends State<AppTable<T>> {
           : MainAxisAlignment.start,
       children: [
         Flexible(
-          child: Text(
-            col.label.toUpperCase(),
-            style: labelStyle,
-            overflow: TextOverflow.ellipsis,
-            textAlign: align,
+          // Scale a long label down instead of cutting it to "DISCO…".
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: align == TextAlign.right
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child: Text(
+              col.label.toUpperCase(),
+              style: labelStyle,
+              maxLines: 1,
+              textAlign: align,
+            ),
           ),
         ),
         if (sortable) ...[
@@ -452,7 +459,14 @@ class _AppTableRowState<T> extends State<_AppTableRow<T>> {
                       : col.align == TextAlign.center
                           ? Alignment.center
                           : Alignment.centerLeft,
-                  child: col.cell(widget.row),
+                  // Fixed-width cells (amounts, status, actions) shrink to
+                  // fit rather than wrapping "Rs" onto its own line.
+                  child: col.width != null
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: col.cell(widget.row),
+                        )
+                      : col.cell(widget.row),
                 ),
               ),
             ),

@@ -90,12 +90,15 @@ class DsType {
       );
 
   /// Monospace for numbers in tables (weights, prices, invoice IDs).
+  /// Inter with tabular figures rather than a monospace face: digits still
+  /// line up in columns, but zero is not slashed ("Rs 0" read as "Rs Ø").
   static TextStyle mono({double size = 13, Color? color, FontWeight weight = FontWeight.w400}) =>
-      GoogleFonts.jetBrainsMono(
+      GoogleFonts.inter(
         fontSize: size,
         height: 18 / size,
         fontWeight: weight,
         color: color ?? DsColors.textPrimary,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
   /// Opt-in for Urdu / Arabic snippets — uses Noto Naskh Arabic for proper

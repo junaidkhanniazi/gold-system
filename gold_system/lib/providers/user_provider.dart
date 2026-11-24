@@ -835,9 +835,23 @@ class UserProvider extends ChangeNotifier {
   Future<bool> deleteUser(int id) async {
     try {
       if (PlatformHelper.isDesktop) {
+        // Deactivate on the server first; otherwise the user can still log
+        // in online and syncFromServer re-adds them to the local list.
+        final user = await _userService.getUserById(id);
+        if (user?.serverId != null) {
+          final res = await _authService.deleteUser(user!.serverId!);
+          if (res['success'] != true) {
+            _errorMessage = res['message'] ?? "Delete failed";
+            return false;
+          }
+        }
         await _userService.deleteUser(id);
       } else {
-        debugPrint("⚠️ deleteUser not supported on mobile without backend endpoint");
+        final res = await _authService.deleteUser(id);
+        if (res['success'] != true) {
+          _errorMessage = res['message'] ?? "Delete failed";
+          return false;
+        }
       }
       return true;
     } catch (e) {

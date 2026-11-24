@@ -184,6 +184,16 @@ class LocalCategoryService {
     );
   }
 
+  /// Live (not soft-deleted) jewellery items that reference this category.
+  Future<int> countItemsInCategory(int id) async {
+    final r = await _db.rawQuery(
+      'SELECT COUNT(*) AS c FROM jewellery_items '
+      'WHERE categoryId = ? AND COALESCE(isDeleted, 0) = 0',
+      [id],
+    );
+    return (r.first['c'] as int?) ?? 0;
+  }
+
   /// DELETE CATEGORY
   Future<int> deleteCategory(int id) async {
     await SyncRepository.recordTombstoneById('categories', id);

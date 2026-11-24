@@ -1,3 +1,4 @@
+import 'package:assan_jewel/core/phone_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -38,7 +39,17 @@ class _MobileAddCustomerModalState extends State<MobileAddCustomerModal> {
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
     try {
-      await context.read<CustomerProvider>().addCustomer(
+      final provider = context.read<CustomerProvider>();
+      final existing = provider.findByPhone(_phoneCtrl.text);
+      if (existing != null) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+              'A customer with this phone already exists: ${existing.name}.'),
+        ));
+        return;
+      }
+      await provider.addCustomer(
             CustomerModel(
               name: _nameCtrl.text.trim(),
               phone: _phoneCtrl.text.trim(),
@@ -92,9 +103,7 @@ class _MobileAddCustomerModalState extends State<MobileAddCustomerModal> {
               prefixIcon: Icons.call_outlined,
               required: true,
               keyboardType: TextInputType.phone,
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Phone is required'
-                  : null,
+              validator: validatePhone,
             ),
             const SizedBox(height: DsSpacing.md),
             AppFormField(

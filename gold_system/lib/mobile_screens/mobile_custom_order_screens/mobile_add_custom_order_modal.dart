@@ -31,6 +31,8 @@ class _MobileAddCustomOrderModalState extends State<MobileAddCustomOrderModal> {
   final _estWeight = TextEditingController();
   final _actWeight = TextEditingController();
   final _advance = TextEditingController();
+  final _totalPrice = TextEditingController();
+  final _discount = TextEditingController();
   bool _busy = false;
 
   @override
@@ -50,6 +52,8 @@ class _MobileAddCustomOrderModalState extends State<MobileAddCustomOrderModal> {
     _estWeight.dispose();
     _actWeight.dispose();
     _advance.dispose();
+    _totalPrice.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -81,6 +85,8 @@ class _MobileAddCustomOrderModalState extends State<MobileAddCustomOrderModal> {
         estimatedWeight: double.tryParse(_estWeight.text),
         actualWeight: double.tryParse(_actWeight.text),
         advancePayment: double.tryParse(_advance.text),
+        totalPrice: double.tryParse(_totalPrice.text),
+        discount: double.tryParse(_discount.text),
         deliveryDate: _deliveryDate?.toIso8601String().split('T').first,
         karigarId: _karigarId,
         status: _status,
@@ -202,6 +208,18 @@ class _MobileAddCustomOrderModalState extends State<MobileAddCustomOrderModal> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: DsSpacing.md),
+            _NumField(
+              label: 'Total price (Rs)',
+              controller: _totalPrice,
+              icon: Icons.sell_outlined,
+            ),
+            const SizedBox(height: DsSpacing.md),
+            _NumField(
+              label: 'Discount (Rs)',
+              controller: _discount,
+              icon: Icons.percent_rounded,
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(

@@ -25,8 +25,11 @@ class SyncStatusScreen extends StatefulWidget {
       return;
     }
     if (SyncService.isRunning) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text('A sync is already running. Try again in a moment.')));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('A sync is already running. Try again in a moment.'),
+        ),
+      );
       return;
     }
     messenger.showSnackBar(const SnackBar(content: Text('Syncing…')));
@@ -36,7 +39,10 @@ class SyncStatusScreen extends StatefulWidget {
     final issues = SyncMonitor.instance.issues;
     if (issues.isEmpty) {
       messenger.showSnackBar(
-          const SnackBar(content: Text('Sync complete. Everything is on the server.')));
+        const SnackBar(
+          content: Text('Sync complete. Everything is on the server.'),
+        ),
+      );
       return;
     }
     // Say exactly what did not go up and why, instead of "complete".
@@ -69,24 +75,25 @@ class SyncStatusScreen extends StatefulWidget {
 
 /// Plain name of a synced table. Unknown names fall through as they are.
 String _tableName(String table) => switch (table) {
-      'categories' => 'Category',
-      'customers' => 'Customer',
-      'karigars' => 'Karigar',
-      'gold_rates' => 'Gold rate',
-      'jewellery_items' => 'Item',
-      'expenses' => 'Expense',
-      'sales' => 'Sale',
-      'repairs' => 'Repair',
-      'custom_orders' => 'Custom order',
-      'old_gold_purchases' => 'Old gold',
-      'exchanges' => 'Exchange',
-      'settings' => 'Shop settings',
-      'customer_ledger_entries' => 'Ledger entry',
-      'sync' => 'Sync',
-      _ => table,
-    };
+  'categories' => 'Category',
+  'customers' => 'Customer',
+  'karigars' => 'Karigar',
+  'gold_rates' => 'Gold rate',
+  'jewellery_items' => 'Item',
+  'expenses' => 'Expense',
+  'sales' => 'Sale',
+  'repairs' => 'Repair',
+  'custom_orders' => 'Custom order',
+  'old_gold_purchases' => 'Old gold',
+  'exchanges' => 'Exchange',
+  'settings' => 'Shop settings',
+  'customer_ledger_entries' => 'Ledger entry',
+  'sync' => 'Sync',
+  _ => table,
+};
 
 class _SyncStatusScreenState extends State<SyncStatusScreen> {
+  bool _errorsOnly = false;
   static final _money = NumberFormat.decimalPattern();
   static final _time = DateFormat('h:mm a');
   static final _dayTime = DateFormat('d MMM, h:mm a');
@@ -154,11 +161,7 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
                           ],
                           _waitingCard(),
                         ];
-                        final right = [
-                          _lastSyncCard(),
-                          const SizedBox(height: DsSpacing.lg),
-                          _historyCard(),
-                        ];
+                        final right = [_lastSyncCard()];
                         if (c.maxWidth < 900) {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,27 +169,40 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
                               ...left,
                               const SizedBox(height: DsSpacing.lg),
                               ...right,
+                              const SizedBox(height: DsSpacing.lg),
+                              _historyCard(),
                             ],
                           );
                         }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        // The record gets the full width below, so it is
+                        // never squeezed into the side column.
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: left,
-                              ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: left,
+                                  ),
+                                ),
+                                const SizedBox(width: DsSpacing.lg),
+                                Expanded(
+                                  flex: 2,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: right,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: DsSpacing.lg),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: right,
-                              ),
-                            ),
+                            const SizedBox(height: DsSpacing.lg),
+                            _historyCard(),
                           ],
                         );
                       },
@@ -222,7 +238,7 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
       body = pending.total == 0
           ? 'Nothing is waiting. Your work is saved on this computer.'
           : 'Keep working — everything is saved on this computer. '
-              '${pending.total} change(s) will go to the server once this is fixed.';
+                '${pending.total} change(s) will go to the server once this is fixed.';
     } else if (issues.isNotEmpty) {
       final first = issues.first;
       tone = DsColors.danger;
@@ -231,21 +247,24 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
       title = first.code == null
           ? first.problem.title
           : '${first.problem.title} (${first.code})';
-      body = '${issues.length} thing(s) did not reach the server. '
+      body =
+          '${issues.length} thing(s) did not reach the server. '
           'Your work is safe on this computer. ${first.problem.advice}';
     } else if (pending.total > 0) {
       tone = DsColors.info;
       soft = DsColors.infoSoft;
       icon = Icons.cloud_upload_outlined;
       title = '${pending.total} change(s) waiting to send';
-      body = 'They go to the server by themselves within 2 minutes. '
+      body =
+          'They go to the server by themselves within 2 minutes. '
           'Press Sync now to send them at once.';
     } else {
       tone = DsColors.success;
       soft = DsColors.successSoft;
       icon = Icons.cloud_done_outlined;
       title = 'Everything is on the server';
-      body = 'Nothing is waiting. Changes made here are safe on the server '
+      body =
+          'Nothing is waiting. Changes made here are safe on the server '
           'and show on the mobile app.';
     }
 
@@ -289,7 +308,8 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
     final issues = _monitor.issues;
     return _card(
       title: 'Could not be sent',
-      subtitle: 'The last sync could not send these. If it repeats, '
+      subtitle:
+          'The last sync could not send these. If it repeats, '
           'send this list to support.',
       children: [
         for (final i in issues)
@@ -343,8 +363,13 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
           : '${pending.total} change(s) are only on this computer',
       children: [
         if (pending.sales.isNotEmpty) ...[
-          _saleRow(const ['Time', 'Invoice', 'Customer', 'Amount', 'Status'],
-              header: true),
+          _saleRow(const [
+            'Time',
+            'Invoice',
+            'Customer',
+            'Amount',
+            'Status',
+          ], header: true),
           for (final s in pending.sales) _waitingSaleRow(s),
           if (pending.salesCount > pending.sales.length)
             Padding(
@@ -399,8 +424,12 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
     );
   }
 
-  Widget _saleRow(List<String> cells,
-      {bool header = false, bool warn = false, String? tooltip}) {
+  Widget _saleRow(
+    List<String> cells, {
+    bool header = false,
+    bool warn = false,
+    String? tooltip,
+  }) {
     const flex = [2, 3, 3, 2, 3];
     final base = header
         ? DsType.smallStrong(color: DsColors.textSecondary)
@@ -422,7 +451,8 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
                 textAlign: i == 3 ? TextAlign.end : TextAlign.start,
                 style: i == 4 && !header
                     ? DsType.smallStrong(
-                        color: warn ? DsColors.danger : DsColors.warning)
+                        color: warn ? DsColors.danger : DsColors.warning,
+                      )
                     : base,
               ),
             ),
@@ -451,34 +481,65 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
           '${_monitor.issues.length}',
           color: _monitor.issues.isEmpty ? null : DsColors.danger,
         ),
-        _kv('Automatic sync', 'Every 2 minutes'),
+        _kv('Automatic sync', 'Seconds after a change'),
       ],
     );
   }
 
   Widget _historyCard() {
-    final runs = _monitor.history.take(10).toList();
+    final runs = _monitor.history
+        .where((r) => !_errorsOnly || !r.complete)
+        .toList();
     return _card(
       title: 'Sync record',
       subtitle: 'Recent syncs on this computer',
+      trailing: FilterChip(
+        label: const Text('Errors only'),
+        selected: _errorsOnly,
+        onSelected: (v) => setState(() => _errorsOnly = v),
+      ),
       children: [
         if (runs.isEmpty)
-          Text('No sync recorded yet.',
-              style: DsType.body(color: DsColors.textSecondary)),
-        for (final r in runs)
-          _kv(
-            '${_dayTime.format(r.at)}${r.manual ? ' · manual' : ''}',
-            r.complete
-                ? '${r.sent} sent · all done'
-                : '${r.sent} sent · ${r.left} left'
-                    '${r.reason == null ? '' : ' · ${r.reason!.title}'}',
-            color: r.complete
-                ? DsColors.success
-                : r.problems > 0
-                    ? DsColors.danger
-                    : DsColors.warning,
+          Text(
+            _errorsOnly
+                ? 'No failed syncs in the record.'
+                : 'No sync recorded yet.',
+            style: DsType.body(color: DsColors.textSecondary),
           ),
+        for (final r in runs) _runRow(r),
       ],
+    );
+  }
+
+  Widget _runRow(SyncRun r) {
+    final color = r.complete
+        ? DsColors.success
+        : r.problems > 0
+        ? DsColors.danger
+        : DsColors.warning;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs + 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 190,
+            child: Text(
+              '${_dayTime.format(r.at)}${r.manual ? ' · manual' : ''}',
+              style: DsType.body(color: DsColors.textSecondary),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              r.complete
+                  ? '${r.sent} sent · all done'
+                  : '${r.sent} sent · ${r.left} left'
+                        '${r.reason == null ? '' : ' · ${r.reason!.title}'}',
+              style: DsType.bodyStrong(color: color),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -486,6 +547,7 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
   Widget _card({
     required String title,
     String? subtitle,
+    Widget? trailing,
     required List<Widget> children,
   }) {
     return AppCard(
@@ -493,7 +555,12 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: DsType.h3()),
+          Row(
+            children: [
+              Expanded(child: Text(title, style: DsType.h3())),
+              ?trailing,
+            ],
+          ),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Text(subtitle, style: DsType.small(color: DsColors.textSecondary)),

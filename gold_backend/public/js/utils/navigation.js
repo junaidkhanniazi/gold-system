@@ -14,6 +14,11 @@ const NavigationManager = {
   },
 
   showSection(sectionId) {
+    // Mount (and start loading) first: a page's section only exists after
+    // ensureMounted(), so activating before it left the first visit blank.
+    this.currentSection = sectionId;
+    this.loadSectionData(sectionId);
+
     document
       .querySelectorAll(".page-section")
       .forEach((s) => s.classList.remove("active"));
@@ -24,9 +29,6 @@ const NavigationManager = {
       SidebarComponent.setActive(sectionId);
     if (typeof HeaderComponent !== "undefined")
       HeaderComponent.setActiveSection(sectionId);
-
-    this.currentSection = sectionId;
-    this.loadSectionData(sectionId);
   },
 
   loadSectionData(sectionId) {

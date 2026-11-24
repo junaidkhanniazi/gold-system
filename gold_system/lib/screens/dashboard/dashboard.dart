@@ -17,7 +17,6 @@ import '../expenses/add_expense_modal.dart';
 import '../inventory/add_item_modal.dart';
 import '../old_gold/add_old_gold_modal.dart';
 import '../repairs/add_repair_modal.dart';
-import '../sales/new_sale_screen.dart';
 import '../widgets/permission_guard.dart';
 import 'gold_rate_card.dart';
 
@@ -37,7 +36,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  static final _numberFmt = NumberFormat.decimalPattern();
+  static final _numberFmt = NumberFormat.decimalPattern('en_IN');
   static final _dateFmt = DateFormat('EEEE, d MMM yyyy');
   static final _shortDateFmt = DateFormat('d MMM');
 
@@ -92,21 +91,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             actions: [
               _DashboardDateSelector(dashboard: dashboard),
               const SizedBox(width: DsSpacing.sm),
-              // The full-width "Start a new sale" hero gave way to the rate
-              // desk, so the POS keeps a one-click entry point here (and
-              // Ctrl+N still works from anywhere in the shell).
-              PermissionGuard(
-                module: 'Sales',
-                action: PermissionAction.create,
-                child: AppButton.primary(
-                  label: 'New sale',
-                  icon: Icons.point_of_sale_rounded,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const NewSaleScreen()),
-                  ),
-                ),
-              ),
+              // "New sale" lives in the top header (and Ctrl+N); a second
+              // button here duplicated it.
               const SizedBox(width: DsSpacing.sm),
               ScreenGuides.dashboard,
             ],
@@ -411,7 +397,7 @@ class _OverviewStatsGrid extends StatelessWidget {
         icon: Icons.scale_rounded,
         tone: DsColors.gold500,
         delta:
-            'Jew ${GoldCalc.trimWeight(jewelleryWeight)}g'
+            'Jewellery ${GoldCalc.trimWeight(jewelleryWeight)}g'
             ' · Old ${GoldCalc.trimWeight(oldWeight)}g',
         deltaTrend: StatTrend.flat,
       ),
@@ -425,7 +411,7 @@ class _OverviewStatsGrid extends StatelessWidget {
         icon: Icons.account_balance_wallet_rounded,
         tone: DsColors.gold500,
         delta:
-            'Jew ${_DashboardScreenState._fmt(jewelleryValue)}'
+            'Jewellery ${_DashboardScreenState._fmt(jewelleryValue)}'
             ' · Old ${_DashboardScreenState._fmt(oldValue)}',
         deltaTrend: StatTrend.flat,
       ),

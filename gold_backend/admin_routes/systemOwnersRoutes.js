@@ -8,4 +8,8 @@ router.get("/", systemOwnersController.getSystemOwners);
 
 router.post("/status", systemOwnersController.toggleUserStatus);
 
+// View / edit one owner: profile, shop details and current subscription.
+router.get("/:id", systemOwnersController.getOwnerDetail);
+router.put("/:id", systemOwnersController.updateOwner);
+
 module.exports = router;

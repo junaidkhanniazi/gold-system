@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../design_system/components/components.dart';
 import '../../../design_system/tokens/tokens.dart';
+import '../../core/customer_balances.dart';
 import '../../models/customer_model.dart';
 import '../../providers/customer_provider.dart';
 import '../../screens/widgets/permission_guard.dart';
@@ -36,8 +37,12 @@ class _MobileCustomerScreensState extends State<MobileCustomerScreens> {
       if (!mounted) return;
       final provider = context.read<CustomerProvider>();
       if (provider.customers.isEmpty) provider.loadCustomers();
+      CustomerBalances.load(context);
     });
   }
+
+  Map<int, double> _balances = const {};
+  double _bal(CustomerModel c) => _balances[c.id] ?? 0;
 
   List<CustomerModel> _applySort(List<CustomerModel> base) {
     final list = List<CustomerModel>.from(base);
@@ -51,7 +56,7 @@ class _MobileCustomerScreensState extends State<MobileCustomerScreens> {
         list.sort((a, b) => a.phone.compareTo(b.phone));
         break;
       case _CustomerSort.credit:
-        list.sort((a, b) => b.creditBalance.compareTo(a.creditBalance));
+        list.sort((a, b) => _bal(b).compareTo(_bal(a)));
         break;
     }
     return list;
@@ -104,7 +109,7 @@ class _MobileCustomerScreensState extends State<MobileCustomerScreens> {
       fileName: 'customers_${DateTime.now().millisecondsSinceEpoch}',
       headers: const ['Name', 'Phone', 'Email', 'Credit'],
       rowsBuilder: () => visible
-          .map((c) => [c.name, c.phone, c.email ?? '', c.creditBalance])
+          .map((c) => [c.name, c.phone, c.email ?? '', _bal(c).round()])
           .toList(),
     );
   }
@@ -112,6 +117,7 @@ class _MobileCustomerScreensState extends State<MobileCustomerScreens> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CustomerProvider>();
+    _balances = CustomerBalances.watch(context, provider.customers);
     final customers = _applySort(provider.filteredCustomers);
 
     return MobileScaffold(
@@ -191,6 +197,7 @@ class _MobileCustomerScreensState extends State<MobileCustomerScreens> {
                               final c = customers[index];
                               return _CustomerCard(
                                 customer: c,
+                                balance: _bal(c),
                                 onEdit: () => MobileSheetShell.show(
                                   context,
                                   builder: (_) =>
@@ -242,11 +249,13 @@ class _MobileCustomerScreensState extends State<MobileCustomerScreens> {
 class _CustomerCard extends StatelessWidget {
   const _CustomerCard({
     required this.customer,
+    required this.balance,
     required this.onEdit,
     required this.onDelete,
   });
 
   final CustomerModel customer;
+  final double balance;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -260,7 +269,6 @@ class _CustomerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final balance = customer.creditBalance;
     final hasBalance = balance > 0;
     return Container(
       padding: const EdgeInsets.all(DsSpacing.md),

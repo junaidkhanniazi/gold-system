@@ -179,13 +179,26 @@ class CustomerLedgerService {
       );
     }
 
-    // ── Custom orders: only the advance is a settled movement. The order
-    //    value is not billed until it converts to a sale, so charging it
-    //    here would double-count.
+    // ── Custom orders: the agreed price less discount is charged to the
+    //    customer; the advance is credited against it.
     for (final order in customOrders) {
       if (order.customerId != customerId) continue;
       final date = _parse(order.createdOn);
       if (date == null) continue;
+      final net = (order.totalPrice ?? 0) - (order.discount ?? 0);
+      if (net > 0) {
+        all.add(
+          LedgerEntry(
+            date: date,
+            type: LedgerEntryType.customOrder,
+            description: (order.designDetails ?? '').isEmpty
+                ? 'Custom order'
+                : 'Custom order · ${_truncate(order.designDetails!)}',
+            debit: net,
+            sourceId: order.id,
+          ),
+        );
+      }
       final advance = order.advancePayment ?? 0;
       if (advance <= 0) continue;
       all.add(

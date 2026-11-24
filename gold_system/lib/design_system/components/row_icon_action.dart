@@ -51,7 +51,9 @@ class _RowIconActionState extends State<RowIconAction> {
             duration: const Duration(milliseconds: 120),
             width: 32,
             height: 32,
-            margin: const EdgeInsets.symmetric(horizontal: 1),
+            // Room between icons so a red delete is not a mis-click away
+            // from view / share.
+            margin: const EdgeInsets.symmetric(horizontal: 3),
             decoration: BoxDecoration(
               color: _hover
                   ? (isDanger ? DsColors.dangerSoft : DsColors.surface2)

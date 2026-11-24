@@ -28,6 +28,8 @@ class _AddCustomOrderModalState extends State<AddCustomOrderModal> {
   final _estWeight = TextEditingController();
   final _actWeight = TextEditingController();
   final _advance = TextEditingController();
+  final _totalPrice = TextEditingController();
+  final _discount = TextEditingController();
 
   bool _busy = false;
 
@@ -48,6 +50,8 @@ class _AddCustomOrderModalState extends State<AddCustomOrderModal> {
     _estWeight.dispose();
     _actWeight.dispose();
     _advance.dispose();
+    _totalPrice.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -81,6 +85,8 @@ class _AddCustomOrderModalState extends State<AddCustomOrderModal> {
         estimatedWeight: double.tryParse(_estWeight.text),
         actualWeight: double.tryParse(_actWeight.text),
         advancePayment: double.tryParse(_advance.text),
+        totalPrice: double.tryParse(_totalPrice.text),
+        discount: double.tryParse(_discount.text),
         deliveryDate: _deliveryDate?.toIso8601String().split('T').first,
         karigarId: _karigarId,
         status: _status,
@@ -179,6 +185,24 @@ class _AddCustomOrderModalState extends State<AddCustomOrderModal> {
                     label: 'Actual weight (g)',
                     controller: _actWeight,
                     icon: Icons.balance_outlined,
+                  ),
+                ],
+              ),
+            ),
+            AppFormSection(
+              title: 'Pricing',
+              padding: EdgeInsets.zero,
+              child: AppFormRow(
+                children: [
+                  ModalNumField(
+                    label: 'Total price (Rs)',
+                    controller: _totalPrice,
+                    icon: Icons.sell_outlined,
+                  ),
+                  ModalNumField(
+                    label: 'Discount (Rs)',
+                    controller: _discount,
+                    icon: Icons.percent_rounded,
                   ),
                   ModalNumField(
                     label: 'Advance (Rs)',

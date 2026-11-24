@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -52,7 +53,7 @@ class SalesHistoryScreen extends StatefulWidget {
 class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   final _exporter = ReportExportService();
   final _searchController = TextEditingController();
-  static final _moneyFmt = NumberFormat.decimalPattern();
+  static final _moneyFmt = NumberFormat.decimalPattern('en_IN'); // 1,25,000
 
   DateRangeValue _dateRange = DateRangeValue.all();
   String? _statusFilter; // 'paid' | 'partial' | 'unpaid' | null
@@ -235,7 +236,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: stp.receiptFormat,
+        // A shared invoice is always A4; the roll format is for the
+        // thermal printer only.
+        printerType: 'A4',
       );
       await Printing.sharePdf(
         bytes: bytes,
@@ -273,7 +276,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: stp.receiptFormat,
+        // A shared invoice is always A4; the roll format is for the
+        // thermal printer only.
+        printerType: 'A4',
       );
 
       Directory dir;
@@ -376,7 +381,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           subtitle: total == 0
               ? 'No sales recorded yet'
               : '$total sale${total == 1 ? '' : 's'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.salesHistory,
             AppButton.ghost(
@@ -402,7 +407,10 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                 onPressed: saleProvider.isLoading
                     ? null
                     : () async {
-                        await saleProvider.syncUnsyncedSales();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await saleProvider.loadSales();
                       },
               ),
@@ -540,19 +548,19 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                 align: TextAlign.right,
                 sortBy: (s) => s.totalAmount ?? 0,
                 cell: (s) => Text(
-                  'Rs ${(s.totalAmount ?? 0).toStringAsFixed(0)}',
+                  'Rs ${_moneyFmt.format((s.totalAmount ?? 0).round())}',
                   style: DsType.mono(),
                 ),
               ),
               AppTableColumn<SaleModel>(
                 label: 'Discount',
-                width: 100,
+                width: 110,
                 align: TextAlign.right,
                 sortBy: (s) => s.discount ?? 0,
                 cell: (s) {
                   final d = s.discount ?? 0;
                   return Text(
-                    d == 0 ? '—' : 'Rs ${d.toStringAsFixed(0)}',
+                    d == 0 ? '-' : 'Rs ${_moneyFmt.format(d.round())}',
                     style: DsType.mono(color: DsColors.textSecondary),
                   );
                 },
@@ -563,14 +571,14 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
                 align: TextAlign.right,
                 sortBy: (s) => s.finalAmount ?? 0,
                 cell: (s) => Text(
-                  'Rs ${(s.finalAmount ?? 0).toStringAsFixed(0)}',
+                  'Rs ${_moneyFmt.format((s.finalAmount ?? 0).round())}',
                   style: DsType.mono(weight: FontWeight.w600)
                       .copyWith(color: DsColors.ink900),
                 ),
               ),
               AppTableColumn<SaleModel>(
                 label: 'Method',
-                width: 100,
+                width: 110,
                 sortBy: (s) => s.paymentMethod ?? '',
                 cell: (s) => Text(
                   (s.paymentMethod ?? '—').toUpperCase(),
@@ -585,7 +593,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
               ),
               AppTableColumn<SaleModel>(
                 label: '',
-                width: 184,
+                width: 210,
                 align: TextAlign.right,
                 cell: (s) => _SaleActions(
                   sale: s,

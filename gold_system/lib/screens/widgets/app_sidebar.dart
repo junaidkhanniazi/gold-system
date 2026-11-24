@@ -87,8 +87,14 @@ class _AppSidebarState extends State<AppSidebar>
     await prefs.setStringList(_prefsExpandedKey, list);
   }
 
+  /// Accordion: opening a section closes the others, so the sidebar stays
+  /// short enough for a 1366x768 screen.
   void _toggleSection(String title) {
-    setState(() => _expanded[title] = !(_expanded[title] ?? false));
+    setState(() {
+      final open = !(_expanded[title] ?? false);
+      if (open) _expanded.updateAll((_, _) => false);
+      _expanded[title] = open;
+    });
     _persistExpanded();
   }
 

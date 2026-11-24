@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -242,7 +243,7 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
           subtitle: total == 0
               ? 'No purchases recorded yet'
               : '$total purchase${total == 1 ? '' : 's'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.oldGold,
             AppButton.ghost(
@@ -268,7 +269,10 @@ class _OldGoldScreenState extends State<OldGoldScreen> {
                 onPressed: og.isLoading
                     ? null
                     : () async {
-                        await og.syncUnsyncedPurchases();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await og.loadPurchases();
                       },
               ),

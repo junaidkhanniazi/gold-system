@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -248,7 +249,7 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
           subtitle: total == 0
               ? 'No exchanges recorded yet'
               : '$total exchange${total == 1 ? '' : 's'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.exchange,
             AppButton.ghost(
@@ -274,7 +275,10 @@ class _ExchangeScreenState extends State<ExchangeScreen> {
                 onPressed: ex.isLoading
                     ? null
                     : () async {
-                        await ex.syncUnsyncedExchanges();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await ex.loadExchanges();
                       },
               ),

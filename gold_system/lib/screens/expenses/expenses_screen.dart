@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -148,7 +149,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 onPressed: p.isLoading
                     ? null
                     : () async {
-                        await p.syncUnsyncedExpenses();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await p.loadExpenses();
                       },
               ),

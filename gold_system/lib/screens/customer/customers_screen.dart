@@ -1,6 +1,9 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/customer_balances.dart';
 import '../../core/report_export_service.dart';
 import '../../design_system/components/components.dart';
 import '../../design_system/tokens/tokens.dart';
@@ -37,6 +40,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
       final provider = context.read<CustomerProvider>();
       await provider.init();
       await provider.loadCustomers();
+      if (!mounted) return;
+      // Balance column uses the same ledger math as the Ledger screen.
+      await CustomerBalances.load(context);
     });
   }
 
@@ -46,13 +52,16 @@ class _CustomersScreenState extends State<CustomersScreen> {
     super.dispose();
   }
 
+  Map<int, double> _balances = const {};
+  double _bal(CustomerModel c) => _balances[c.id] ?? 0;
+
   List<List<dynamic>> _toExportRows(List<CustomerModel> customers) {
     return [
       const ['Name', 'Phone', 'Credit Balance', 'Status'],
       ...customers.map((c) => [
             c.name,
             c.phone,
-            c.creditBalance,
+            _bal(c).toStringAsFixed(0),
             c.isSynced == 1 ? 'Synced' : 'Pending',
           ]),
     ];
@@ -84,8 +93,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final customers = provider.filteredCustomers;
     final total = provider.customers.length;
     final unsynced = provider.customers.where((c) => c.isSynced == 0).length;
+    _balances = CustomerBalances.watch(context, provider.customers);
     final withBalance =
-        provider.customers.where((c) => c.creditBalance > 0).length;
+        provider.customers.where((c) => _bal(c) > 0.5).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,7 +132,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 onPressed: provider.isLoading
                     ? null
                     : () async {
-                        await provider.syncUnsyncedCustomers();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await provider.loadCustomers();
                       },
               ),
@@ -182,16 +195,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 label: 'Balance',
                 width: 140,
                 align: TextAlign.right,
-                sortBy: (c) => c.creditBalance,
+                sortBy: _bal,
                 cell: (c) {
-                  final bal = c.creditBalance;
+                  final bal = _bal(c);
                   final color = bal > 0
                       ? DsColors.warning
                       : bal < 0
                           ? DsColors.danger
                           : DsColors.textSecondary;
                   return Text(
-                    bal == 0 ? '—' : 'Rs ${bal.toStringAsFixed(0)}',
+                    bal.abs() < 0.5 ? '-' : 'Rs ${NumberFormat.decimalPattern('en_IN').format(bal.round())}',
+                    softWrap: false,
                     style: DsType.mono(weight: FontWeight.w600)
                         .copyWith(color: color),
                   );

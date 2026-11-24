@@ -1,3 +1,4 @@
+import 'package:assan_jewel/core/phone_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -114,9 +115,7 @@ class _EditCustomerModalState extends State<EditCustomerModal> {
                     prefixIcon: Icons.call_outlined,
                     keyboardType: TextInputType.phone,
                     required: true,
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Phone is required'
-                        : null,
+                    validator: validatePhone,
                   ),
                   AppFormField(
                     label: 'Email',

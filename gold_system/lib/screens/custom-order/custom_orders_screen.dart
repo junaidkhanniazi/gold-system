@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -274,7 +275,7 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
           subtitle: total == 0
               ? 'No custom orders yet'
               : '$total order${total == 1 ? '' : 's'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.customOrders,
             AppButton.ghost(
@@ -302,7 +303,10 @@ class _CustomOrdersScreenState extends State<CustomOrdersScreen> {
                 onPressed: op.isLoading
                     ? null
                     : () async {
-                        await op.syncUnsyncedOrders();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await op.loadOrders();
                       },
               ),

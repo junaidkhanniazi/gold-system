@@ -42,7 +42,9 @@ class ScreenKpiStrip extends StatelessWidget {
                   label: items[i].label,
                   value: items[i].value,
                   icon: items[i].icon,
-                  tone: items[i].tone,
+                  // Every card gets a top strip so the row reads as one set;
+                  // a semantic tone (e.g. warning) still overrides gold.
+                  tone: items[i].tone ?? DsColors.gold500,
                   mono: true,
                 ),
               ),

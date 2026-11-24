@@ -89,6 +89,18 @@ exports.updateCategory = async (req, res) => {
 
 exports.deleteCategory = async (req, res) => {
   try {
+    // A category still used by live items cannot go (DSK-10).
+    const [[{ inUse }]] = await pool.query(
+      `SELECT COUNT(*) AS inUse FROM jewellery_items
+        WHERE categoryId=? AND ownerId=? AND branchId=? AND isDeleted=0`,
+      [req.params.id, req.ownerId, req.branchId]
+    );
+    if (inUse > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `This category is used by ${inUse} item(s). Move them to another category first.`,
+      });
+    }
     const [result] = await pool.query(
       `UPDATE categories SET isDeleted=1, deletedAt=NOW()
         WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,

@@ -13,6 +13,9 @@ const HeaderComponent = {
       subtitle: "Manage installer downloads & auto-update",
     },
     settings: { title: "Profile & security", subtitle: "Your admin account" },
+    "branch-purchases": { title: "Branch slots", subtitle: "Extra branch purchases" },
+    blogs: { title: "Blog posts", subtitle: "Marketing site articles" },
+    analytics: { title: "Analytics", subtitle: "Platform usage" },
   },
 
   render() {

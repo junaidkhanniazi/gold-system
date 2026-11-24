@@ -288,10 +288,8 @@ body {
   margin-bottom: 24px;
 }
 .page-header h2 {
-  font-family: "Playfair Display", serif;
-  font-size: 28px;
-  margin: 0;
-  font-weight: 700;
+  /* The top bar already shows the page title; showing it here too doubled it. */
+  display: none;
 }
 .page-header p {
   color: var(--text-secondary);

@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +23,6 @@ class GoldRatesScreen extends StatefulWidget {
 
 class _GoldRatesScreenState extends State<GoldRatesScreen> {
   final _exporter = ReportExportService();
-  static final _numberFmt = NumberFormat.decimalPattern();
   DateTime? _filterDate;
 
   @override
@@ -106,7 +106,7 @@ class _GoldRatesScreenState extends State<GoldRatesScreen> {
           subtitle: all.isEmpty
               ? 'No rate history yet'
               : '${all.length} entr${all.length == 1 ? 'y' : 'ies'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.goldRates,
             AppButton.ghost(
@@ -132,7 +132,10 @@ class _GoldRatesScreenState extends State<GoldRatesScreen> {
                 onPressed: p.isLoading
                     ? null
                     : () async {
-                        await p.syncUnsyncedRates();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await p.loadRates();
                       },
               ),
@@ -221,10 +224,7 @@ class _GoldRatesScreenState extends State<GoldRatesScreen> {
                 width: 130,
                 align: TextAlign.right,
                 sortBy: (r) => r.silverRate,
-                cell: (r) => Text(
-                  'Rs ${_numberFmt.format(r.silverRate.round())}',
-                  style: DsType.mono(),
-                ),
+                cell: (r) => _RateCell(value: r.silverRate, label: 'Silver'),
               ),
               AppTableColumn<GoldRateModel>(
                 label: 'Date',
@@ -289,9 +289,9 @@ class _RateCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat.decimalPattern();
+    final fmt = NumberFormat.decimalPattern('en_IN');
     return Text(
-      'Rs ${fmt.format(value.round())}',
+      'Rs ${fmt.format(value.round())} /g',
       style: DsType.mono(weight: FontWeight.w600).copyWith(
         color: highlight ? DsColors.gold800 : DsColors.ink900,
       ),

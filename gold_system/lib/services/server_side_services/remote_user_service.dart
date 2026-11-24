@@ -211,6 +211,24 @@ class RemoteUserService {
     }
   }
 
+  // ================= DELETE (DEACTIVATE) USER =================
+  Future<Map<String, dynamic>> deleteUser(int serverId) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('${ApiConstants.deleteUser}/$serverId'),
+        headers: await _headers(),
+      );
+      final body = safeJson(response.body);
+      // 404 = already gone on the server — treat as deleted.
+      if (response.statusCode == 200 || response.statusCode == 404) {
+        return {'success': true};
+      }
+      return {'success': false, 'message': body['message'] ?? 'Delete failed'};
+    } catch (e) {
+      return {'success': false, 'message': 'Network error: $e'};
+    }
+  }
+
   // ================= CHANGE OWN PASSWORD =================
   Future<Map<String, dynamic>> changePassword({
     required String currentPassword,

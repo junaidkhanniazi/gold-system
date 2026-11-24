@@ -93,7 +93,7 @@ class _InventoryLogsScreenState extends State<InventoryLogsScreen> {
           subtitle: total == 0
               ? 'No activity yet'
               : '$total log entr${total == 1 ? 'y' : 'ies'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.inventoryLogs,
             AppButton.ghost(

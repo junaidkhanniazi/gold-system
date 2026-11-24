@@ -30,6 +30,8 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
   late final TextEditingController _estWeight;
   late final TextEditingController _actWeight;
   late final TextEditingController _advance;
+  late final TextEditingController _totalPrice;
+  late final TextEditingController _discount;
 
   bool _busy = false;
 
@@ -44,6 +46,8 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
     _estWeight = TextEditingController(text: o.estimatedWeight?.toString() ?? '');
     _actWeight = TextEditingController(text: o.actualWeight?.toString() ?? '');
     _advance = TextEditingController(text: o.advancePayment?.toString() ?? '');
+    _totalPrice = TextEditingController(text: o.totalPrice?.toString() ?? '');
+    _discount = TextEditingController(text: o.discount?.toString() ?? '');
     _deliveryDate = (o.deliveryDate ?? '').isEmpty
         ? null
         : DateTime.tryParse(o.deliveryDate!);
@@ -62,6 +66,8 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
     _estWeight.dispose();
     _actWeight.dispose();
     _advance.dispose();
+    _totalPrice.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -89,6 +95,8 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
         estimatedWeight: double.tryParse(_estWeight.text),
         actualWeight: double.tryParse(_actWeight.text),
         advancePayment: double.tryParse(_advance.text),
+        totalPrice: double.tryParse(_totalPrice.text),
+        discount: double.tryParse(_discount.text),
         deliveryDate: _deliveryDate?.toIso8601String().split('T').first,
         karigarId: _karigarId,
         status: _status,
@@ -179,6 +187,24 @@ class _EditCustomOrderModalState extends State<EditCustomOrderModal> {
                     label: 'Actual weight (g)',
                     controller: _actWeight,
                     icon: Icons.balance_outlined,
+                  ),
+                ],
+              ),
+            ),
+            AppFormSection(
+              title: 'Pricing',
+              padding: EdgeInsets.zero,
+              child: AppFormRow(
+                children: [
+                  ModalNumField(
+                    label: 'Total price (Rs)',
+                    controller: _totalPrice,
+                    icon: Icons.sell_outlined,
+                  ),
+                  ModalNumField(
+                    label: 'Discount (Rs)',
+                    controller: _discount,
+                    icon: Icons.percent_rounded,
                   ),
                   ModalNumField(
                     label: 'Advance (Rs)',

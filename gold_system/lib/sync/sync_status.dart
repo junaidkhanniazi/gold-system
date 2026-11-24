@@ -317,6 +317,7 @@ class SyncMonitor extends ChangeNotifier {
   static const _issuesKey = 'sync_issues_v1';
   static const _historyKey = 'sync_history_v1';
   static const _completeKey = 'sync_last_complete_at';
+  static const _lastRunKey = 'sync_last_run_at';
   static const int keepRuns = 30;
 
   bool running = false;
@@ -326,7 +327,11 @@ class SyncMonitor extends ChangeNotifier {
   SyncPending pending = const SyncPending();
   bool _loaded = false;
 
-  DateTime? get lastRunAt => history.isEmpty ? null : history.first.at;
+  // Quiet background passes are left out of [history], so the last attempt
+  // is tracked on its own; otherwise it lagged behind "Everything sent".
+  DateTime? _lastRunAt;
+  DateTime? get lastRunAt =>
+      _lastRunAt ?? (history.isEmpty ? null : history.first.at);
 
   /// Read the saved record once. Never throws — a broken record must not
   /// break the screen.
@@ -338,6 +343,7 @@ class SyncMonitor extends ChangeNotifier {
       issues = _decode(p.getString(_issuesKey), SyncIssue.fromJson);
       history = _decode(p.getString(_historyKey), SyncRun.fromJson);
       lastCompleteAt = DateTime.tryParse(p.getString(_completeKey) ?? '');
+      _lastRunAt = DateTime.tryParse(p.getString(_lastRunKey) ?? '');
     } catch (_) {}
     notifyListeners();
   }
@@ -376,6 +382,7 @@ class SyncMonitor extends ChangeNotifier {
       manual: manual,
       reason: issues.isEmpty ? null : issues.first.problem,
     );
+    _lastRunAt = run.at;
     if (run.complete) lastCompleteAt = run.at;
     // A background pass that found nothing and left nothing is not news; the
     // 2-minute timer would otherwise bury every real entry within an hour.
@@ -389,6 +396,7 @@ class SyncMonitor extends ChangeNotifier {
           _issuesKey, jsonEncode(issues.map((i) => i.toJson()).toList()));
       await p.setString(
           _historyKey, jsonEncode(history.map((r) => r.toJson()).toList()));
+      await p.setString(_lastRunKey, run.at.toIso8601String());
       if (lastCompleteAt != null) {
         await p.setString(_completeKey, lastCompleteAt!.toIso8601String());
       }
@@ -411,6 +419,7 @@ class SyncMonitor extends ChangeNotifier {
     issues = const [];
     history = const [];
     lastCompleteAt = null;
+    _lastRunAt = null;
     pending = const SyncPending();
     _loaded = false;
   }

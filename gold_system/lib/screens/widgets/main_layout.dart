@@ -413,7 +413,7 @@ class _MainLayoutState extends State<MainLayout> {
                           child: Container(
                             padding: const EdgeInsets.fromLTRB(
                               DsSpacing.xl,
-                              DsSpacing.md,
+                              DsSpacing.lg,
                               DsSpacing.xl,
                               DsSpacing.xl,
                             ),

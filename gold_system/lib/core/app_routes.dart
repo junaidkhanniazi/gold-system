@@ -183,10 +183,15 @@ class AppRoutes {
           : const MobileCustomerScreens(),
 
       /// LEDGER & LAB
-      /// Both are desktop-shell screens; on mobile they are reached from
-      /// the customer detail / inventory sheets rather than the tab bar.
-      customerLedgerScreen: (context) => const CustomerLedgerScreen(),
-      goldLabScreen: (context) => const GoldLabScreen(),
+      /// Desktop-shell screens with no Scaffold of their own; on mobile they
+      /// get one (app bar + back button) or they render broken.
+      customerLedgerScreen: (context) => PlatformHelper.isDesktop
+          ? const CustomerLedgerScreen()
+          : const _MobileShell(
+              title: 'Customer Ledger', child: CustomerLedgerScreen()),
+      goldLabScreen: (context) => PlatformHelper.isDesktop
+          ? const GoldLabScreen()
+          : const _MobileShell(title: 'Gold Lab', child: GoldLabScreen()),
 
       /// CONFIGURATION & BILLING
       shopSettingsScreen: (context) => PlatformHelper.isDesktop
@@ -199,5 +204,26 @@ class AppRoutes {
           ? const SubscriptionManagementScreen()
           : const MobileSubscriptionManagementScreen(),
     };
+  }
+}
+
+/// Gives a desktop-only screen a mobile Scaffold, app bar and safe padding.
+class _MobileShell extends StatelessWidget {
+  const _MobileShell({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: child,
+        ),
+      ),
+    );
   }
 }

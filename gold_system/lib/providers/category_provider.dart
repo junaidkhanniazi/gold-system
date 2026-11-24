@@ -63,6 +63,12 @@ class CategoryProvider extends ChangeNotifier {
 
   /// ================= ADD =================
   Future<bool> addCategory(CategoryModel category) async {
+    final name = category.name.trim().toLowerCase();
+    if (_categories.any((c) => c.name.trim().toLowerCase() == name)) {
+      _errorMessage = 'A category named "${category.name.trim()}" already exists.';
+      notifyListeners();
+      return false;
+    }
     try {
       final userId = await _getUserId();
       final categoryWithUserId = category.copyWith(userId: userId);
@@ -138,12 +144,24 @@ class CategoryProvider extends ChangeNotifier {
 
       if (PlatformHelper.isDesktop) {
         final category = await _localService.getCategoryById(id,);
+        final inUse = await _localService.countItemsInCategory(id);
+        if (inUse > 0) {
+          _errorMessage =
+              'This category is used by $inUse item(s). Move them to another category first.';
+          notifyListeners();
+          return false;
+        }
         if (await _canSync() && category?.serverId != null) {
           await _remoteService.deleteCategory(category!.serverId!);
         }
         await _localService.deleteCategory(id);
       } else {
-        await _remoteService.deleteCategory(id);
+        final res = await _remoteService.deleteCategory(id);
+        if (res['success'] != true) {
+          _errorMessage = res['message']?.toString() ?? 'Delete failed.';
+          notifyListeners();
+          return false;
+        }
       }
 
       await loadCategories();

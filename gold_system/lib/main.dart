@@ -1,4 +1,5 @@
-﻿import 'package:assan_jewel/database/db_helper.dart';
+﻿import 'package:assan_jewel/core/app_messenger.dart';
+import 'package:assan_jewel/database/db_helper.dart';
 import 'package:assan_jewel/providers/printer_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -171,6 +172,9 @@ class JewelleryApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             initialRoute: AppRoutes.splash,
             routes: AppPages.routes,
+            // Prominent, colour-coded snackbars app-wide (IMP-03).
+            builder: (context, child) =>
+                AppScaffoldMessenger(child: child ?? const SizedBox()),
           );
         },
       ),

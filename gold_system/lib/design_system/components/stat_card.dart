@@ -46,7 +46,7 @@ class StatCard extends StatelessWidget {
 
   final VoidCallback? onTap;
 
-  /// Render the value in JetBrains Mono. Use for currency / numeric IDs.
+  /// Render the value with tabular figures. Use for currency / numeric IDs.
   final bool mono;
 
   /// Override default height. When null, uses compact/comfortable default.

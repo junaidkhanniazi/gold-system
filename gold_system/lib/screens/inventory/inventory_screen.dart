@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -212,7 +213,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               ? 'No items yet'
               : '$totalItems item${totalItems == 1 ? '' : 's'}'
                   ' · $weightLabel g · Rs $costLabel purchase'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.inventory,
             AppButton.ghost(
@@ -240,7 +241,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 onPressed: provider.isLoading
                     ? null
                     : () async {
-                        await provider.syncUnsyncedItems();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await provider.loadItems();
                       },
               ),

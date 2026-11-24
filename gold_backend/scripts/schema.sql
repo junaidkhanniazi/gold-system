@@ -519,6 +519,8 @@ CREATE TABLE IF NOT EXISTS custom_orders (
   estimatedWeight DECIMAL(14,3) NOT NULL DEFAULT 0,
   actualWeight    DECIMAL(14,3) NULL,
   advancePayment  DECIMAL(14,2) NOT NULL DEFAULT 0,
+  totalPrice      DECIMAL(14,2) NOT NULL DEFAULT 0,
+  discount        DECIMAL(14,2) NOT NULL DEFAULT 0,
   deliveryDate    DATETIME NULL,
   karigarId       INT NULL,
   status          VARCHAR(32) NOT NULL DEFAULT 'Pending',

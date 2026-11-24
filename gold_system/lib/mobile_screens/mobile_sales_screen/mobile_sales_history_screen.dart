@@ -307,7 +307,9 @@ class _MobileSalesHistoryScreenState extends State<MobileSalesHistoryScreen> {
       final receiptData = _buildReceiptData(receipt, customer, stp, ip);
       final bytes = await ReceiptPdfService.generateWithPrinterType(
         receiptData,
-        printerType: stp.receiptFormat,
+        // A shared invoice is always A4; the roll format is for the
+        // thermal printer only.
+        printerType: 'A4',
       );
       final dir = await getTemporaryDirectory();
       final filePath = '${dir.path}/receipt_${receipt.sale.invoiceNumber}.pdf';

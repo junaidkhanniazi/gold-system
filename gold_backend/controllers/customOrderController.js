@@ -48,7 +48,9 @@ async function parseOrder(req) {
   const estimatedWeight = weight(req.body.estimatedWeight);
   const actualWeight = weight(req.body.actualWeight);
   const advancePayment = money(req.body.advancePayment);
-  if ([estimatedWeight, actualWeight, advancePayment].some(Number.isNaN)) {
+  const totalPrice = money(req.body.totalPrice);
+  const discount = money(req.body.discount);
+  if ([estimatedWeight, actualWeight, advancePayment, totalPrice, discount].some(Number.isNaN)) {
     return { error: "Weight/payment must be non-negative numbers" };
   }
   return {
@@ -57,6 +59,8 @@ async function parseOrder(req) {
     estimatedWeight,
     actualWeight,
     advancePayment,
+    totalPrice,
+    discount,
     designDetails: str(req.body.designDetails, { max: 4000 }) || null,
     deliveryDate: req.body.deliveryDate || null,
     status: str(req.body.status, { max: 32 }) || "Pending",
@@ -72,14 +76,14 @@ exports.createOrder = async (req, res) => {
     await pool.query(
       `INSERT INTO custom_orders
         (uuid, ownerId, branchId, userId, customerId, designDetails, estimatedWeight, actualWeight,
-         advancePayment, deliveryDate, karigarId, status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+         advancePayment, totalPrice, discount, deliveryDate, karigarId, status)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
        ON DUPLICATE KEY UPDATE customerId=VALUES(customerId), designDetails=VALUES(designDetails),
          estimatedWeight=VALUES(estimatedWeight), actualWeight=VALUES(actualWeight),
-         advancePayment=VALUES(advancePayment), deliveryDate=VALUES(deliveryDate),
+         advancePayment=VALUES(advancePayment), totalPrice=VALUES(totalPrice), discount=VALUES(discount), deliveryDate=VALUES(deliveryDate),
          karigarId=VALUES(karigarId), status=VALUES(status), isDeleted=0, deletedAt=NULL`,
       [uuid, req.ownerId, req.branchId, req.userId, f.customerId, f.designDetails, f.estimatedWeight,
-       f.actualWeight, f.advancePayment, f.deliveryDate, f.karigarId, f.status]
+       f.actualWeight, f.advancePayment, f.totalPrice, f.discount, f.deliveryDate, f.karigarId, f.status]
     );
     const [rows] = await pool.query(
       `SELECT * FROM custom_orders WHERE ownerId=? AND branchId=? AND uuid=?`,
@@ -99,10 +103,10 @@ exports.updateOrder = async (req, res) => {
 
     const [result] = await pool.query(
       `UPDATE custom_orders SET customerId=?, designDetails=?, estimatedWeight=?, actualWeight=?,
-         advancePayment=?, deliveryDate=?, karigarId=?, status=?
+         advancePayment=?, totalPrice=?, discount=?, deliveryDate=?, karigarId=?, status=?
         WHERE id=? AND ownerId=? AND branchId=? AND isDeleted=0`,
       [f.customerId, f.designDetails, f.estimatedWeight, f.actualWeight, f.advancePayment,
-       f.deliveryDate, f.karigarId, f.status, req.params.id, req.ownerId, req.branchId]
+       f.totalPrice, f.discount, f.deliveryDate, f.karigarId, f.status, req.params.id, req.ownerId, req.branchId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: "Order not found" });

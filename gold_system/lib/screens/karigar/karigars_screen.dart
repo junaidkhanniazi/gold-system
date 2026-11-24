@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -77,7 +78,7 @@ class _KarigarsScreenState extends State<KarigarsScreen> {
           subtitle: total == 0
               ? 'No karigars yet'
               : '$total karigar${total == 1 ? '' : 's'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.karigars,
             AppButton.ghost(
@@ -103,7 +104,10 @@ class _KarigarsScreenState extends State<KarigarsScreen> {
                 onPressed: p.isLoading
                     ? null
                     : () async {
-                        await p.syncUnsyncedKarigars();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await p.loadKarigars();
                       },
               ),

@@ -102,7 +102,7 @@ class _UsersScreenState extends State<UsersScreen> {
           subtitle: total == 0
               ? 'No team members yet'
               : '$total user${total == 1 ? '' : 's'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.users,
             AppButton.ghost(

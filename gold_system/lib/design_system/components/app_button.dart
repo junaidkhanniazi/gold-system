@@ -193,12 +193,14 @@ class AppButton extends StatelessWidget {
   _ButtonDims _dims(AppButtonSize s) {
     switch (s) {
       case AppButtonSize.sm:
+        // 36px: still compact in page headers, but a comfortable click
+        // target (32px read as cramped across the app).
         return const _ButtonDims(
-          height: 32,
+          height: 36,
           paddingH: DsSpacing.md,
           gap: DsSpacing.xs + 2,
-          iconSize: 14,
-          fontSize: 12,
+          iconSize: 15,
+          fontSize: 13,
         );
       case AppButtonSize.md:
         return const _ButtonDims(

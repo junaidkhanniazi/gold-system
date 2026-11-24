@@ -6,8 +6,13 @@ import 'package:assan_jewel/sync/sync_service.dart';
 class NetworkProvider extends ChangeNotifier {
   bool _isOnline = true;
   late StreamSubscription<List<ConnectivityResult>> _subscription;
-  // Desktop changes reach the server, and mobile changes reach the desktop,
-  // within a couple of minutes without anyone pressing Sync. No-op on mobile.
+  // Local changes go up within seconds of being saved (cheap pending check).
+  final Timer _changeTimer = Timer.periodic(
+    const Duration(seconds: 5),
+    (_) => unawaited(SyncService.syncIfPending()),
+  );
+  // Backup full sync: pulls mobile changes down and retries anything stuck.
+  // No-op on mobile.
   final Timer _syncTimer = Timer.periodic(
     const Duration(minutes: 2),
     (_) => unawaited(SyncService.syncAll().catchError((_) => null)),
@@ -45,6 +50,7 @@ class NetworkProvider extends ChangeNotifier {
   void dispose() {
     _subscription.cancel();
     _syncTimer.cancel();
+    _changeTimer.cancel();
     super.dispose();
   }
 }

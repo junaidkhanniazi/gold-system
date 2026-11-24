@@ -1,3 +1,4 @@
+import 'package:assan_jewel/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -47,7 +48,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           subtitle: total == 0
               ? 'No categories yet'
               : '$total categor${total == 1 ? 'y' : 'ies'}'
-                  '${unsynced > 0 ? ' · $unsynced pending sync' : ' · all synced'}',
+                  '${unsynced > 0 ? ' · $unsynced pending sync' : ''}',
           actions: [
             ScreenGuides.categories,
             PermissionGuard(
@@ -61,7 +62,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 onPressed: provider.isLoading
                     ? null
                     : () async {
-                        await provider.syncUnsyncedCategories();
+                        // One engine for every sync (header pill and Sync page show
+                        // its result); the old per-screen push could mark rows synced
+                        // that never reached the other device.
+                        await SyncService.syncAll(manual: true);
                         await provider.loadCategories();
                       },
               ),
@@ -184,9 +188,16 @@ class _Actions extends StatelessWidget {
                 context,
                 title: 'Delete category?',
                 body:
-                    'This will only remove the category record. Items already linked to it will keep their reference.',
+                    'This will remove the category. Categories still used by items cannot be deleted.',
               );
-              if (ok) await provider.deleteCategory(category.id!);
+              if (!ok || !context.mounted) return;
+              final messenger = ScaffoldMessenger.of(context);
+              final deleted = await provider.deleteCategory(category.id!);
+              if (!deleted) {
+                messenger.showSnackBar(SnackBar(
+                  content: Text(provider.errorMessage ?? 'Delete failed.'),
+                ));
+              }
             },
           ),
         ),

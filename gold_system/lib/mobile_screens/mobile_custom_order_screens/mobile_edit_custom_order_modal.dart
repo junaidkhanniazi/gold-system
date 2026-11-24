@@ -34,6 +34,8 @@ class _MobileEditCustomOrderModalState
   late final TextEditingController _estWeight;
   late final TextEditingController _actWeight;
   late final TextEditingController _advance;
+  late final TextEditingController _totalPrice;
+  late final TextEditingController _discount;
   bool _busy = false;
 
   @override
@@ -50,6 +52,8 @@ class _MobileEditCustomOrderModalState
         TextEditingController(text: o.actualWeight?.toString() ?? '');
     _advance =
         TextEditingController(text: o.advancePayment?.toString() ?? '');
+    _totalPrice = TextEditingController(text: o.totalPrice?.toString() ?? '');
+    _discount = TextEditingController(text: o.discount?.toString() ?? '');
     _deliveryDate = (o.deliveryDate ?? '').isEmpty
         ? null
         : DateTime.tryParse(o.deliveryDate!);
@@ -68,6 +72,8 @@ class _MobileEditCustomOrderModalState
     _estWeight.dispose();
     _actWeight.dispose();
     _advance.dispose();
+    _totalPrice.dispose();
+    _discount.dispose();
     super.dispose();
   }
 
@@ -93,6 +99,8 @@ class _MobileEditCustomOrderModalState
         estimatedWeight: double.tryParse(_estWeight.text),
         actualWeight: double.tryParse(_actWeight.text),
         advancePayment: double.tryParse(_advance.text),
+        totalPrice: double.tryParse(_totalPrice.text),
+        discount: double.tryParse(_discount.text),
         deliveryDate: _deliveryDate?.toIso8601String().split('T').first,
         karigarId: _karigarId,
         status: _status,
@@ -213,6 +221,18 @@ class _MobileEditCustomOrderModalState
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: DsSpacing.md),
+            _NumField(
+              label: 'Total price (Rs)',
+              controller: _totalPrice,
+              icon: Icons.sell_outlined,
+            ),
+            const SizedBox(height: DsSpacing.md),
+            _NumField(
+              label: 'Discount (Rs)',
+              controller: _discount,
+              icon: Icons.percent_rounded,
             ),
             const SizedBox(height: DsSpacing.md),
             _NumField(

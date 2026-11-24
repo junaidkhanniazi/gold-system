@@ -142,7 +142,13 @@ class _MobileCategoryScreensState extends State<MobileCategoryScreens> {
             icon: Icons.delete_outline_rounded,
             onPressed: () async {
               Navigator.pop(context);
-              await provider.deleteCategory(id);
+              final messenger = ScaffoldMessenger.of(context);
+              final deleted = await provider.deleteCategory(id);
+              if (!deleted) {
+                messenger.showSnackBar(SnackBar(
+                  content: Text(provider.errorMessage ?? 'Delete failed.'),
+                ));
+              }
             },
           ),
         ],

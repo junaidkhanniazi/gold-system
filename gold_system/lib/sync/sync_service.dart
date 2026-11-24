@@ -80,6 +80,30 @@ class SyncService {
     } catch (_) {}
   }
 
+  /// Pending total left behind by the last change-triggered run that could
+  /// not clear it (-1 = none). Stops a refused row retrying every few seconds;
+  /// the periodic sync still retries it.
+  static int _stuckPending = -1;
+
+  /// Cheap local check, polled every few seconds: when something is waiting
+  /// to go up, sync now instead of waiting for the periodic timer.
+  static Future<void> syncIfPending() async {
+    if (!PlatformHelper.isDesktop || _busy) return;
+    try {
+      final db = await DatabaseService().database;
+      Future<int> pending() async =>
+          (await SyncPending.read(db, RemoteSyncTransport.pushTables)).total;
+      final before = await pending();
+      if (before == 0 || before == _stuckPending) {
+        if (before == 0) _stuckPending = -1;
+        return;
+      }
+      await syncAll();
+      final after = await pending();
+      _stuckPending = after == 0 ? -1 : after;
+    } catch (_) {}
+  }
+
   /// Run a full pull-then-push cycle. Returns the new cursor, or null if it
   /// was gated out / already running / the pull failed. Safe to call from
   /// any trigger; [manual] marks a press of "Sync now" in the record.

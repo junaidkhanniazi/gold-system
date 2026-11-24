@@ -840,7 +840,9 @@ class _Row extends StatelessWidget {
         LedgerEntryType.oldGold => Icons.workspace_premium_rounded,
         LedgerEntryType.exchange => Icons.swap_horiz_rounded,
         LedgerEntryType.repair => Icons.build_rounded,
-        LedgerEntryType.customOrderAdvance => Icons.design_services_rounded,
+        LedgerEntryType.customOrder ||
+        LedgerEntryType.customOrderAdvance =>
+          Icons.design_services_rounded,
         LedgerEntryType.openingBalance => Icons.flag_rounded,
         LedgerEntryType.manual => Icons.edit_note_rounded,
       };
@@ -851,6 +853,7 @@ class _Row extends StatelessWidget {
         LedgerEntryType.customOrderAdvance =>
           DsColors.success,
         LedgerEntryType.sale ||
+        LedgerEntryType.customOrder ||
         LedgerEntryType.repair ||
         LedgerEntryType.manual =>
           DsColors.gold700,

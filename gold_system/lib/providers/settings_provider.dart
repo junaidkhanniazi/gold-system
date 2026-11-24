@@ -1,3 +1,4 @@
+import 'package:assan_jewel/core/report_export_service.dart';
 import 'package:flutter/material.dart';
 import 'package:assan_jewel/core/platform_helper.dart';
 import 'package:assan_jewel/models/setting_model.dart';
@@ -9,6 +10,14 @@ import '../core/network_helper.dart';
 import '../services/receipt_pdf_service.dart';
 
 class SettingsProvider extends ChangeNotifier {
+  // Report PDFs are built without a BuildContext, so keep the shop name they
+  // print in the header in step with every settings change.
+  @override
+  void notifyListeners() {
+    ReportExportService.shopName = _settings?.shopName?.trim();
+    super.notifyListeners();
+  }
+
   late final SubscriptionProvider subscriptionProvider;
 
   SettingsProvider(this.subscriptionProvider);

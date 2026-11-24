@@ -81,6 +81,22 @@ class CustomerProvider extends ChangeNotifier {
   }
 
   /// ADD
+  /// The existing customer with this phone number, if any. Compares the last
+  /// 10 digits so 0300…, +92 300… and 92300… count as the same number.
+  CustomerModel? findByPhone(String phone) {
+    String key(String p) {
+      final d = p.replaceAll(RegExp(r'\D'), '');
+      return d.length > 10 ? d.substring(d.length - 10) : d;
+    }
+
+    final k = key(phone);
+    if (k.isEmpty) return null;
+    for (final c in _customers) {
+      if (key(c.phone) == k) return c;
+    }
+    return null;
+  }
+
   Future<bool> addCustomer(CustomerModel customer) async {
     _errorMessage = null;
     notifyListeners();
