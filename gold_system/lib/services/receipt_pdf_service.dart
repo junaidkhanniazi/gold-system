@@ -463,7 +463,10 @@ class ReceiptPdfService {
       padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: pw.BoxDecoration(
         color: bg,
-        borderRadius: pw.BorderRadius.circular(999),
+        // The pdf package draws page-sized arcs for a radius far larger than
+        // the box (999 flooded the invoice header green); keep it ~half the
+        // badge height.
+        borderRadius: pw.BorderRadius.circular(9),
       ),
       child: pw.Text(
         status.toUpperCase(),
@@ -503,8 +506,9 @@ class ReceiptPdfService {
     final widths = detailed
         ? <int, pw.TableColumnWidth>{
             0: const pw.FixedColumnWidth(18),
-            1: const pw.FlexColumnWidth(3.0),
-            2: const pw.FixedColumnWidth(38),
+            1: const pw.FlexColumnWidth(2.4),
+            // Wide enough that "PURITY" is not broken mid-word.
+            2: const pw.FixedColumnWidth(46),
             3: const pw.FlexColumnWidth(1.1),
             4: const pw.FlexColumnWidth(1.2),
             5: const pw.FlexColumnWidth(1.1),
@@ -540,7 +544,7 @@ class ReceiptPdfService {
                 bold: true,
                 size: 7.5,
                 color: _gold,
-                letterSpacing: 0.8,
+                letterSpacing: 0.3,
               ),
           ],
         ),
